@@ -9,12 +9,16 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 
 public class EhLogic {
 
     private static final Logger logger = LogManager.getLogger(EhLogic.class);
+    private static final int NEXT_CYCLE_DELAY_MS = 250;
+    private static final int INITIAL_PORTAL_COUNT = 1;
+    private static final int INITIAL_CLUE_COUNT = 2;
 
     @Autowired
     private AncientOneService ancientOneService;
@@ -56,6 +60,7 @@ public class EhLogic {
     private final EhState state;
     private final List<EhAgent> agents;
     private Depo depo;
+    private int currentAgentIndex;
 
     public EhLogic(
             EhServer server,
@@ -96,23 +101,31 @@ public class EhLogic {
     }
 
     public void init() {
+        if (state.getInvestigators() == null) {
+            state.setInvestigators(new ArrayList<>());
+        } else {
+            state.getInvestigators().clear();
+        }
+        this.currentAgentIndex = 0;
+        state.setRoundNumber(1);
+        state.setActiveAgentId(null);
+        state.setLastPrompt("Game initialized");
+        state.setLastSelectedAction(null);
+        state.setVisiblePortals(new ArrayList<>());
+        state.setVisibleClues(new ArrayList<>());
+
         this.depo = new Depo(
                 portalService.getPortals(),
                 clueService.getClues(),
                 assetService.getAssets(),
                 spellService.getSpells()
         );
-        portalService.getPortals();
-        portalService.getPortals();
-        portalService.getPortals();
-        portalService.getPortals();
-        portalService.getPortals();
-        portalService.getPortals();
 
         for (EhAgent agent : agents) {
             addInvestigator(agent.getInvestigatorId());
         }
 
+        initializeBoardSetup();
         state.setStatus(EhStatus.ONGOING);
     }
 
@@ -120,10 +133,111 @@ public class EhLogic {
         state.getInvestigators().add(investigatorService.create(investigatorId));
     }
 
-    public int runCycle(EhState state) throws ExecutionException {
-        logger.debug("Running EH loop");
+    public EhDecision decideNextStep() {
+        logger.debug("Evaluating next EH step");
 
-        return 0;
+        if (!inProgress()) {
+            return EhDecision.gameOver();
+        }
+
+        if (agents.isEmpty()) {
+            return EhDecision.autoProgress(1000);
+        }
+
+        EhAgent current = getCurrentAgent();
+        Interraction interraction = new Interraction(
+                "Action phase",
+                "Choose your next action",
+                List.of("MOVE", "REST", "PREPARE_FOR_TRAVEL", "ACQUIRE_ASSET"),
+                Collections.emptyMap()
+        );
+        state.setActiveAgentId(current.getId());
+        state.setLastPrompt(interraction.getPrompt());
+
+        return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    public void applyAgentAnswer(String agentId, String action) {
+        EhAgent agent = findAgentById(agentId);
+        if (agent == null) {
+            logger.warn("Cannot apply action for unknown agent {}", agentId);
+            state.setLastSelectedAction("INVALID_AGENT");
+            return;
+        }
+
+        if (action == null || action.isBlank()) {
+            state.setLastSelectedAction("TIMEOUT");
+            logger.warn("Agent {} action timeout", agent.getId());
+        } else {
+            applyAction(agent, action);
+            state.setLastSelectedAction(action);
+            logger.debug("Agent {} selected action {}", agent.getId(), action);
+        }
+
+        advanceTurn();
+    }
+
+    private EhAgent getCurrentAgent() {
+        if (currentAgentIndex >= agents.size()) {
+            currentAgentIndex = 0;
+        }
+        return agents.get(currentAgentIndex);
+    }
+
+    private EhAgent findAgentById(String agentId) {
+        return agents.stream().filter(agent -> agent.getId().equals(agentId)).findFirst().orElse(null);
+    }
+
+    private void initializeBoardSetup() {
+        List<Portal> portals = new ArrayList<>();
+        List<Clue> clues = new ArrayList<>();
+
+        for (int i = 0; i < INITIAL_PORTAL_COUNT; i++) {
+            Portal portal = depo.acquirePortal();
+            if (portal != null) {
+                portals.add(portal);
+            }
+        }
+
+        for (int i = 0; i < INITIAL_CLUE_COUNT; i++) {
+            Clue clue = depo.acquireClue();
+            if (clue != null) {
+                clues.add(clue);
+            }
+        }
+
+        state.setVisiblePortals(portals);
+        state.setVisibleClues(clues);
+        logger.info("Initial board setup complete: portals={}, clues={}", portals.size(), clues.size());
+    }
+
+    private void advanceTurn() {
+        currentAgentIndex++;
+        if (currentAgentIndex >= agents.size()) {
+            currentAgentIndex = 0;
+            state.setRoundNumber(state.getRoundNumber() + 1);
+        }
+    }
+
+    private void applyAction(EhAgent agent, String action) {
+        String agentName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
+        switch (action) {
+            case "MOVE":
+                state.setLastPrompt("Agent " + agentName + " moved.");
+                break;
+            case "REST":
+                state.setLastPrompt("Agent " + agentName + " rested.");
+                break;
+            case "PREPARE_FOR_TRAVEL":
+                state.setLastPrompt("Agent " + agentName + " prepared for travel.");
+                break;
+            case "ACQUIRE_ASSET":
+                state.setLastPrompt("Agent " + agentName + " tried to acquire an asset.");
+                break;
+            default:
+                state.setLastPrompt("Agent " + agentName + " performed unknown action: " + action);
+                break;
+        }
     }
 
     public boolean inProgress() {

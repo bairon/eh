@@ -1,3 +1,50 @@
-# Project exclude paths
-/backend/target/
-/.idea/
+# Build
+backend/target/
+**/target/
+*.class
+*.log
+.mvn/wrapper/maven-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Local databases (H2, dev)
+data/
+*.mv.db
+*.lock.db
+*.trace.db
+*.h2.db
+
+# Environment and secrets
+.env
+.env.*
+.env.local
+*.pem
+*.p12
+*.jks
+*.keystore
+
+# Service account / Firebase / cloud credentials (do not commit)
+*firebase*adminsdk*.json
+*eldritch-horror*.json
+*-abc57eeff771.json
+application-local.properties
+application-secrets.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Frontend / tools (if added later)
+node_modules/
+dist/
+coverage/

@@ -22,6 +22,29 @@ public class Depo {
     private final Queue<Spell> spells;
 
     public Depo(
+            List<Portal> portals,
+            List<Clue> clues,
+            List<Asset> assets,
+            List<Spell> spells
+    ) {
+        this(
+                Collections.emptyList(),
+                assets,
+                clues,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                portals,
+                spells
+        );
+    }
+
+    public Depo(
             List<Artifact> artifacts,
             List<Asset> assets,
             List<Clue> clues,
@@ -68,9 +91,17 @@ public class Depo {
         Collections.shuffle(mysteries);
         this.mysteries.addAll(mysteries);
 
-        this.mythos = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(mythos);
-        this.mythos.addAll(mythos);
+        this.yellowMythos = new ArrayDeque<>();
+        Collections.shuffle(yellowMythos);
+        this.yellowMythos.addAll(yellowMythos);
+
+        this.greenMythos = new ArrayDeque<>();
+        Collections.shuffle(greenMythos);
+        this.greenMythos.addAll(greenMythos);
+
+        this.blueMythos = new ArrayDeque<>();
+        Collections.shuffle(blueMythos);
+        this.blueMythos.addAll(blueMythos);
 
         this.portals = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
         Collections.shuffle(portals);

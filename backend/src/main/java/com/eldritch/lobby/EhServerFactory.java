@@ -82,7 +82,7 @@ public class EhServerFactory {
                 spellService
         );
 
-        EhServer server = new EhServer(messagingTemplate, lobbyId);
+        EhServer server = new EhServer(messagingTemplate, lobbyId, agents);
         ehLogic.setServer(server);
         server.setEhLogic(ehLogic);
 

@@ -58,6 +58,15 @@ public class UserService {
         return null;
     }
 
+    public UserData getUserDataByLogin(String login) {
+        Optional<User> user = userRepository.findByLogin(login);
+        if (user.isPresent()) {
+            User userEntity = user.get();
+            return new UserData(userEntity.getId(), userEntity.getLogin(), userEntity.getEmail(), userEntity.getNickname(), userEntity.getLanguage());
+        }
+        return null;
+    }
+
     public String getNickname(String email) {
         Optional<User> user = userRepository.findByEmail(email);
         return user.map(User::getNickname).orElse(null);
