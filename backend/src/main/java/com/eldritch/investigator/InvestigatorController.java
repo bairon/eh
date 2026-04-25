@@ -24,6 +24,9 @@ public class InvestigatorController {
     private InvestigatorService investigatorService;
 
     @Autowired
+    private AgentInvestigatorLocationService agentInvestigatorLocationService;
+
+    @Autowired
     private SimpMessagingTemplate messagingTemplate; // For WebSocket broadcasting
 
     @Autowired
@@ -53,6 +56,7 @@ public class InvestigatorController {
 
         String investigatorId = request.get("id");
         agent.setInvestigatorId(investigatorId);
+        agentInvestigatorLocationService.applyStartingLocationFromInvestigator(agent);
 
         // Broadcast the updated game state to all clients in the session
         messagingTemplate.convertAndSend("/topic/ehlobby/" + lobbyId, lobby.info());

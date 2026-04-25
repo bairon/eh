@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 @Service
@@ -59,5 +60,34 @@ public class LocationService {
         }
 
         return new Location(id, train, ship, uncharted, space, connections);
+    }
+
+    /**
+     * Returns a known location id when {@code key} matches a loaded location; otherwise the trimmed key unchanged.
+     */
+    public String resolveBoardLocationId(String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        String k = key.trim();
+        for (Location loc : getLocations()) {
+            if (k.equals(loc.getId())) {
+                return loc.getId();
+            }
+        }
+        return k;
+    }
+
+    public Optional<Location> findById(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        String key = resolveBoardLocationId(id.trim());
+        for (Location loc : getLocations()) {
+            if (key != null && key.equals(loc.getId())) {
+                return Optional.of(loc);
+            }
+        }
+        return Optional.empty();
     }
 }

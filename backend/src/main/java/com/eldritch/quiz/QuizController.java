@@ -3,6 +3,7 @@ package com.eldritch.quiz;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Controller
+@ConditionalOnProperty(name = "eldritch.quiz.firestore.enabled", havingValue = "true")
 public class QuizController {
     private static final Logger logger = LogManager.getLogger(QuizController.class);
     private final QuizLobbyManager quizLobbyManager;

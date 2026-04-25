@@ -2,6 +2,7 @@ package com.eldritch.lobby;
 
 import com.eldritch.ancientone.AncientOneService;
 import com.eldritch.game.*;
+import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhState;
@@ -15,6 +16,8 @@ import java.util.List;
 @Service
 public class EhServerFactory {
     private final SimpMessagingTemplate messagingTemplate;
+    private final EldritchAgentsProperties agentSettings;
+    private final AgentInvestigatorLocationService agentInvestigatorLocationService;
 
     private AncientOneService ancientOneService;
     private ArtifactService artifactService;
@@ -32,6 +35,8 @@ public class EhServerFactory {
     @Autowired
     public EhServerFactory(
             SimpMessagingTemplate messagingTemplate,
+            EldritchAgentsProperties agentSettings,
+            AgentInvestigatorLocationService agentInvestigatorLocationService,
             AncientOneService ancientOneService,
             ArtifactService artifactService,
             AssetService assetService,
@@ -46,6 +51,8 @@ public class EhServerFactory {
             SpellService spellService
     ) {
         this.messagingTemplate = messagingTemplate;
+        this.agentSettings = agentSettings;
+        this.agentInvestigatorLocationService = agentInvestigatorLocationService;
         this.ancientOneService = ancientOneService;
         this.artifactService = artifactService;
         this.assetService = assetService;
@@ -82,7 +89,15 @@ public class EhServerFactory {
                 spellService
         );
 
-        EhServer server = new EhServer(messagingTemplate, lobbyId, agents);
+        int actionTimeoutMs = Math.multiplyExact(agentSettings.getActionTimeoutSeconds(), 1000);
+        EhServer server = new EhServer(
+                messagingTemplate,
+                lobbyId,
+                agents,
+                actionTimeoutMs,
+                agentSettings.getDefaultLocation(),
+                agentSettings.getDefaultHomeCity(),
+                agentInvestigatorLocationService);
         ehLogic.setServer(server);
         server.setEhLogic(ehLogic);
 

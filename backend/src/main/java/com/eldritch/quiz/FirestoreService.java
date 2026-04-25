@@ -3,6 +3,7 @@ package com.eldritch.quiz;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.firestore.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 @Service
+@ConditionalOnProperty(name = "eldritch.quiz.firestore.enabled", havingValue = "true")
 public class FirestoreService {
 
     private Firestore db;

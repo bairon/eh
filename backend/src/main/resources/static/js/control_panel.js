@@ -29,6 +29,10 @@ function updateLobbyPanel(lobbyInfo) {
         $lobbyPanel.hide();
         return;
     }
+    if (lobbyInfo.status === 'ONGOING') {
+        $lobbyPanel.hide();
+        return;
+    }
 
     $lobbyPanel.show();
     const $gameNameElement = $('#lobby-game-name');
@@ -145,6 +149,14 @@ function updateControlPanel() {
             $(selector).hide();
         }
     });
+
+    // During active game, replace lobby panel with the in-game ancient panel block.
+    if (ongoing) {
+        $('#lobby-panel').hide();
+        $('#game-state-container').show();
+    } else {
+        $('#game-state-container').hide();
+    }
 
 
 }

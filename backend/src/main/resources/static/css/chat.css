@@ -1,17 +1,24 @@
 /* Chat Container Styles */
 #chat-container {
-    margin-top: 20px;
+    margin-top: auto;
     border-top: 1px solid #444;
     padding-top: 10px;
     display: none; /* Hidden by default */
+    height: 220px;
+    min-height: 220px;
+    max-height: 220px;
+    display: flex;
+    flex-direction: column;
 }
 
 #chat-container.active {
-    display: block; /* Show when game session is active */
+    display: flex; /* Show when game session is active */
 }
 
 #chat-history {
-    height: 150px; /* Fixed height for message history */
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto; /* Enable scrolling */
     background-color: #2a2a2a;
     padding: 10px;

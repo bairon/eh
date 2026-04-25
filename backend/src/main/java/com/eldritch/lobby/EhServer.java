@@ -4,8 +4,8 @@ import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhDecision;
 import com.eldritch.logic.EhState;
 import com.eldritch.logic.EhStatus;
+import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.logic.Interraction;
-import com.eldritch.quiz.QuizLobbyManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -19,10 +19,9 @@ import java.util.concurrent.TimeoutException;
 public class EhServer implements InterractionListener {
 
     // Infrastructure
-    private static final Logger logger = LogManager.getLogger(QuizLobbyManager.class);
+    private static final Logger logger = LogManager.getLogger(EhServer.class);
     private final SimpMessagingTemplate messagingTemplate;
     private Thread serverThread;
-
 
     //State
     private final String lobbyId;
@@ -30,17 +29,55 @@ public class EhServer implements InterractionListener {
     private final List<EhAgent> agents;
     private EhAgent currentAgent;
     private int waitTimeout;
-    private static final int ACTION_TIMEOUT_MS = 60_000;
+    private final int actionTimeoutMs;
+    private final String defaultLocation;
+    private final String defaultHomeCity;
+    private final AgentInvestigatorLocationService agentInvestigatorLocationService;
 
-    public EhServer(SimpMessagingTemplate messagingTemplate, String lobbyId, List<EhAgent> agents) {
+    public EhServer(
+            SimpMessagingTemplate messagingTemplate,
+            String lobbyId,
+            List<EhAgent> agents,
+            int actionTimeoutMs,
+            String defaultLocation,
+            String defaultHomeCity,
+            AgentInvestigatorLocationService agentInvestigatorLocationService) {
         this.messagingTemplate = messagingTemplate;
         this.lobbyId = lobbyId;
         this.agents = agents;
+        this.actionTimeoutMs = actionTimeoutMs;
+        this.defaultLocation = defaultLocation;
+        this.defaultHomeCity = defaultHomeCity;
+        this.agentInvestigatorLocationService = agentInvestigatorLocationService;
     }
 
     public synchronized EhAgent addAgent(EhAgent agent) {
+        applyAgentDefaults(agent);
         agents.add(agent);
         return agent;
+    }
+
+    private void applyAgentDefaults(EhAgent agent) {
+        if (defaultLocation != null && !defaultLocation.isBlank()
+                && (agent.getLocation() == null || agent.getLocation().isBlank())) {
+            agent.setLocation(defaultLocation);
+        }
+        if (defaultHomeCity != null && !defaultHomeCity.isBlank()
+                && (agent.getHomeCity() == null || agent.getHomeCity().isBlank())) {
+            agent.setHomeCity(defaultHomeCity);
+        }
+    }
+
+    /** Idempotent: подтянуть стартовую клетку из {@code investigators.properties} перед отправкой в WS. */
+    private void ensureAgentBoardLocation(EhAgent agent) {
+        if (agent.getInvestigatorId() == null || agent.getInvestigatorId().isBlank()) {
+            return;
+        }
+        agentInvestigatorLocationService.applyStartingLocationFromInvestigator(agent);
+    }
+
+    private static String strOrEmpty(String s) {
+        return s == null || s.isBlank() ? "" : s;
     }
 
     public synchronized Optional<EhAgent> getAgent(String id) {
@@ -56,6 +93,9 @@ public class EhServer implements InterractionListener {
 
     public void startServer() {
         logger.info("Starting EH Server...");
+        for (EhAgent a : agents) {
+            ensureAgentBoardLocation(a);
+        }
         ehLogic.init();
         publishGameInitialized();
         this.serverThread = new Thread(() -> {
@@ -123,10 +163,12 @@ public class EhServer implements InterractionListener {
             case WAIT_FOR_INPUT -> {
                 Optional<EhAgent> agent = getAgent(decision.getAgentId());
                 if (agent.isEmpty()) {
+                    ehLogic.getState().setPendingInteraction(null);
                     ehLogic.applyAgentAnswer(decision.getAgentId(), null);
                     yield decision.getDelayMs();
                 }
-                Optional<String> answer = requestAgentAction(agent.get(), decision.getInterraction(), ACTION_TIMEOUT_MS);
+                Optional<String> answer = requestAgentAction(agent.get(), decision.getInterraction(), actionTimeoutMs);
+                ehLogic.getState().setPendingInteraction(null);
                 ehLogic.applyAgentAnswer(agent.get().getId(), answer.orElse(null));
                 yield decision.getDelayMs();
             }
@@ -136,9 +178,23 @@ public class EhServer implements InterractionListener {
     }
 
     private void publishInteraction(EhAgent agent, Interraction interaction) {
+        ensureAgentBoardLocation(agent);
+        EhState state = ehLogic.getState();
+        state.setPendingInteraction(new EhState.PendingInteraction(
+                agent.getId(),
+                strOrEmpty(agent.getLocation()),
+                strOrEmpty(agent.getHomeCity()),
+                interaction.getInteractionId(),
+                interaction.getTitle(),
+                interaction.getPrompt(),
+                interaction.getOptions(),
+                interaction.getContext()
+        ));
         Map<String, Object> payload = new HashMap<>();
         payload.put("type", "interaction_request");
         payload.put("agentId", agent.getId());
+        payload.put("location", strOrEmpty(agent.getLocation()));
+        payload.put("homeCity", strOrEmpty(agent.getHomeCity()));
         payload.put("interactionId", interaction.getInteractionId());
         payload.put("title", interaction.getTitle());
         payload.put("prompt", interaction.getPrompt());
@@ -157,7 +213,31 @@ public class EhServer implements InterractionListener {
         payload.put("lastPrompt", state.getLastPrompt());
         payload.put("lastSelectedAction", state.getLastSelectedAction());
         payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
+        String pendingMove = ehLogic.getPendingMoveAgentId();
+        payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
+        payload.put("pendingInteraction", state.getPendingInteraction());
+        putAgentsOnPayload(payload);
         messagingTemplate.convertAndSend("/topic/ehgame/" + lobbyId, payload);
+    }
+
+    private void putAgentsOnPayload(Map<String, Object> payload) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (EhAgent a : agents) {
+            ensureAgentBoardLocation(a);
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", a.getId());
+            m.put("nickname", strOrEmpty(a.getNickname()));
+            m.put("location", strOrEmpty(a.getLocation()));
+            m.put("homeCity", strOrEmpty(a.getHomeCity()));
+            m.put("investigatorId", strOrEmpty(a.getInvestigatorId()));
+            m.put("currentHealth", a.getCurrentHealth());
+            m.put("maxHealth", a.getMaxHealth());
+            m.put("currentSanity", a.getCurrentSanity());
+            m.put("maxSanity", a.getMaxSanity());
+            m.put("tickets", new ArrayList<>(a.getTickets()));
+            out.add(m);
+        }
+        payload.put("agents", out);
     }
 
     private void publishGameInitialized() {
@@ -168,6 +248,8 @@ public class EhServer implements InterractionListener {
         payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
+        payload.put("pendingInteraction", state.getPendingInteraction());
+        putAgentsOnPayload(payload);
         messagingTemplate.convertAndSend("/topic/ehgame/" + lobbyId, payload);
     }
 

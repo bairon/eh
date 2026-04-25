@@ -15,6 +15,69 @@ public class EhState {
     private String lastSelectedAction;
     private List<Portal> visiblePortals = new ArrayList<>();
     private List<Clue> visibleClues = new ArrayList<>();
+    private PendingInteraction pendingInteraction;
+
+    public static class PendingInteraction {
+        private final String agentId;
+        private final String location;
+        private final String homeCity;
+        private final String interactionId;
+        private final String title;
+        private final String prompt;
+        private final List<String> options;
+        private final java.util.Map<String, Object> context;
+
+        public PendingInteraction(
+                String agentId,
+                String location,
+                String homeCity,
+                String interactionId,
+                String title,
+                String prompt,
+                List<String> options,
+                java.util.Map<String, Object> context) {
+            this.agentId = agentId;
+            this.location = location;
+            this.homeCity = homeCity;
+            this.interactionId = interactionId;
+            this.title = title;
+            this.prompt = prompt;
+            this.options = options != null ? List.copyOf(options) : List.of();
+            this.context = context != null ? java.util.Map.copyOf(context) : java.util.Map.of();
+        }
+
+        public String getAgentId() {
+            return agentId;
+        }
+
+        public String getLocation() {
+            return location;
+        }
+
+        public String getHomeCity() {
+            return homeCity;
+        }
+
+        public String getInteractionId() {
+            return interactionId;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public String getPrompt() {
+            return prompt;
+        }
+
+        public List<String> getOptions() {
+            return options;
+        }
+
+        public java.util.Map<String, Object> getContext() {
+            return context;
+        }
+    }
 
 
     public EhStatus getStatus() {
@@ -79,5 +142,13 @@ public class EhState {
 
     public void setVisibleClues(List<Clue> visibleClues) {
         this.visibleClues = visibleClues;
+    }
+
+    public PendingInteraction getPendingInteraction() {
+        return pendingInteraction;
+    }
+
+    public void setPendingInteraction(PendingInteraction pendingInteraction) {
+        this.pendingInteraction = pendingInteraction;
     }
 }

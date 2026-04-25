@@ -11,7 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class EhLogic {
 
@@ -19,6 +22,8 @@ public class EhLogic {
     private static final int NEXT_CYCLE_DELAY_MS = 250;
     private static final int INITIAL_PORTAL_COUNT = 1;
     private static final int INITIAL_CLUE_COUNT = 2;
+    public static final String CANCEL = "CANCEL";
+    public static final String ACTION_MOVE = "MOVE";
 
     @Autowired
     private AncientOneService ancientOneService;
@@ -61,6 +66,8 @@ public class EhLogic {
     private final List<EhAgent> agents;
     private Depo depo;
     private int currentAgentIndex;
+    /** If set, we are waiting for this agent to pick a move destination. */
+    private String pendingMoveAgentId;
 
     public EhLogic(
             EhServer server,
@@ -101,6 +108,7 @@ public class EhLogic {
     }
 
     public void init() {
+        this.pendingMoveAgentId = null;
         if (state.getInvestigators() == null) {
             state.setInvestigators(new ArrayList<>());
         } else {
@@ -144,6 +152,29 @@ public class EhLogic {
             return EhDecision.autoProgress(1000);
         }
 
+        if (pendingMoveAgentId != null) {
+            EhAgent moving = findAgentById(pendingMoveAgentId);
+            if (moving == null) {
+                pendingMoveAgentId = null;
+            } else {
+                List<String> options = buildMoveDestinationOptions(moving);
+                state.setActiveAgentId(moving.getId());
+                state.setLastPrompt("Select a connected space, or cancel.");
+                Map<String, Object> ctx = new HashMap<>();
+                ctx.put("phase", "move_destination");
+                return EhDecision.waitForInput(
+                        moving.getId(),
+                        new Interraction(
+                                "Move",
+                                "You are on "
+                                        + (moving.getLocation() != null ? moving.getLocation() : "?")
+                                        + ". Select where to go.",
+                                options,
+                                ctx),
+                        NEXT_CYCLE_DELAY_MS);
+            }
+        }
+
         EhAgent current = getCurrentAgent();
         Interraction interraction = new Interraction(
                 "Action phase",
@@ -168,13 +199,113 @@ public class EhLogic {
         if (action == null || action.isBlank()) {
             state.setLastSelectedAction("TIMEOUT");
             logger.warn("Agent {} action timeout", agent.getId());
-        } else {
-            applyAction(agent, action);
-            state.setLastSelectedAction(action);
-            logger.debug("Agent {} selected action {}", agent.getId(), action);
+            if (pendingMoveAgentId != null && pendingMoveAgentId.equals(agent.getId())) {
+                pendingMoveAgentId = null;
+                state.setLastPrompt("Move timed out.");
+            } else {
+                advanceTurn();
+            }
+            return;
         }
 
+        if (pendingMoveAgentId != null) {
+            if (!agentId.equals(pendingMoveAgentId)) {
+                logger.warn("Ignoring action from non-moving agent");
+                return;
+            }
+            if (CANCEL.equalsIgnoreCase(action.trim())) {
+                pendingMoveAgentId = null;
+                state.setLastPrompt("Move cancelled.");
+                state.setLastSelectedAction("CANCEL");
+                return;
+            }
+            if (!isValidMoveDestination(agent, action.trim())) {
+                state.setLastPrompt("That is not a legal adjacent space. Pick a listed destination or cancel.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            String nextId = locationService.resolveBoardLocationId(action.trim());
+            if (nextId == null) {
+                state.setLastPrompt("Invalid destination.");
+                return;
+            }
+            agent.setLocation(nextId);
+            pendingMoveAgentId = null;
+            String name = agent.getNickname() != null ? agent.getNickname() : agent.getId();
+            state.setLastPrompt("Agent " + name + " moved to " + nextId + ".");
+            state.setLastSelectedAction("MOVE:" + nextId);
+            advanceTurn();
+            return;
+        }
+
+        if (ACTION_MOVE.equals(action.trim())) {
+            if (!getCurrentAgent().getId().equals(agentId)) {
+                logger.warn("MOVE from agent other than current turn");
+                return;
+            }
+            pendingMoveAgentId = agentId;
+            state.setLastSelectedAction(ACTION_MOVE);
+            state.setLastPrompt("Choose a space connected to " + (agent.getLocation() != null ? agent.getLocation() : "?") + ".");
+            return;
+        }
+
+        applyAction(agent, action);
+        state.setLastSelectedAction(action);
+        logger.debug("Agent {} selected action {}", agent.getId(), action);
         advanceTurn();
+    }
+
+    public String getPendingMoveAgentId() {
+        return pendingMoveAgentId;
+    }
+
+    private List<String> buildMoveDestinationOptions(EhAgent agent) {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        out.addAll(adjacentLocationIdsFrom(agent.getLocation()));
+        return out;
+    }
+
+    private List<String> adjacentLocationIdsFrom(String locationId) {
+        if (locationId == null) {
+            return new ArrayList<>();
+        }
+        return locationService
+                .findById(locationId)
+                .map(Location::getConnections)
+                .orElseGet(ArrayList::new)
+                .stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .filter(s -> !CANCEL.equalsIgnoreCase(s))
+                .map(s -> {
+                    String r = locationService.resolveBoardLocationId(s);
+                    return r != null ? r : s;
+                })
+                .distinct()
+                .sorted(Comparator.naturalOrder())
+                .toList();
+    }
+
+    private boolean isValidMoveDestination(EhAgent agent, String targetRaw) {
+        if (targetRaw == null || targetRaw.isBlank()) {
+            return false;
+        }
+        String resolved =
+                locationService.resolveBoardLocationId(targetRaw) != null
+                        ? locationService.resolveBoardLocationId(targetRaw)
+                        : targetRaw;
+        for (String n : adjacentLocationIdsFrom(agent.getLocation())) {
+            if (n != null && n.equals(resolved)) {
+                return true;
+            }
+        }
+        for (String n : adjacentLocationIdsFrom(agent.getLocation())) {
+            if (targetRaw.trim().equals(n)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private EhAgent getCurrentAgent() {
@@ -222,9 +353,6 @@ public class EhLogic {
     private void applyAction(EhAgent agent, String action) {
         String agentName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
         switch (action) {
-            case "MOVE":
-                state.setLastPrompt("Agent " + agentName + " moved.");
-                break;
             case "REST":
                 state.setLastPrompt("Agent " + agentName + " rested.");
                 break;

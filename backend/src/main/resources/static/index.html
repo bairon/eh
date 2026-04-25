@@ -74,25 +74,41 @@
         </div>
 
         <div class="game-state-container" id="game-state-container">
-            <!-- Ancient One Card - now at natural size -->
-            <img id="ancient-one-card" class="ancient-one-card" src="" alt="Ancient One">
+            <div id="ancient-panel" class="ancient-panel" style="display:none;">
+                <div class="ancient-panel-title" id="ancient-panel-title">
+                    <span id="ancient-name-left" class="ancient-name-part"></span>
+                    <span id="ancient-name-right" class="ancient-name-part"></span>
+                </div>
+                <div class="ancient-panel-progress" id="ancient-panel-progress"></div>
+                <div class="ancient-image-tooltip" id="ancient-image-tooltip" style="display:none;">
+                    <img id="ancient-image-tooltip-img" alt="Ancient side preview">
+                </div>
+            </div>
 
-            <!-- Other Players' Investigators -->
+            <div id="investigator-profile" class="investigator-profile" style="display:none;" aria-live="polite">
+                <div class="investigator-profile-title" id="investigator-profile-title"></div>
+                <div class="investigator-profile-name" id="investigator-profile-name"></div>
+                <div class="investigator-profile-stats" id="investigator-profile-stats"></div>
+                <div class="investigator-profile-tickets-wrap" id="investigator-profile-tickets-wrap" style="display:none;">
+                    <div class="investigator-profile-tickets-label" id="investigator-profile-tickets-label"></div>
+                    <ul class="investigator-profile-tickets" id="investigator-profile-tickets"></ul>
+                </div>
+            </div>
+
             <div id="other-investigators" class="investigators-container"></div>
-
-            <!-- Current Player's Investigator -->
-            <img id="player-investigator" class="player-investigator" src="" alt="Your Investigator">
-        </div>
-        <div id="interaction-panel" class="interaction-panel" style="display:none; margin-top:10px;">
-            <div id="interaction-title" style="font-weight:bold;"></div>
-            <div id="interaction-prompt" style="margin:6px 0;"></div>
-            <div id="interaction-options" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        </div>
-        <div id="setup-panel" style="display:none; margin-top:10px;">
-            <div style="font-weight:bold;">Initial Setup</div>
-            <div id="setup-summary" style="margin:6px 0;"></div>
-            <div id="setup-portals" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-            <div id="setup-clues" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;"></div>
+            <div id="interaction-panel" class="interaction-panel" style="display:none; margin-top:10px;">
+                <div id="interaction-title" style="font-weight:bold;"></div>
+                <div id="interaction-board-hint" style="margin:4px 0; font-size:0.9em; color:#666;"></div>
+                <div id="interaction-prompt" style="margin:6px 0;"></div>
+                <div id="interaction-options" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            </div>
+            <div id="setup-panel" style="display:none; margin-top:10px;">
+                <div style="font-weight:bold;">Initial Setup</div>
+                <div id="setup-summary" style="margin:6px 0;"></div>
+                <div id="setup-agents" style="font-size:0.9em; color:#333; margin:6px 0;"></div>
+                <div id="setup-portals" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+                <div id="setup-clues" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;"></div>
+            </div>
         </div>
         <div id="chat-container" class="chat-container">
             <div id="chat-history" class="chat-history"></div>

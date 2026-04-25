@@ -1,10 +1,13 @@
 /* Left Control Panel */
 .control-panel {
-    width: 300px; /* Fixed width for the control panel */
+    width: 450px; /* Fixed width for the control panel */
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     padding: 20px;
     background-color: #2a2a2a;
     border-right: 2px solid #444;
-    overflow-y: auto; /* Make the control panel scrollable if needed */
+    overflow-y: hidden; /* Keep panel without vertical scrollbar */
 }
 .control-panel h1 {
     margin-bottom: 20px;
@@ -114,7 +117,9 @@
 .game-state-container {
     display: none;
     flex-direction: column;
-    height: calc(100% - 200px); /* Adjust based on your layout */
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
     gap: 10px;
     margin-top: 10px;
 }
@@ -123,23 +128,13 @@
     display: flex;
 }
 
-/* Ancient One Card - Modified for natural size */
-.ancient-one-card {
-    width: auto; /* Let it use natural width */
-    max-width: 100%; /* Don't exceed container width */
-    height: auto; /* Maintain aspect ratio */
-    max-height: none; /* Remove height restriction */
-    margin-bottom: 10px;
-    align-self: center; /* Center horizontally */
-}
-
 /* Adjust game state container */
 .game-state-container {
     display: none;
     flex-direction: column;
-    align-items: center; /* Center children horizontally */
+    align-items: stretch; /* Better for stacked blocks before chat */
     gap: 15px;
-    padding: 10px;
+    padding: 10px 0;
     overflow-y: auto; /* Allow scrolling if content is tall */
 }
 
@@ -152,14 +147,6 @@
     width: 100%;
 }
 
-/* Player investigator at bottom */
-.player-investigator {
-    width: auto; /* Natural width */
-    max-width: 100%;
-    height: auto;
-    margin-top: auto; /* Push to bottom */
-    align-self: center;
-}
 /* Other Player Investigator Cards */
 .other-investigator {
     width: 80px;
@@ -180,9 +167,85 @@
     display: none;
 }
 
-.ancient-one-card[src]:not([src=""]),
-.player-investigator[src]:not([src=""]) {
-    display: block !important;
+/* Investigator profile (health / sanity / tickets) */
+.investigator-profile {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #2a2a2a;
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+.investigator-profile-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    color: #e0e0e0;
+}
+.investigator-profile-name {
+    margin-bottom: 6px;
+    color: #ccc;
+}
+.investigator-profile-stats {
+    color: #f0f0f0;
+}
+.investigator-profile-tickets-wrap {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #444;
+}
+.investigator-profile-tickets-label {
+    font-size: 0.85em;
+    color: #aaa;
+    margin-bottom: 4px;
+}
+.investigator-profile-tickets {
+    margin: 0;
+    padding-left: 1.1em;
+    color: #ddd;
+}
+
+/* Ancient panel (text + front/back image tooltips) */
+.ancient-panel {
+    width: 100%;
+    position: relative;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #2a2a2a;
+    padding: 8px 10px;
+}
+.ancient-panel-title {
+    display: flex;
+    gap: 0;
+    font-weight: bold;
+    color: #e8e8e8;
+}
+.ancient-name-part {
+    text-decoration: underline dotted;
+    cursor: help;
+}
+.ancient-panel-progress {
+    margin-top: 6px;
+    color: #bbb;
+    font-size: 0.9em;
+}
+.ancient-image-tooltip {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    background: #111;
+    border: 1px solid #555;
+    border-radius: 4px;
+    padding: 4px;
+    pointer-events: none;
+}
+.ancient-image-tooltip img {
+    width: auto;
+    max-width: none;
+    height: auto;
+    display: block;
 }
 
 

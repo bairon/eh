@@ -12,6 +12,10 @@ public class InvestigatorTemplate {
     private int observation;
     private int strength;
     private int will;
+    /** Max stamina (health) from sheet. */
+    private int maxHealth;
+    /** Max sanity from sheet. */
+    private int maxSanity;
     private String clues;
     private String assets;
     private String spells;
@@ -21,7 +25,8 @@ public class InvestigatorTemplate {
 
     public InvestigatorTemplate(String id, String image, String imageback, String description,
                                 String location, String bonus, int lore, int influence,
-                                int observation, int strength, int will, String clues,
+                                int observation, int strength, int will,
+                                int maxHealth, int maxSanity, String clues,
                                 String assets, String spells) {
         this.id = id;
         this.image = image;
@@ -34,6 +39,8 @@ public class InvestigatorTemplate {
         this.observation = observation;
         this.strength = strength;
         this.will = will;
+        this.maxHealth = maxHealth;
+        this.maxSanity = maxSanity;
         this.clues = clues;
         this.assets = assets;
         this.spells = spells;
@@ -81,6 +88,14 @@ public class InvestigatorTemplate {
 
     public int getWill() {
         return will;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public int getMaxSanity() {
+        return maxSanity;
     }
 
     public String getClues() {

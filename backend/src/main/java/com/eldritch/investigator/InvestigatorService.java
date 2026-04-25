@@ -34,6 +34,8 @@ public class InvestigatorService {
             int observation = Integer.parseInt(properties.getProperty(prefix + "observation", "0"));
             int strength = Integer.parseInt(properties.getProperty(prefix + "strength", "0"));
             int will = Integer.parseInt(properties.getProperty(prefix + "will", "0"));
+            int health = Integer.parseInt(properties.getProperty(prefix + "health", "5"));
+            int sanity = Integer.parseInt(properties.getProperty(prefix + "sanity", "5"));
 
             String clues = properties.getProperty(prefix + "clues", "");
             String assets = properties.getProperty(prefix + "assets", "");
@@ -43,6 +45,7 @@ public class InvestigatorService {
                     id, image, imageback, description,
                     location, bonus,
                     lore, influence, observation, strength, will,
+                    health, sanity,
                     clues, assets, spells
             ));
         }

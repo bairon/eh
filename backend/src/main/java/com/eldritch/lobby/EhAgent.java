@@ -2,6 +2,8 @@ package com.eldritch.lobby;
 
 import com.eldritch.logic.Interraction;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public abstract class EhAgent implements InterractionListener {
@@ -10,6 +12,25 @@ public abstract class EhAgent implements InterractionListener {
     protected String investigatorId;
     protected String investigatorName;
     protected boolean master;
+    /**
+     * Текущая клетка (id из {@code locations.properties}, см. {@code AgentInvestigatorLocationService}).
+     * До/после выбора следователя — из {@code investigators.properties} {@code investigator*.location}.
+     */
+    protected String location;
+    /**
+     * Стартовая локация следователя (id из {@code investigators.properties} и {@code locations.properties},
+     * см. {@code AgentInvestigatorLocationService}).
+     */
+    protected String homeCity;
+
+    /** Max / current stamina (здоровье); 0 until an investigator is chosen. */
+    protected int maxHealth;
+    protected int currentHealth;
+    /** Max / current sanity (рассудок). */
+    protected int maxSanity;
+    protected int currentSanity;
+    /** Acquired travel tickets only (виртуальный банк — не отображаем несобранные). */
+    protected final List<String> tickets = new ArrayList<>();
 
     public abstract CompletableFuture<String> interract(Interraction interraction);
 
@@ -51,5 +72,57 @@ public abstract class EhAgent implements InterractionListener {
 
     public void setMaster(boolean master) {
         this.master = master;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public String getHomeCity() {
+        return homeCity;
+    }
+
+    public void setHomeCity(String homeCity) {
+        this.homeCity = homeCity;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public void setMaxHealth(int maxHealth) {
+        this.maxHealth = maxHealth;
+    }
+
+    public int getCurrentHealth() {
+        return currentHealth;
+    }
+
+    public void setCurrentHealth(int currentHealth) {
+        this.currentHealth = currentHealth;
+    }
+
+    public int getMaxSanity() {
+        return maxSanity;
+    }
+
+    public void setMaxSanity(int maxSanity) {
+        this.maxSanity = maxSanity;
+    }
+
+    public int getCurrentSanity() {
+        return currentSanity;
+    }
+
+    public void setCurrentSanity(int currentSanity) {
+        this.currentSanity = currentSanity;
+    }
+
+    public List<String> getTickets() {
+        return tickets;
     }
 }

@@ -2,8 +2,8 @@
 .static-layer {
     position: fixed; /* Fix the static layer in place */
     top: 0;
-    left: 300px; /* Start after the control panel */
-    width: calc(100% - 300px); /* Take up remaining space */
+    left: 450px; /* Start after the control panel */
+    width: calc(100% - 450px); /* Take up remaining space */
     height: 100%;
     pointer-events: none; /* Prevent interaction with static elements */
     z-index: 2; /* Ensure static elements are above the draggable layer */

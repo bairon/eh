@@ -1,10 +1,12 @@
 package com.eldritch.quiz;
 import com.google.cloud.firestore.Firestore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import java.util.concurrent.ExecutionException;
 
 @Repository
+@ConditionalOnProperty(name = "eldritch.quiz.firestore.enabled", havingValue = "true")
 public class QuizPlayerRepository {
     private final Firestore firestore;
     private static final String COLLECTION_NAME = "quizPlayers";

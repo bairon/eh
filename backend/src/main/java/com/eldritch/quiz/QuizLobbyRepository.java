@@ -2,6 +2,7 @@ package com.eldritch.quiz;
 
 import com.google.api.core.ApiFuture;
 import com.google.cloud.firestore.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -9,6 +10,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
 @Repository
+@ConditionalOnProperty(name = "eldritch.quiz.firestore.enabled", havingValue = "true")
 public class QuizLobbyRepository {
     private final Firestore firestore;
     private static final String COLLECTION_NAME = "quiz_lobbies";

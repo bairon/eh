@@ -71,7 +71,20 @@ public class EhLobby {
             status = server.getStatus();
         }
         return new LobbyInfo(id,
-                agents.values().stream().map(agent -> new AgentInfo(agent.getId(), agent.getNickname(), agent.getInvestigatorId(), agent.isMaster())).toList(),
+                agents.values().stream()
+                        .map(agent -> new AgentInfo(
+                                agent.getId(),
+                                agent.getNickname(),
+                                agent.getInvestigatorId(),
+                                agent.isMaster(),
+                                agent.getLocation(),
+                                agent.getHomeCity(),
+                                agent.getCurrentHealth(),
+                                agent.getMaxHealth(),
+                                agent.getCurrentSanity(),
+                                agent.getMaxSanity(),
+                                agent.getTickets()))
+                        .toList(),
                 ancientId,
                 gameName, status);
     }

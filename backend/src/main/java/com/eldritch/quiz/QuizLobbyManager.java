@@ -7,6 +7,7 @@ import jakarta.annotation.PreDestroy;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 
 @Service
+@ConditionalOnProperty(name = "eldritch.quiz.firestore.enabled", havingValue = "true")
 public class QuizLobbyManager implements ApplicationListener<ContextClosedEvent> {
 
     private static final Logger logger = LogManager.getLogger(QuizLobbyManager.class);
