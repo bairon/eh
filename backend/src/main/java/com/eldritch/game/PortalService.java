@@ -20,16 +20,7 @@ public class PortalService {
 
     @Cacheable(value = "portals")
     public List<Portal> getPortals() {
-        String fileName = "portals.properties";
-        Properties properties = new Properties();
-        try (InputStream input = getClass().getClassLoader().getResourceAsStream(fileName)) {
-            if (input == null) {
-                throw new RuntimeException("Unable to find " + fileName);
-            }
-            properties.load(input);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to load " + fileName, e);
-        }
+        Properties properties = loadProperties("portals.properties");
 
         List<Portal> portals = new ArrayList<>();
         for (int i = 1; i <= PORTAL_SIZE; i++) {
@@ -41,5 +32,18 @@ public class PortalService {
         }
 
         return portals;
+    }
+
+    private Properties loadProperties(String fileName) {
+        Properties properties = new Properties();
+        try (InputStream input = getClass().getClassLoader().getResourceAsStream(fileName)) {
+            if (input == null) {
+                throw new RuntimeException("Unable to find " + fileName);
+            }
+            properties.load(input);
+            return properties;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load " + fileName, e);
+        }
     }
 }

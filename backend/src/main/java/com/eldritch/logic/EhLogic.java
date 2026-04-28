@@ -159,16 +159,15 @@ public class EhLogic {
             } else {
                 List<String> options = buildMoveDestinationOptions(moving);
                 state.setActiveAgentId(moving.getId());
-                state.setLastPrompt("Select a connected space, or cancel.");
+                state.setLastPrompt("interaction.move.selectDestination");
                 Map<String, Object> ctx = new HashMap<>();
                 ctx.put("phase", "move_destination");
+                ctx.put("locationId", moving.getLocation());
                 return EhDecision.waitForInput(
                         moving.getId(),
                         new Interraction(
-                                "Move",
-                                "You are on "
-                                        + (moving.getLocation() != null ? moving.getLocation() : "?")
-                                        + ". Select where to go.",
+                                "interaction.move.title",
+                                "interaction.move.selectDestination",
                                 options,
                                 ctx),
                         NEXT_CYCLE_DELAY_MS);
@@ -177,8 +176,8 @@ public class EhLogic {
 
         EhAgent current = getCurrentAgent();
         Interraction interraction = new Interraction(
-                "Action phase",
-                "Choose your next action",
+                "interaction.action.title",
+                "interaction.action.choose",
                 List.of("MOVE", "REST", "PREPARE_FOR_TRAVEL", "ACQUIRE_ASSET"),
                 Collections.emptyMap()
         );
@@ -201,7 +200,7 @@ public class EhLogic {
             logger.warn("Agent {} action timeout", agent.getId());
             if (pendingMoveAgentId != null && pendingMoveAgentId.equals(agent.getId())) {
                 pendingMoveAgentId = null;
-                state.setLastPrompt("Move timed out.");
+                state.setLastPrompt("interaction.move.timeout");
             } else {
                 advanceTurn();
             }
@@ -215,18 +214,18 @@ public class EhLogic {
             }
             if (CANCEL.equalsIgnoreCase(action.trim())) {
                 pendingMoveAgentId = null;
-                state.setLastPrompt("Move cancelled.");
+                state.setLastPrompt("interaction.move.cancelled");
                 state.setLastSelectedAction("CANCEL");
                 return;
             }
             if (!isValidMoveDestination(agent, action.trim())) {
-                state.setLastPrompt("That is not a legal adjacent space. Pick a listed destination or cancel.");
+                state.setLastPrompt("interaction.move.invalidDestination");
                 state.setLastSelectedAction("INVALID");
                 return;
             }
             String nextId = locationService.resolveBoardLocationId(action.trim());
             if (nextId == null) {
-                state.setLastPrompt("Invalid destination.");
+                state.setLastPrompt("interaction.move.invalidDestination");
                 return;
             }
             agent.setLocation(nextId);
@@ -245,7 +244,7 @@ public class EhLogic {
             }
             pendingMoveAgentId = agentId;
             state.setLastSelectedAction(ACTION_MOVE);
-            state.setLastPrompt("Choose a space connected to " + (agent.getLocation() != null ? agent.getLocation() : "?") + ".");
+            state.setLastPrompt("interaction.move.selectDestination");
             return;
         }
 

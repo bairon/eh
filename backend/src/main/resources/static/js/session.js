@@ -50,6 +50,7 @@ function connectToLobbyWebSocket(lobbyId) {
         });
 
         initializeChat(lobbyId);
+        syncGameStateAfterReconnect();
     });
 }
 
@@ -171,27 +172,19 @@ async function startGame() {
     });
 }
 
-function connectToLobbyWebSocket(lobbyId) { // Renamed from connectToWebSocket
-    const socket = new SockJS('/eh-ws');
-    stompClient = Stomp.over(socket);
-
-    stompClient.connect({}, function(frame) {
-        console.log('Connected: ' + frame);
-
-        lobbySubsctiption = stompClient.subscribe(`/topic/ehlobby/${lobbyId}`, function(message) {
-            const lobby = JSON.parse(message.body);
-            updateLobby(lobby);
+async function syncGameStateAfterReconnect() {
+    try {
+        const state = await $.ajax({
+            url: '/api/lobby/state',
+            method: 'GET'
         });
-        gameSubscription = stompClient.subscribe(`/topic/ehgame/${lobbyId}`, function(message) {
-            const state = JSON.parse(message.body);
-            updateGame(state);
-        });
-
-        initializeChat(lobbyId);
-    });
-}
-function unsubscribeFromLobby(lobbyId) {
-
+        updateGame(state);
+        if (state && state.pendingInteraction) {
+            renderInteractionRequest(state.pendingInteraction);
+        }
+    } catch (error) {
+        console.warn('Failed to sync game state after reconnect', error);
+    }
 }
 
 

@@ -52,6 +52,19 @@ public class EhLobbyController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/state")
+    public ResponseEntity<Map<String, Object>> gameState(HttpSession session) {
+        String userId = (String) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        EhLobby lobby = lobbyManager.findByUserId(userId);
+        if (lobby == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(lobby.getServer().getCurrentState());
+    }
+
     @PostMapping(value = "/create")
     public ResponseEntity<LobbyInfo> create(@RequestBody Map<String, String> request, HttpSession session) {
         logger.info("/create:" + session.getId());

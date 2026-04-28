@@ -254,8 +254,29 @@ public class EhServer implements InterractionListener {
     }
 
     public Map<String, Object> getCurrentState() {
-        Map<String, Object> state = new HashMap<>();
-        return state;
+        EhState state = ehLogic != null ? ehLogic.getState() : null;
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("type", "state_update");
+        if (state == null) {
+            payload.put("status", EhStatus.LOBBY.name());
+            payload.put("pendingMoveAgentId", "");
+            payload.put("pendingInteraction", null);
+            payload.put("agents", new ArrayList<>());
+            return payload;
+        }
+
+        payload.put("roundNumber", state.getRoundNumber());
+        payload.put("activeAgentId", state.getActiveAgentId());
+        payload.put("lastPrompt", state.getLastPrompt());
+        payload.put("lastSelectedAction", state.getLastSelectedAction());
+        payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
+        payload.put("portals", state.getVisiblePortals());
+        payload.put("clues", state.getVisibleClues());
+        String pendingMove = ehLogic.getPendingMoveAgentId();
+        payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
+        payload.put("pendingInteraction", state.getPendingInteraction());
+        putAgentsOnPayload(payload);
+        return payload;
     }
 
     public void restoreState(Map<String, Object> state) {

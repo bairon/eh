@@ -30,6 +30,7 @@ body, html {
     background-color: #000;
     /* Remove margin-left: 300px; */
     margin-left: 0; /* No margin, starts immediately after the control panel */
+    display: none;
 }
 
 /* Draggable Layer (Background) */

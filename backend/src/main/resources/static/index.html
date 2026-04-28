@@ -87,8 +87,14 @@
 
             <div id="investigator-profile" class="investigator-profile" style="display:none;" aria-live="polite">
                 <div class="investigator-profile-title" id="investigator-profile-title"></div>
-                <div class="investigator-profile-name" id="investigator-profile-name"></div>
+                <div class="investigator-profile-name" id="investigator-profile-name">
+                    <span id="investigator-name-left" class="ancient-name-part"></span>
+                    <span id="investigator-name-right" class="ancient-name-part"></span>
+                </div>
                 <div class="investigator-profile-stats" id="investigator-profile-stats"></div>
+                <div class="ancient-image-tooltip" id="investigator-image-tooltip" style="display:none;">
+                    <img id="investigator-image-tooltip-img" alt="Investigator preview">
+                </div>
                 <div class="investigator-profile-tickets-wrap" id="investigator-profile-tickets-wrap" style="display:none;">
                     <div class="investigator-profile-tickets-label" id="investigator-profile-tickets-label"></div>
                     <ul class="investigator-profile-tickets" id="investigator-profile-tickets"></ul>
@@ -103,8 +109,6 @@
                 <div id="interaction-options" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
             </div>
             <div id="setup-panel" style="display:none; margin-top:10px;">
-                <div style="font-weight:bold;">Initial Setup</div>
-                <div id="setup-summary" style="margin:6px 0;"></div>
                 <div id="setup-agents" style="font-size:0.9em; color:#333; margin:6px 0;"></div>
                 <div id="setup-portals" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
                 <div id="setup-clues" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;"></div>
