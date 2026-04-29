@@ -4,11 +4,13 @@ import com.eldritch.ability.check.CheckContext;
 import com.eldritch.ability.event.EventTypes;
 import com.eldritch.ability.event.SimpleDomainEvent;
 import com.eldritch.ability.runtime.AbilityRuntime;
+import com.eldritch.ability.runtime.ResolutionContext;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -41,46 +43,172 @@ public class SkillCheckService {
                                             Collection<String> activeConditions,
                                             AbilityRuntime runtime,
                                             Random rng) {
-        if (runtime == null) {
-            return roll(diceCount, rng);
+        SkillCheckSession session = startSessionWithRuntime(
+                investigatorId,
+                checkType,
+                diceCount,
+                activeConditions,
+                0,
+                runtime,
+                rng
+        );
+        if (session.phase() == CheckPhase.REROLL_WINDOW) {
+            skipRerolls(session);
         }
+        return toResult(session);
+    }
+
+    public SkillCheckSession startSessionWithRuntime(String investigatorId,
+                                                     String checkType,
+                                                     int diceCount,
+                                                     Collection<String> activeConditions,
+                                                     int clueRerollsAvailable,
+                                                     AbilityRuntime runtime,
+                                                     Random rng) {
+        int dice = Math.max(1, diceCount);
+        if (runtime == null) {
+            SkillCheckResult result = roll(dice, rng);
+            int paidClue = Math.max(0, clueRerollsAvailable);
+            CheckPhase phase = paidClue > 0 ? CheckPhase.REROLL_WINDOW : CheckPhase.FINALIZED;
+            return new SkillCheckSession(
+                    investigatorId,
+                    checkType,
+                    phase,
+                    result.rolls(),
+                    result.successes(),
+                    result.successFaces(),
+                    result.discardedConditions(),
+                    0,
+                    paidClue
+            );
+        }
+
         CheckContext check = new CheckContext(investigatorId, checkType, activeConditions);
-        runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_STARTED)
+        int freeRerolls = 0;
+
+        ResolutionContext started = runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_STARTED)
                 .attr("investigatorId", investigatorId)
                 .attr("checkType", checkType)
                 .build(), check);
-        if (activeConditions != null) {
+        freeRerolls += extractRerolls(started);
+
+        if (activeConditions != null && !activeConditions.isEmpty()) {
             for (String conditionId : activeConditions) {
-                runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_SUCCESS_FACES_RESOLVE)
+                ResolutionContext resolveFaces = runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_SUCCESS_FACES_RESOLVE)
                         .attr("investigatorId", investigatorId)
                         .attr("checkType", checkType)
                         .attr("conditionId", conditionId)
                         .build(), check);
+                freeRerolls += extractRerolls(resolveFaces);
             }
         } else {
-            runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_SUCCESS_FACES_RESOLVE)
+            ResolutionContext resolveFaces = runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_SUCCESS_FACES_RESOLVE)
                     .attr("investigatorId", investigatorId)
                     .attr("checkType", checkType)
                     .build(), check);
+            freeRerolls += extractRerolls(resolveFaces);
         }
 
-        int dice = Math.max(1, diceCount);
         List<Integer> rolls = new ArrayList<>(dice);
-        int successes = 0;
         for (int i = 0; i < dice; i++) {
-            int value = rng.nextInt(6) + 1;
-            rolls.add(value);
-            if (check.getSuccessFaces().contains(value)) {
-                successes++;
-            }
+            rolls.add(rng.nextInt(6) + 1);
         }
+        int successes = recomputeSuccesses(rolls, check.getSuccessFaces());
         check.evaluateDiscardByRolls(rolls);
         runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_COMPLETED)
                 .attr("investigatorId", investigatorId)
                 .attr("checkType", checkType)
                 .attr("successes", successes)
                 .build(), check);
-        return new SkillCheckResult(dice, rolls, successes, check.getSuccessFaces(), check.getDiscardedConditions());
+
+        int paidClue = Math.max(0, clueRerollsAvailable);
+        CheckPhase phase = (freeRerolls > 0 || paidClue > 0) ? CheckPhase.REROLL_WINDOW : CheckPhase.FINALIZED;
+        return new SkillCheckSession(
+                investigatorId,
+                checkType,
+                phase,
+                rolls,
+                successes,
+                check.getSuccessFaces(),
+                check.getDiscardedConditions(),
+                freeRerolls,
+                paidClue
+        );
+    }
+
+    public SkillCheckSession rerollOne(SkillCheckSession session,
+                                       int dieIndex,
+                                       RerollSpendType spendType,
+                                       Random rng) {
+        if (session == null) {
+            throw new IllegalArgumentException("session is required");
+        }
+        if (session.phase() != CheckPhase.REROLL_WINDOW) {
+            throw new IllegalStateException("Reroll is only allowed in REROLL_WINDOW");
+        }
+        if (dieIndex < 0 || dieIndex >= session.rolls().size()) {
+            throw new IllegalArgumentException("dieIndex out of bounds");
+        }
+        if (spendType == RerollSpendType.FREE) {
+            if (session.freeRerollsLeft() <= 0) {
+                throw new IllegalStateException("No free rerolls left");
+            }
+            session.freeRerollsLeft -= 1;
+        } else {
+            if (session.paidClueRerollsLeft() <= 0) {
+                throw new IllegalStateException("No clue rerolls left");
+            }
+            session.paidClueRerollsLeft -= 1;
+        }
+
+        session.rolls.set(dieIndex, rng.nextInt(6) + 1);
+        session.successes = recomputeSuccesses(session.rolls, session.successFaces);
+        if (session.freeRerollsLeft <= 0 && session.paidClueRerollsLeft <= 0) {
+            session.phase = CheckPhase.FINALIZED;
+        }
+        return session;
+    }
+
+    public SkillCheckSession skipRerolls(SkillCheckSession session) {
+        if (session == null) {
+            throw new IllegalArgumentException("session is required");
+        }
+        session.phase = CheckPhase.FINALIZED;
+        return session;
+    }
+
+    public SkillCheckResult toResult(SkillCheckSession session) {
+        if (session == null) {
+            throw new IllegalArgumentException("session is required");
+        }
+        return new SkillCheckResult(
+                session.rolls.size(),
+                List.copyOf(session.rolls),
+                session.successes,
+                session.successFaces,
+                session.discardedConditions
+        );
+    }
+
+    private int recomputeSuccesses(List<Integer> rolls, Collection<Integer> successFaces) {
+        int successes = 0;
+        for (Integer roll : rolls) {
+            if (successFaces.contains(roll)) {
+                successes++;
+            }
+        }
+        return successes;
+    }
+
+    private int extractRerolls(ResolutionContext context) {
+        if (context == null) {
+            return 0;
+        }
+        Object raw = context.attributes().get("rerolls");
+        if (raw instanceof Number number) {
+            return Math.max(0, number.intValue());
+        }
+        return 0;
     }
 
     public record SkillCheckResult(int diceCount,
@@ -90,6 +218,85 @@ public class SkillCheckService {
                                    Collection<String> discardedConditions) {
         public boolean isSuccess() {
             return successes > 0;
+        }
+    }
+
+    public enum CheckPhase {
+        ROLL_RESOLVED,
+        REROLL_WINDOW,
+        FINALIZED
+    }
+
+    public enum RerollSpendType {
+        FREE,
+        CLUE
+    }
+
+    public static final class SkillCheckSession {
+        private final String investigatorId;
+        private final String checkType;
+        private CheckPhase phase;
+        private final List<Integer> rolls;
+        private int successes;
+        private final Collection<Integer> successFaces;
+        private final Collection<String> discardedConditions;
+        private int freeRerollsLeft;
+        private int paidClueRerollsLeft;
+
+        private SkillCheckSession(String investigatorId,
+                                  String checkType,
+                                  CheckPhase phase,
+                                  List<Integer> rolls,
+                                  int successes,
+                                  Collection<Integer> successFaces,
+                                  Collection<String> discardedConditions,
+                                  int freeRerollsLeft,
+                                  int paidClueRerollsLeft) {
+            this.investigatorId = investigatorId;
+            this.checkType = checkType;
+            this.phase = phase;
+            this.rolls = new ArrayList<>(rolls);
+            this.successes = successes;
+            this.successFaces = List.copyOf(successFaces);
+            this.discardedConditions = List.copyOf(discardedConditions);
+            this.freeRerollsLeft = Math.max(0, freeRerollsLeft);
+            this.paidClueRerollsLeft = Math.max(0, paidClueRerollsLeft);
+        }
+
+        public String investigatorId() {
+            return investigatorId;
+        }
+
+        public String checkType() {
+            return checkType;
+        }
+
+        public CheckPhase phase() {
+            return phase;
+        }
+
+        public List<Integer> rolls() {
+            return Collections.unmodifiableList(rolls);
+        }
+
+        public int successes() {
+            return successes;
+        }
+
+        public Collection<Integer> successFaces() {
+            return successFaces;
+        }
+
+        public Collection<String> discardedConditions() {
+            return discardedConditions;
+        }
+
+        public int freeRerollsLeft() {
+            return freeRerollsLeft;
+        }
+
+        public int paidClueRerollsLeft() {
+            return paidClueRerollsLeft;
         }
     }
 }
