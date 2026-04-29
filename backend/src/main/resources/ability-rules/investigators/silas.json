@@ -1,0 +1,19 @@
+﻿{
+  "abilityId": "silas.sailor.damage-mitigation",
+  "ownerInvestigatorId": "silas",
+  "description": "Сайлас Марш: уменьшает урон монстра на 1 в боевом контакте (минимум 0).",
+  "priority": 60,
+  "triggers": [
+    {
+      "eventType": "combat.damage.calculate",
+      "conditions": { "investigatorId": "silas" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_monster_damage",
+      "stacking": "DELTA",
+      "value": -1
+    }
+  ]
+}

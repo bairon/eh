@@ -1,5 +1,11 @@
 package com.eldritch.logic;
 
+import com.eldritch.ability.runtime.AbilityRuntime;
+import com.eldritch.ability.combat.CombatResolver;
+import com.eldritch.ability.event.EventTypes;
+import com.eldritch.ability.event.SimpleDomainEvent;
+import com.eldritch.ability.rule.AbilityRule;
+import com.eldritch.ability.rule.AbilityRuleService;
 import com.eldritch.ancientone.AncientOneService;
 import com.eldritch.game.*;
 import com.eldritch.investigator.InvestigatorService;
@@ -13,8 +19,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class EhLogic {
 
@@ -22,8 +30,10 @@ public class EhLogic {
     private static final int NEXT_CYCLE_DELAY_MS = 250;
     private static final int INITIAL_PORTAL_COUNT = 1;
     private static final int INITIAL_CLUE_COUNT = 2;
+    private static final int ACTIONS_PER_TURN = 2;
     public static final String CANCEL = "CANCEL";
     public static final String ACTION_MOVE = "MOVE";
+    public static final String ACTION_SPECIAL = "SPECIAL_ACTION";
 
     @Autowired
     private AncientOneService ancientOneService;
@@ -68,6 +78,22 @@ public class EhLogic {
     private int currentAgentIndex;
     /** If set, we are waiting for this agent to pick a move destination. */
     private String pendingMoveAgentId;
+    /** Optional ability runtime; null in tests / pre-DI bootstrap. */
+    private AbilityRuntime abilityRuntime;
+    /** Optional combat resolver; null in tests / pre-DI bootstrap. */
+    private CombatResolver combatResolver;
+    /** Optional rule lookup for special/manual actions. */
+    private AbilityRuleService abilityRuleService;
+    /** Optional provider of action availability metadata for UI prompts. */
+    private ActionAvailabilityService actionAvailabilityService;
+    /** Tracks manual special actions spent in each round: round -> investigator ids. */
+    private final Map<Integer, Set<String>> usedSpecialActionsByRound = new HashMap<>();
+    /** How many actions the currently active investigator already spent this turn. */
+    private int currentTurnActionsTaken;
+    /** Which actions were used during current investigator turn (no duplicates allowed). */
+    private final Set<String> currentTurnUsedActions = new HashSet<>();
+    /** During pending move: how many legs already moved in this action chain. */
+    private int pendingMoveLegs;
 
     public EhLogic(
             EhServer server,
@@ -109,12 +135,15 @@ public class EhLogic {
 
     public void init() {
         this.pendingMoveAgentId = null;
+        this.pendingMoveLegs = 0;
         if (state.getInvestigators() == null) {
             state.setInvestigators(new ArrayList<>());
         } else {
             state.getInvestigators().clear();
         }
         this.currentAgentIndex = 0;
+        this.currentTurnActionsTaken = 0;
+        this.currentTurnUsedActions.clear();
         state.setRoundNumber(1);
         state.setActiveAgentId(null);
         state.setLastPrompt("Game initialized");
@@ -175,11 +204,15 @@ public class EhLogic {
         }
 
         EhAgent current = getCurrentAgent();
+        List<ActionOption> actionOptions = buildActionOptionObjects(current);
         Interraction interraction = new Interraction(
                 "interaction.action.title",
                 "interaction.action.choose",
-                List.of("MOVE", "REST", "PREPARE_FOR_TRAVEL", "ACQUIRE_ASSET"),
-                Collections.emptyMap()
+                actionOptions.stream().filter(ActionOption::isEnabled).map(ActionOption::getId).toList(),
+                Map.of(
+                        "actionOptions", actionOptions.stream().map(ActionOption::toMap).toList(),
+                        "remainingActions", ACTIONS_PER_TURN - currentTurnActionsTaken
+                )
         );
         state.setActiveAgentId(current.getId());
         state.setLastPrompt(interraction.getPrompt());
@@ -213,7 +246,12 @@ public class EhLogic {
                 return;
             }
             if (CANCEL.equalsIgnoreCase(action.trim())) {
+                if (pendingMoveLegs > 0) {
+                    String movedName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
+                    completeAction(agent, ACTION_MOVE, "Agent " + movedName + " finished moving.");
+                }
                 pendingMoveAgentId = null;
+                pendingMoveLegs = 0;
                 state.setLastPrompt("interaction.move.cancelled");
                 state.setLastSelectedAction("CANCEL");
                 return;
@@ -228,30 +266,219 @@ public class EhLogic {
                 state.setLastPrompt("interaction.move.invalidDestination");
                 return;
             }
+            String from = agent.getLocation();
+            boolean requiresTicket = pendingMoveLegs > 0;
+            if (!canTraverseMoveLeg(agent, from, nextId, requiresTicket)) {
+                state.setLastPrompt("Cannot move there with current tickets.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            consumeTicketForMoveLegIfNeeded(agent, from, nextId, requiresTicket);
             agent.setLocation(nextId);
-            pendingMoveAgentId = null;
+            pendingMoveLegs++;
             String name = agent.getNickname() != null ? agent.getNickname() : agent.getId();
-            state.setLastPrompt("Agent " + name + " moved to " + nextId + ".");
-            state.setLastSelectedAction("MOVE:" + nextId);
-            advanceTurn();
+            if (canContinueTravelByTicket(agent, nextId)) {
+                state.setLastPrompt("Agent " + name + " moved to " + nextId + ". Select next stop or cancel.");
+                state.setLastSelectedAction("MOVE:" + nextId);
+                return;
+            }
+            pendingMoveAgentId = null;
+            pendingMoveLegs = 0;
+            completeAction(agent, ACTION_MOVE, "Agent " + name + " moved to " + nextId + ".");
             return;
         }
 
         if (ACTION_MOVE.equals(action.trim())) {
+            if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+                state.setLastPrompt("No actions remaining this turn.");
+                state.setLastSelectedAction("NO_ACTIONS_LEFT");
+                return;
+            }
+            if (currentTurnUsedActions.contains(ACTION_MOVE)) {
+                state.setLastPrompt("Move already used this turn.");
+                state.setLastSelectedAction("DUPLICATE_ACTION");
+                return;
+            }
             if (!getCurrentAgent().getId().equals(agentId)) {
                 logger.warn("MOVE from agent other than current turn");
                 return;
             }
             pendingMoveAgentId = agentId;
+            pendingMoveLegs = 0;
             state.setLastSelectedAction(ACTION_MOVE);
             state.setLastPrompt("interaction.move.selectDestination");
             return;
         }
+        if (ACTION_SPECIAL.equals(action.trim())) {
+            if (!getCurrentAgent().getId().equals(agentId)) {
+                logger.warn("SPECIAL_ACTION from agent other than current turn");
+                return;
+            }
+            if (!executeSpecialAction(agent)) {
+                return;
+            }
+            completeAction(agent, ACTION_SPECIAL, state.getLastPrompt());
+            return;
+        }
+        if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+            state.setLastPrompt("No actions remaining this turn.");
+            state.setLastSelectedAction("NO_ACTIONS_LEFT");
+            return;
+        }
+        if (currentTurnUsedActions.contains(action.trim())) {
+            state.setLastPrompt("That action is already used this turn.");
+            state.setLastSelectedAction("DUPLICATE_ACTION");
+            return;
+        }
 
-        applyAction(agent, action);
-        state.setLastSelectedAction(action);
-        logger.debug("Agent {} selected action {}", agent.getId(), action);
-        advanceTurn();
+        emitActionStarted(agent, action);
+        if (!applyAction(agent, action)) {
+            return;
+        }
+        emitActionCompleted(agent, action);
+        completeAction(agent, action, state.getLastPrompt());
+    }
+
+    private void emitActionStarted(EhAgent agent, String action) {
+        if (combatResolver == null) {
+            return;
+        }
+        try {
+            combatResolver.resolveActionStarted(resolveInvestigatorKey(agent), action);
+        } catch (RuntimeException e) {
+            logger.warn("ability runtime emit action.started failed: {}", e.toString());
+        }
+    }
+
+    private void emitActionCompleted(EhAgent agent, String action) {
+        if (combatResolver == null) {
+            return;
+        }
+        try {
+            combatResolver.resolveActionCompleted(resolveInvestigatorKey(agent), action);
+        } catch (RuntimeException e) {
+            logger.warn("ability runtime emit action.completed failed: {}", e.toString());
+        }
+    }
+
+    private static String resolveInvestigatorKey(EhAgent agent) {
+        if (agent.getInvestigatorId() != null && !agent.getInvestigatorId().isBlank()) {
+            return agent.getInvestigatorId();
+        }
+        return agent.getId();
+    }
+
+    private List<String> buildActionOptions(EhAgent current) {
+        return buildActionOptionObjects(current).stream()
+                .filter(ActionOption::isEnabled)
+                .map(ActionOption::getId)
+                .toList();
+    }
+
+    private List<ActionOption> buildActionOptionObjects(EhAgent current) {
+        if (actionAvailabilityService == null) {
+            return buildActionOptionsFallback(current);
+        }
+        int adjacentCount = adjacentLocationIdsFrom(current.getLocation()).size();
+        boolean hasSpecial = getManualSpecialRuleForAgent(current) != null;
+        boolean specialUsed = wasSpecialUsedThisRound(resolveInvestigatorKey(current));
+        boolean canRest = !hasMonstersAtLocation(current.getLocation());
+        boolean canPrepare = isCityLocation(current.getLocation());
+        int remaining = ACTIONS_PER_TURN - currentTurnActionsTaken;
+        return actionAvailabilityService.buildOptions(
+                current,
+                adjacentCount,
+                hasSpecial,
+                specialUsed,
+                canRest,
+                canPrepare,
+                remaining,
+                new ArrayList<>(currentTurnUsedActions));
+    }
+
+    private List<ActionOption> buildActionOptionsFallback(EhAgent current) {
+        List<ActionOption> options = new ArrayList<>();
+        if (adjacentLocationIdsFrom(current.getLocation()).isEmpty()) {
+            options.add(ActionOption.disabled(ACTION_MOVE, "Move", "No connected destinations"));
+        } else {
+            options.add(ActionOption.enabled(ACTION_MOVE, "Move"));
+        }
+        options.add(!hasMonstersAtLocation(current.getLocation())
+                ? ActionOption.enabled("REST", "Rest")
+                : ActionOption.disabled("REST", "Rest", "Cannot rest while monsters are here"));
+        if (isCityLocation(current.getLocation())) {
+            options.add(ActionOption.enabled("PREPARE_FOR_TRAVEL", "Prepare for travel"));
+            options.add(ActionOption.enabled("ACQUIRE_ASSET", "Acquire asset"));
+        } else {
+            options.add(ActionOption.disabled("PREPARE_FOR_TRAVEL", "Prepare for travel", "Available only in city locations"));
+            options.add(ActionOption.disabled("ACQUIRE_ASSET", "Acquire asset", "Available only in city locations"));
+        }
+        if (hasAvailableSpecialAction(current)) {
+            options.add(ActionOption.enabled(ACTION_SPECIAL, "Special action"));
+        } else {
+            options.add(ActionOption.disabled(ACTION_SPECIAL, "Special action", "Unavailable"));
+        }
+        return options;
+    }
+
+    private boolean hasAvailableSpecialAction(EhAgent agent) {
+        AbilityRule rule = getManualSpecialRuleForAgent(agent);
+        if (rule == null) {
+            return false;
+        }
+        return !wasSpecialUsedThisRound(resolveInvestigatorKey(agent));
+    }
+
+    private boolean wasSpecialUsedThisRound(String investigatorId) {
+        Set<String> used = usedSpecialActionsByRound.getOrDefault(state.getRoundNumber(), Collections.emptySet());
+        return used.contains(investigatorId);
+    }
+
+    private AbilityRule getManualSpecialRuleForAgent(EhAgent agent) {
+        if (abilityRuleService == null) {
+            return null;
+        }
+        String investigatorId = resolveInvestigatorKey(agent);
+        List<AbilityRule> rules = abilityRuleService.findManualActionRulesForInvestigator(investigatorId);
+        if (rules.isEmpty()) {
+            return null;
+        }
+        return rules.get(0);
+    }
+
+    private boolean executeSpecialAction(EhAgent agent) {
+        AbilityRule rule = getManualSpecialRuleForAgent(agent);
+        if (rule == null) {
+            state.setLastPrompt("No special action is configured for this investigator.");
+            return false;
+        }
+        String investigatorId = resolveInvestigatorKey(agent);
+        if (wasSpecialUsedThisRound(investigatorId)) {
+            state.setLastPrompt("Special action already used this round.");
+            return false;
+        }
+        if (abilityRuntime != null) {
+            try {
+                abilityRuntime.publish(SimpleDomainEvent.builder(EventTypes.ACTION_SPECIAL_STARTED)
+                        .attr("investigatorId", investigatorId)
+                        .attr("actionKey", rule.getActionKey())
+                        .attr("action", ACTION_SPECIAL)
+                        .build());
+                abilityRuntime.publish(SimpleDomainEvent.builder(EventTypes.ACTION_SPECIAL_COMPLETED)
+                        .attr("investigatorId", investigatorId)
+                        .attr("actionKey", rule.getActionKey())
+                        .attr("action", ACTION_SPECIAL)
+                        .build());
+            } catch (RuntimeException e) {
+                logger.warn("ability runtime special action failed: {}", e.toString());
+            }
+        }
+        usedSpecialActionsByRound
+                .computeIfAbsent(state.getRoundNumber(), k -> new java.util.HashSet<>())
+                .add(investigatorId);
+        String name = agent.getNickname() != null ? agent.getNickname() : investigatorId;
+        state.setLastPrompt("Agent " + name + " used special action: " + rule.getActionKey() + ".");
+        return true;
     }
 
     public String getPendingMoveAgentId() {
@@ -343,27 +570,36 @@ public class EhLogic {
 
     private void advanceTurn() {
         currentAgentIndex++;
+        currentTurnActionsTaken = 0;
+        currentTurnUsedActions.clear();
         if (currentAgentIndex >= agents.size()) {
             currentAgentIndex = 0;
             state.setRoundNumber(state.getRoundNumber() + 1);
+            usedSpecialActionsByRound.keySet().removeIf(r -> r < state.getRoundNumber() - 1);
         }
     }
 
-    private void applyAction(EhAgent agent, String action) {
+    private boolean applyAction(EhAgent agent, String action) {
         String agentName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
         switch (action) {
             case "REST":
+                if (!applyRest(agent)) {
+                    return false;
+                }
                 state.setLastPrompt("Agent " + agentName + " rested.");
-                break;
+                return true;
             case "PREPARE_FOR_TRAVEL":
+                if (!applyPrepareForTravel(agent)) {
+                    return false;
+                }
                 state.setLastPrompt("Agent " + agentName + " prepared for travel.");
-                break;
+                return true;
             case "ACQUIRE_ASSET":
                 state.setLastPrompt("Agent " + agentName + " tried to acquire an asset.");
-                break;
+                return true;
             default:
                 state.setLastPrompt("Agent " + agentName + " performed unknown action: " + action);
-                break;
+                return true;
         }
     }
 
@@ -401,5 +637,139 @@ public class EhLogic {
 
     public void setSpellService(SpellService spellService) {
         this.spellService = spellService;
+    }
+
+    public void setAbilityRuntime(AbilityRuntime abilityRuntime) {
+        this.abilityRuntime = abilityRuntime;
+    }
+
+    public AbilityRuntime getAbilityRuntime() {
+        return abilityRuntime;
+    }
+
+    public void setCombatResolver(CombatResolver combatResolver) {
+        this.combatResolver = combatResolver;
+    }
+
+    public CombatResolver getCombatResolver() {
+        return combatResolver;
+    }
+
+    public void setAbilityRuleService(AbilityRuleService abilityRuleService) {
+        this.abilityRuleService = abilityRuleService;
+    }
+
+    public void setActionAvailabilityService(ActionAvailabilityService actionAvailabilityService) {
+        this.actionAvailabilityService = actionAvailabilityService;
+    }
+
+    private void completeAction(EhAgent agent, String actionKey, String prompt) {
+        currentTurnActionsTaken++;
+        currentTurnUsedActions.add(actionKey);
+        state.setLastSelectedAction(actionKey);
+        state.setLastPrompt(prompt);
+        logger.debug("Agent {} selected action {}", agent.getId(), actionKey);
+        if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+            advanceTurn();
+        }
+    }
+
+    private boolean isCityLocation(String locationId) {
+        return locationService.findById(locationId).map(Location::isCity).orElse(false);
+    }
+
+    private boolean hasMonstersAtLocation(String locationId) {
+        // Placeholder until monster board-state is wired: this hook keeps rule semantics in one place.
+        return false;
+    }
+
+    private boolean applyRest(EhAgent agent) {
+        if (hasMonstersAtLocation(agent.getLocation())) {
+            state.setLastPrompt("Cannot rest while monsters are in this location.");
+            return false;
+        }
+        if (agent.getCurrentHealth() < agent.getMaxHealth()) {
+            agent.setCurrentHealth(agent.getCurrentHealth() + 1);
+        }
+        if (agent.getCurrentSanity() < agent.getMaxSanity()) {
+            agent.setCurrentSanity(agent.getCurrentSanity() + 1);
+        }
+        return true;
+    }
+
+    private boolean applyPrepareForTravel(EhAgent agent) {
+        Location current = locationService.findById(agent.getLocation()).orElse(null);
+        if (current == null || !current.isCity()) {
+            state.setLastPrompt("Prepare for travel is only available in city locations.");
+            return false;
+        }
+        String ticket = null;
+        if (current.getTrain() != null && !current.getTrain().isBlank()) {
+            ticket = "train";
+        } else if (current.getShip() != null && !current.getShip().isBlank()) {
+            ticket = "ship";
+        }
+        if (ticket == null) {
+            state.setLastPrompt("No train/ship lines here to prepare travel.");
+            return false;
+        }
+        agent.getTickets().add(ticket);
+        while (agent.getTickets().size() > 2) {
+            agent.getTickets().remove(0);
+        }
+        return true;
+    }
+
+    private boolean canContinueTravelByTicket(EhAgent agent, String currentLocation) {
+        if (agent.getTickets().isEmpty()) {
+            return false;
+        }
+        Location from = locationService.findById(currentLocation).orElse(null);
+        if (from == null) {
+            return false;
+        }
+        for (String next : adjacentLocationIdsFrom(currentLocation)) {
+            String type = connectionTicketType(from, next);
+            if (type != null && agent.getTickets().contains(type)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean canTraverseMoveLeg(EhAgent agent, String fromId, String toId, boolean requiresTicket) {
+        Location from = locationService.findById(fromId).orElse(null);
+        if (from == null) {
+            return false;
+        }
+        if (!requiresTicket) {
+            return true;
+        }
+        String type = connectionTicketType(from, toId);
+        return type != null && agent.getTickets().contains(type);
+    }
+
+    private void consumeTicketForMoveLegIfNeeded(EhAgent agent, String fromId, String toId, boolean requiresTicket) {
+        if (!requiresTicket) {
+            return;
+        }
+        Location from = locationService.findById(fromId).orElse(null);
+        if (from == null) {
+            return;
+        }
+        String type = connectionTicketType(from, toId);
+        if (type != null) {
+            agent.getTickets().remove(type);
+        }
+    }
+
+    private String connectionTicketType(Location from, String toId) {
+        if (from.hasTrainConnectionTo(toId)) {
+            return "train";
+        }
+        if (from.hasShipConnectionTo(toId)) {
+            return "ship";
+        }
+        return null;
     }
 }

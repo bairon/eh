@@ -1,0 +1,21 @@
+{
+  "abilityId": "charlie.diplomat.relocate-ally",
+  "ownerInvestigatorId": "charlie",
+  "description": "Чарли Кейн: при завершении действия может переместить союзника в свою локацию.",
+  "priority": 50,
+  "triggers": [
+    {
+      "eventType": "action.completed",
+      "conditions": {
+        "investigatorId": "charlie",
+        "action": "MOVE"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "move_entity",
+      "payload": { "entityType": "ally" }
+    }
+  ]
+}

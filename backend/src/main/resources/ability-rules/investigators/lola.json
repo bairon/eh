@@ -1,0 +1,20 @@
+﻿{
+  "abilityId": "lola.adaptable.any-skill",
+  "ownerInvestigatorId": "lola",
+  "description": "Лола Хейс: +1 к вниманию при старте действия (MVP интерпретация бонуса anystat1).",
+  "priority": 45,
+  "triggers": [
+    {
+      "eventType": "action.started",
+      "conditions": { "investigatorId": "lola" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "observation",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

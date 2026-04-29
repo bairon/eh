@@ -1,0 +1,19 @@
+{
+  "abilityId": "diana.cult-deserter.combat",
+  "ownerInvestigatorId": "diana",
+  "description": "Снижает ужас монстров, с которыми Диана вступает в боевой контакт, до 1.",
+  "priority": 100,
+  "triggers": [
+    {
+      "eventType": "combat.horror.calculate",
+      "conditions": { "investigatorId": "diana" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_monster_horror",
+      "stacking": "MIN",
+      "value": 1
+    }
+  ]
+}

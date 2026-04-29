@@ -1,0 +1,20 @@
+﻿{
+  "abilityId": "trish.investigator.observation-bonus",
+  "ownerInvestigatorId": "trish",
+  "description": "Триш Скарборо: +1 к вниманию в начале действия.",
+  "priority": 45,
+  "triggers": [
+    {
+      "eventType": "action.started",
+      "conditions": { "investigatorId": "trish" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "observation",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

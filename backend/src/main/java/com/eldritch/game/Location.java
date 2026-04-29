@@ -1,6 +1,7 @@
 package com.eldritch.game;
 
 import java.util.List;
+import java.util.Locale;
 
 public class Location {
     private String id;
@@ -25,6 +26,47 @@ public class Location {
 
     public List<String> getConnections() {
         return connections;
+    }
+
+    public String getTrain() {
+        return train;
+    }
+
+    public String getShip() {
+        return ship;
+    }
+
+    public String getUncharted() {
+        return uncharted;
+    }
+
+    public String getSpace() {
+        return space;
+    }
+
+    public boolean isCity() {
+        return "city".equalsIgnoreCase(space);
+    }
+
+    public boolean hasTrainConnectionTo(String destinationId) {
+        return containsConnection(train, destinationId);
+    }
+
+    public boolean hasShipConnectionTo(String destinationId) {
+        return containsConnection(ship, destinationId);
+    }
+
+    private boolean containsConnection(String list, String destinationId) {
+        if (list == null || list.isBlank() || destinationId == null || destinationId.isBlank()) {
+            return false;
+        }
+        String normalized = destinationId.trim().toLowerCase(Locale.ROOT);
+        for (String token : list.split(",")) {
+            if (normalized.equals(token.trim().toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

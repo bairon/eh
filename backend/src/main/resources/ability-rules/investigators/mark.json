@@ -1,0 +1,20 @@
+{
+  "abilityId": "mark.veteran.combat-strength",
+  "ownerInvestigatorId": "mark",
+  "description": "Марк Харриган: +1 кубик силы в любом боевом контакте.",
+  "priority": 50,
+  "triggers": [
+    {
+      "eventType": "combat.started",
+      "conditions": { "investigatorId": "mark" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "strength",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

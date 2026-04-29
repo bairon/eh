@@ -1,0 +1,20 @@
+﻿{
+  "abilityId": "lily.martial.discipline",
+  "ownerInvestigatorId": "lily",
+  "description": "Лили Чен: +1 к силе в боевом контакте.",
+  "priority": 50,
+  "triggers": [
+    {
+      "eventType": "combat.started",
+      "conditions": { "investigatorId": "lily" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "strength",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

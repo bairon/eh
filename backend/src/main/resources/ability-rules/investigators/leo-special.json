@@ -1,0 +1,25 @@
+﻿{
+  "abilityId": "leo.special.command-order",
+  "ownerInvestigatorId": "leo",
+  "description": "Особое действие (MVP): генерирует перемещение союзника как side effect.",
+  "activationType": "manual_action",
+  "actionKey": "LEO_SPECIAL_COMMAND_ORDER",
+  "priority": 90,
+  "triggers": [
+    {
+      "eventType": "action.special.started",
+      "conditions": {
+        "investigatorId": "leo",
+        "actionKey": "LEO_SPECIAL_COMMAND_ORDER"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "move_entity",
+      "payload": {
+        "entityType": "ally"
+      }
+    }
+  ]
+}

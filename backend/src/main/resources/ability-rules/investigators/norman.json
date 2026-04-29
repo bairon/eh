@@ -1,0 +1,20 @@
+{
+  "abilityId": "norman.scholar.lore-bonus",
+  "ownerInvestigatorId": "norman",
+  "description": "Норман Уизерс: +1 к проверке знаний в начале действия.",
+  "priority": 50,
+  "triggers": [
+    {
+      "eventType": "action.started",
+      "conditions": { "investigatorId": "norman" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "lore",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

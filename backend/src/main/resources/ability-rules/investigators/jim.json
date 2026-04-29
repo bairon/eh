@@ -1,0 +1,19 @@
+{
+  "abilityId": "jim.lucky.reroll",
+  "ownerInvestigatorId": "jim",
+  "description": "Джим Калвер: 1 переброс в начале боевого контакта.",
+  "priority": 50,
+  "triggers": [
+    {
+      "eventType": "combat.started",
+      "conditions": { "investigatorId": "jim" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "grant_reroll",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

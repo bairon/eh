@@ -1,0 +1,20 @@
+﻿{
+  "abilityId": "leo.commander.influence-bonus",
+  "ownerInvestigatorId": "leo",
+  "description": "Лео Андерсон: +1 к проверкам общения при старте действия.",
+  "priority": 40,
+  "triggers": [
+    {
+      "eventType": "action.started",
+      "conditions": { "investigatorId": "leo" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_skill_pool",
+      "target": "influence",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

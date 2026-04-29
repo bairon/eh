@@ -1,9 +1,13 @@
 package com.eldritch.lobby;
 
+import com.eldritch.ability.combat.CombatResolver;
+import com.eldritch.ability.runtime.AbilityRuntime;
+import com.eldritch.ability.rule.AbilityRuleService;
 import com.eldritch.ancientone.AncientOneService;
 import com.eldritch.game.*;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.investigator.InvestigatorService;
+import com.eldritch.logic.ActionAvailabilityService;
 import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhState;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +35,10 @@ public class EhServerFactory {
     private MythosService mythosService;
     private PortalService portalService;
     private SpellService spellService;
+    private final AbilityRuntime abilityRuntime;
+    private final CombatResolver combatResolver;
+    private final AbilityRuleService abilityRuleService;
+    private final ActionAvailabilityService actionAvailabilityService;
 
     @Autowired
     public EhServerFactory(
@@ -48,7 +56,11 @@ public class EhServerFactory {
             MysteryService mysteryService,
             MythosService mythosService,
             PortalService portalService,
-            SpellService spellService
+            SpellService spellService,
+            AbilityRuntime abilityRuntime,
+            CombatResolver combatResolver,
+            AbilityRuleService abilityRuleService,
+            ActionAvailabilityService actionAvailabilityService
     ) {
         this.messagingTemplate = messagingTemplate;
         this.agentSettings = agentSettings;
@@ -65,6 +77,10 @@ public class EhServerFactory {
         this.mythosService = mythosService;
         this.portalService = portalService;
         this.spellService = spellService;
+        this.abilityRuntime = abilityRuntime;
+        this.combatResolver = combatResolver;
+        this.abilityRuleService = abilityRuleService;
+        this.actionAvailabilityService = actionAvailabilityService;
     }
 
     public EhServer createServer(String lobbyId) {
@@ -99,6 +115,10 @@ public class EhServerFactory {
                 agentSettings.getDefaultHomeCity(),
                 agentInvestigatorLocationService);
         ehLogic.setServer(server);
+        ehLogic.setAbilityRuntime(abilityRuntime);
+        ehLogic.setCombatResolver(combatResolver);
+        ehLogic.setAbilityRuleService(abilityRuleService);
+        ehLogic.setActionAvailabilityService(actionAvailabilityService);
         server.setEhLogic(ehLogic);
 
         return server;

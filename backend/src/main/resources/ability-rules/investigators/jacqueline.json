@@ -1,0 +1,19 @@
+﻿{
+  "abilityId": "jacqueline.seer.reroll",
+  "ownerInvestigatorId": "jacqueline",
+  "description": "Жаклин Файн: получает 1 переброс в начале боевого контакта.",
+  "priority": 55,
+  "triggers": [
+    {
+      "eventType": "combat.started",
+      "conditions": { "investigatorId": "jacqueline" }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "grant_reroll",
+      "stacking": "DELTA",
+      "value": 1
+    }
+  ]
+}

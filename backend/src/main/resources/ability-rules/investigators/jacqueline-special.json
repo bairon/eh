@@ -1,0 +1,24 @@
+﻿{
+  "abilityId": "jacqueline.special.vision-focus",
+  "ownerInvestigatorId": "jacqueline",
+  "description": "Особое действие (MVP): дает 2 переброса при активации.",
+  "activationType": "manual_action",
+  "actionKey": "JACQUELINE_SPECIAL_VISION_FOCUS",
+  "priority": 90,
+  "triggers": [
+    {
+      "eventType": "action.special.started",
+      "conditions": {
+        "investigatorId": "jacqueline",
+        "actionKey": "JACQUELINE_SPECIAL_VISION_FOCUS"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "grant_reroll",
+      "stacking": "DELTA",
+      "value": 2
+    }
+  ]
+}

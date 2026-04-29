@@ -1,0 +1,24 @@
+﻿{
+  "abilityId": "diana.special.expel-cultist",
+  "ownerInvestigatorId": "diana",
+  "description": "Особое действие (MVP): ослабляет урон монстра в текущем боевом взаимодействии.",
+  "activationType": "manual_action",
+  "actionKey": "DIANA_SPECIAL_EXPEL_CULTIST",
+  "priority": 90,
+  "triggers": [
+    {
+      "eventType": "action.special.started",
+      "conditions": {
+        "investigatorId": "diana",
+        "actionKey": "DIANA_SPECIAL_EXPEL_CULTIST"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "operation": "modify_monster_damage",
+      "stacking": "DELTA",
+      "value": -1
+    }
+  ]
+}
