@@ -7,6 +7,7 @@ import com.eldritch.game.Monster;
 import com.eldritch.game.MonsterService;
 import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.investigator.InvestigatorTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -24,6 +25,7 @@ public class CombatEncounterService {
     private final SkillCheckService skillCheckService;
     private final Random random;
 
+    @Autowired
     public CombatEncounterService(MonsterService monsterService,
                                   InvestigatorService investigatorService,
                                   CombatResolver combatResolver,

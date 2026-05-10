@@ -10,6 +10,7 @@ import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.logic.ActionAvailabilityService;
 import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhState;
+import com.eldritch.logic.SkillCheckService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class EhServerFactory {
     private final CombatResolver combatResolver;
     private final AbilityRuleService abilityRuleService;
     private final ActionAvailabilityService actionAvailabilityService;
+    private final SkillCheckService skillCheckService;
 
     @Autowired
     public EhServerFactory(
@@ -60,7 +62,8 @@ public class EhServerFactory {
             AbilityRuntime abilityRuntime,
             CombatResolver combatResolver,
             AbilityRuleService abilityRuleService,
-            ActionAvailabilityService actionAvailabilityService
+            ActionAvailabilityService actionAvailabilityService,
+            SkillCheckService skillCheckService
     ) {
         this.messagingTemplate = messagingTemplate;
         this.agentSettings = agentSettings;
@@ -81,6 +84,7 @@ public class EhServerFactory {
         this.combatResolver = combatResolver;
         this.abilityRuleService = abilityRuleService;
         this.actionAvailabilityService = actionAvailabilityService;
+        this.skillCheckService = skillCheckService;
     }
 
     public EhServer createServer(String lobbyId) {
@@ -119,6 +123,7 @@ public class EhServerFactory {
         ehLogic.setCombatResolver(combatResolver);
         ehLogic.setAbilityRuleService(abilityRuleService);
         ehLogic.setActionAvailabilityService(actionAvailabilityService);
+        ehLogic.setSkillCheckService(skillCheckService);
         server.setEhLogic(ehLogic);
 
         return server;

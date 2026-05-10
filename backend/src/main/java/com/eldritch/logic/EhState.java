@@ -16,6 +16,22 @@ public class EhState {
     private List<Portal> visiblePortals = new ArrayList<>();
     private List<Clue> visibleClues = new ArrayList<>();
     private PendingInteraction pendingInteraction;
+    private String ancientOneId;
+    private int doom;
+    private int maxDoom;
+    private int mythosDeckRemaining;
+    private int mysteriesSolved;
+    private int mysteriesToWin;
+    private String gameResult;
+    private String currentOmen;
+    private String lastMythosCardId;
+    private String activeMysteryId;
+    private int activeMysteryProgress;
+    private int activeMysteryGoal;
+    private List<String> reserveAssetIds = new ArrayList<>();
+    private String currentExpeditionLocation;
+    private List<String> mysteryTokenLocations = new ArrayList<>();
+    private int elderTokensOnCurrentMystery;
 
     public static class PendingInteraction {
         private final String agentId;
@@ -150,5 +166,133 @@ public class EhState {
 
     public void setPendingInteraction(PendingInteraction pendingInteraction) {
         this.pendingInteraction = pendingInteraction;
+    }
+
+    public String getAncientOneId() {
+        return ancientOneId;
+    }
+
+    public void setAncientOneId(String ancientOneId) {
+        this.ancientOneId = ancientOneId;
+    }
+
+    public int getDoom() {
+        return doom;
+    }
+
+    public void setDoom(int doom) {
+        this.doom = doom;
+    }
+
+    public int getMaxDoom() {
+        return maxDoom;
+    }
+
+    public void setMaxDoom(int maxDoom) {
+        this.maxDoom = maxDoom;
+    }
+
+    public int getMythosDeckRemaining() {
+        return mythosDeckRemaining;
+    }
+
+    public void setMythosDeckRemaining(int mythosDeckRemaining) {
+        this.mythosDeckRemaining = mythosDeckRemaining;
+    }
+
+    public int getMysteriesSolved() {
+        return mysteriesSolved;
+    }
+
+    public void setMysteriesSolved(int mysteriesSolved) {
+        this.mysteriesSolved = mysteriesSolved;
+    }
+
+    public int getMysteriesToWin() {
+        return mysteriesToWin;
+    }
+
+    public void setMysteriesToWin(int mysteriesToWin) {
+        this.mysteriesToWin = mysteriesToWin;
+    }
+
+    public String getGameResult() {
+        return gameResult;
+    }
+
+    public void setGameResult(String gameResult) {
+        this.gameResult = gameResult;
+    }
+
+    public String getCurrentOmen() {
+        return currentOmen;
+    }
+
+    public void setCurrentOmen(String currentOmen) {
+        this.currentOmen = currentOmen;
+    }
+
+    public String getLastMythosCardId() {
+        return lastMythosCardId;
+    }
+
+    public void setLastMythosCardId(String lastMythosCardId) {
+        this.lastMythosCardId = lastMythosCardId;
+    }
+
+    public String getActiveMysteryId() {
+        return activeMysteryId;
+    }
+
+    public void setActiveMysteryId(String activeMysteryId) {
+        this.activeMysteryId = activeMysteryId;
+    }
+
+    public int getActiveMysteryProgress() {
+        return activeMysteryProgress;
+    }
+
+    public void setActiveMysteryProgress(int activeMysteryProgress) {
+        this.activeMysteryProgress = activeMysteryProgress;
+    }
+
+    public int getActiveMysteryGoal() {
+        return activeMysteryGoal;
+    }
+
+    public void setActiveMysteryGoal(int activeMysteryGoal) {
+        this.activeMysteryGoal = activeMysteryGoal;
+    }
+
+    public List<String> getReserveAssetIds() {
+        return reserveAssetIds;
+    }
+
+    public void setReserveAssetIds(List<String> reserveAssetIds) {
+        this.reserveAssetIds = reserveAssetIds;
+    }
+
+    public String getCurrentExpeditionLocation() {
+        return currentExpeditionLocation;
+    }
+
+    public void setCurrentExpeditionLocation(String currentExpeditionLocation) {
+        this.currentExpeditionLocation = currentExpeditionLocation;
+    }
+
+    public List<String> getMysteryTokenLocations() {
+        return mysteryTokenLocations;
+    }
+
+    public void setMysteryTokenLocations(List<String> mysteryTokenLocations) {
+        this.mysteryTokenLocations = mysteryTokenLocations;
+    }
+
+    public int getElderTokensOnCurrentMystery() {
+        return elderTokensOnCurrentMystery;
+    }
+
+    public void setElderTokensOnCurrentMystery(int elderTokensOnCurrentMystery) {
+        this.elderTokensOnCurrentMystery = elderTokensOnCurrentMystery;
     }
 }

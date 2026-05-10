@@ -31,6 +31,10 @@ public abstract class EhAgent implements InterractionListener {
     protected int currentSanity;
     /** Acquired travel tickets only (виртуальный банк — не отображаем несобранные). */
     protected final List<String> tickets = new ArrayList<>();
+    /** Investigator starting possessions loaded during server initialization. */
+    protected final List<String> clues = new ArrayList<>();
+    protected final List<String> assets = new ArrayList<>();
+    protected final List<String> spells = new ArrayList<>();
 
     public abstract CompletableFuture<String> interract(Interraction interraction);
 
@@ -124,5 +128,17 @@ public abstract class EhAgent implements InterractionListener {
 
     public List<String> getTickets() {
         return tickets;
+    }
+
+    public List<String> getClues() {
+        return clues;
+    }
+
+    public List<String> getAssets() {
+        return assets;
+    }
+
+    public List<String> getSpells() {
+        return spells;
     }
 }

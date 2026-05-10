@@ -1,6 +1,7 @@
 package com.eldritch.lobby;
 
 import com.eldritch.logic.EhStatus;
+import com.eldritch.logic.GameStartConfig;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.util.LinkedHashMap;
@@ -83,7 +84,10 @@ public class EhLobby {
                                 agent.getMaxHealth(),
                                 agent.getCurrentSanity(),
                                 agent.getMaxSanity(),
-                                agent.getTickets()))
+                                agent.getTickets(),
+                                agent.getClues(),
+                                agent.getAssets(),
+                                agent.getSpells()))
                         .toList(),
                 ancientId,
                 gameName, status);
@@ -96,6 +100,7 @@ public class EhLobby {
     }
 
     public void start() {
+        server.configureGameStart(new GameStartConfig(ancientId, false));
         server.startServer();
     }
 }

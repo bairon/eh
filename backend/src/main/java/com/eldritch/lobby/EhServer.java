@@ -4,6 +4,7 @@ import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhDecision;
 import com.eldritch.logic.EhState;
 import com.eldritch.logic.EhStatus;
+import com.eldritch.logic.GameStartConfig;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.logic.Interraction;
 import org.apache.logging.log4j.LogManager;
@@ -213,6 +214,22 @@ public class EhServer implements InterractionListener {
         payload.put("lastPrompt", state.getLastPrompt());
         payload.put("lastSelectedAction", state.getLastSelectedAction());
         payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
+        payload.put("gameResult", state.getGameResult());
+        payload.put("ancientOneId", state.getAncientOneId());
+        payload.put("doom", state.getDoom());
+        payload.put("maxDoom", state.getMaxDoom());
+        payload.put("mythosDeckRemaining", state.getMythosDeckRemaining());
+        payload.put("mysteriesSolved", state.getMysteriesSolved());
+        payload.put("mysteriesToWin", state.getMysteriesToWin());
+        payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("activeMysteryId", state.getActiveMysteryId());
+        payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
+        payload.put("activeMysteryGoal", state.getActiveMysteryGoal());
+        payload.put("reserveAssetIds", state.getReserveAssetIds());
+        payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
+        payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
+        payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
         String pendingMove = ehLogic.getPendingMoveAgentId();
         payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
         payload.put("pendingInteraction", state.getPendingInteraction());
@@ -235,6 +252,9 @@ public class EhServer implements InterractionListener {
             m.put("currentSanity", a.getCurrentSanity());
             m.put("maxSanity", a.getMaxSanity());
             m.put("tickets", new ArrayList<>(a.getTickets()));
+            m.put("clues", new ArrayList<>(a.getClues()));
+            m.put("assets", new ArrayList<>(a.getAssets()));
+            m.put("spells", new ArrayList<>(a.getSpells()));
             out.add(m);
         }
         payload.put("agents", out);
@@ -246,6 +266,22 @@ public class EhServer implements InterractionListener {
         payload.put("type", "game_initialized");
         payload.put("roundNumber", state.getRoundNumber());
         payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
+        payload.put("gameResult", state.getGameResult());
+        payload.put("ancientOneId", state.getAncientOneId());
+        payload.put("doom", state.getDoom());
+        payload.put("maxDoom", state.getMaxDoom());
+        payload.put("mythosDeckRemaining", state.getMythosDeckRemaining());
+        payload.put("mysteriesSolved", state.getMysteriesSolved());
+        payload.put("mysteriesToWin", state.getMysteriesToWin());
+        payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("activeMysteryId", state.getActiveMysteryId());
+        payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
+        payload.put("activeMysteryGoal", state.getActiveMysteryGoal());
+        payload.put("reserveAssetIds", state.getReserveAssetIds());
+        payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
+        payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
+        payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
         payload.put("pendingInteraction", state.getPendingInteraction());
@@ -270,6 +306,22 @@ public class EhServer implements InterractionListener {
         payload.put("lastPrompt", state.getLastPrompt());
         payload.put("lastSelectedAction", state.getLastSelectedAction());
         payload.put("status", state.getStatus() != null ? state.getStatus().name() : null);
+        payload.put("gameResult", state.getGameResult());
+        payload.put("ancientOneId", state.getAncientOneId());
+        payload.put("doom", state.getDoom());
+        payload.put("maxDoom", state.getMaxDoom());
+        payload.put("mythosDeckRemaining", state.getMythosDeckRemaining());
+        payload.put("mysteriesSolved", state.getMysteriesSolved());
+        payload.put("mysteriesToWin", state.getMysteriesToWin());
+        payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("activeMysteryId", state.getActiveMysteryId());
+        payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
+        payload.put("activeMysteryGoal", state.getActiveMysteryGoal());
+        payload.put("reserveAssetIds", state.getReserveAssetIds());
+        payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
+        payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
+        payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
         String pendingMove = ehLogic.getPendingMoveAgentId();
@@ -307,5 +359,11 @@ public class EhServer implements InterractionListener {
 
     public void setEhLogic(EhLogic ehLogic) {
         this.ehLogic = ehLogic;
+    }
+
+    public void configureGameStart(GameStartConfig config) {
+        if (ehLogic != null) {
+            ehLogic.setGameStartConfig(config);
+        }
     }
 }

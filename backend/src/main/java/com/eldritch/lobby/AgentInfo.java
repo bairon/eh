@@ -15,10 +15,14 @@ public class AgentInfo {
     private final int currentSanity;
     private final int maxSanity;
     private final List<String> tickets;
+    private final List<String> clues;
+    private final List<String> assets;
+    private final List<String> spells;
 
     public AgentInfo(
             String id, String nickname, String investigatorId, boolean master, String location, String homeCity,
-            int currentHealth, int maxHealth, int currentSanity, int maxSanity, List<String> tickets) {
+            int currentHealth, int maxHealth, int currentSanity, int maxSanity, List<String> tickets,
+            List<String> clues, List<String> assets, List<String> spells) {
         this.id = id;
         this.nickname = nickname;
         this.investigatorId = investigatorId;
@@ -30,6 +34,9 @@ public class AgentInfo {
         this.currentSanity = currentSanity;
         this.maxSanity = maxSanity;
         this.tickets = tickets != null ? List.copyOf(tickets) : Collections.emptyList();
+        this.clues = clues != null ? List.copyOf(clues) : Collections.emptyList();
+        this.assets = assets != null ? List.copyOf(assets) : Collections.emptyList();
+        this.spells = spells != null ? List.copyOf(spells) : Collections.emptyList();
     }
 
     public String getId() {
@@ -74,5 +81,17 @@ public class AgentInfo {
 
     public List<String> getTickets() {
         return tickets;
+    }
+
+    public List<String> getClues() {
+        return clues;
+    }
+
+    public List<String> getAssets() {
+        return assets;
+    }
+
+    public List<String> getSpells() {
+        return spells;
     }
 }

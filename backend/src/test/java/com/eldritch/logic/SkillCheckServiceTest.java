@@ -65,5 +65,31 @@ class SkillCheckServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> service.rerollOne(session, 0, SkillCheckService.RerollSpendType.CLUE, new Random(1)));
     }
+
+    @Test
+    void clueRerollAlwaysConsumesClueEvenOnFailure() {
+        SkillCheckService service = new SkillCheckService();
+        SkillCheckService.SkillCheckSession session = service.startSessionWithRuntime(
+                "inv-1",
+                "observation",
+                1,
+                null,
+                1,
+                null,
+                new Random(0)
+        );
+
+        Random alwaysOne = new Random() {
+            @Override
+            public int nextInt(int bound) {
+                return 0;
+            }
+        };
+        service.rerollOne(session, 0, SkillCheckService.RerollSpendType.CLUE, alwaysOne);
+
+        assertEquals(0, session.paidClueRerollsLeft());
+        assertEquals(SkillCheckService.CheckPhase.FINALIZED, session.phase());
+        assertEquals(0, session.successes());
+    }
 }
 
