@@ -41,6 +41,8 @@ public class EhServerFactory {
     private final AbilityRuleService abilityRuleService;
     private final ActionAvailabilityService actionAvailabilityService;
     private final SkillCheckService skillCheckService;
+    private final SearchContactService searchContactService;
+    private final SearchContactRuleService searchContactRuleService;
 
     @Autowired
     public EhServerFactory(
@@ -63,7 +65,9 @@ public class EhServerFactory {
             CombatResolver combatResolver,
             AbilityRuleService abilityRuleService,
             ActionAvailabilityService actionAvailabilityService,
-            SkillCheckService skillCheckService
+            SkillCheckService skillCheckService,
+            SearchContactService searchContactService,
+            SearchContactRuleService searchContactRuleService
     ) {
         this.messagingTemplate = messagingTemplate;
         this.agentSettings = agentSettings;
@@ -85,6 +89,8 @@ public class EhServerFactory {
         this.abilityRuleService = abilityRuleService;
         this.actionAvailabilityService = actionAvailabilityService;
         this.skillCheckService = skillCheckService;
+        this.searchContactService = searchContactService;
+        this.searchContactRuleService = searchContactRuleService;
     }
 
     public EhServer createServer(String lobbyId) {
@@ -124,6 +130,8 @@ public class EhServerFactory {
         ehLogic.setAbilityRuleService(abilityRuleService);
         ehLogic.setActionAvailabilityService(actionAvailabilityService);
         ehLogic.setSkillCheckService(skillCheckService);
+        ehLogic.setSearchContactService(searchContactService);
+        ehLogic.setSearchContactRuleService(searchContactRuleService);
         server.setEhLogic(ehLogic);
 
         return server;

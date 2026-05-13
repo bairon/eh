@@ -1,12 +1,17 @@
 package com.eldritch.lobby;
 
 import com.eldritch.logic.Interraction;
+import com.eldritch.logic.player.GamePlayer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public abstract class EhAgent implements InterractionListener {
+/**
+ * Default lobby seat: {@link GamePlayer} with shared mutable investigator fields.
+ * Transport-specific subclasses implement {@link #requestInteraction}.
+ */
+public abstract class EhAgent implements GamePlayer {
     protected final String id;
     protected String nickname;
     protected String investigatorId;
@@ -35,8 +40,11 @@ public abstract class EhAgent implements InterractionListener {
     protected final List<String> clues = new ArrayList<>();
     protected final List<String> assets = new ArrayList<>();
     protected final List<String> spells = new ArrayList<>();
+    /** Gained condition cards (ids from {@code conditions.properties}). */
+    protected final List<String> conditionIds = new ArrayList<>();
 
-    public abstract CompletableFuture<String> interract(Interraction interraction);
+    @Override
+    public abstract CompletableFuture<String> requestInteraction(Interraction interaction);
 
     public EhAgent(String id) {
         this.id = id;
@@ -140,5 +148,10 @@ public abstract class EhAgent implements InterractionListener {
 
     public List<String> getSpells() {
         return spells;
+    }
+
+    @Override
+    public List<String> getConditionIds() {
+        return conditionIds;
     }
 }

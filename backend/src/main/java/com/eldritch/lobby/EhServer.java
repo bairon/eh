@@ -7,6 +7,8 @@ import com.eldritch.logic.EhStatus;
 import com.eldritch.logic.GameStartConfig;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.logic.Interraction;
+import com.eldritch.logic.player.GamePlayer;
+import com.eldritch.logic.player.InvestigatorRuntime;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -28,7 +30,7 @@ public class EhServer implements InterractionListener {
     private final String lobbyId;
     private EhLogic ehLogic;
     private final List<EhAgent> agents;
-    private EhAgent currentAgent;
+    private GamePlayer currentAgent;
     private int waitTimeout;
     private final int actionTimeoutMs;
     private final String defaultLocation;
@@ -58,7 +60,7 @@ public class EhServer implements InterractionListener {
         return agent;
     }
 
-    private void applyAgentDefaults(EhAgent agent) {
+    private void applyAgentDefaults(InvestigatorRuntime agent) {
         if (defaultLocation != null && !defaultLocation.isBlank()
                 && (agent.getLocation() == null || agent.getLocation().isBlank())) {
             agent.setLocation(defaultLocation);
@@ -70,7 +72,7 @@ public class EhServer implements InterractionListener {
     }
 
     /** Idempotent: подтянуть стартовую клетку из {@code investigators.properties} перед отправкой в WS. */
-    private void ensureAgentBoardLocation(EhAgent agent) {
+    private void ensureAgentBoardLocation(InvestigatorRuntime agent) {
         if (agent.getInvestigatorId() == null || agent.getInvestigatorId().isBlank()) {
             return;
         }
@@ -131,11 +133,11 @@ public class EhServer implements InterractionListener {
         }
     }
 
-    public Optional<String> requestAgentAction(EhAgent agent, Interraction interraction, int timeoutMs) {
+    public Optional<String> requestAgentAction(GamePlayer agent, Interraction interraction, int timeoutMs) {
         currentAgent = agent;
         publishInteraction(agent, interraction);
 
-        CompletableFuture<String> answerFuture = agent.interract(interraction);
+        CompletableFuture<String> answerFuture = agent.requestInteraction(interraction);
 
         try {
             String answer = answerFuture.get(timeoutMs, TimeUnit.MILLISECONDS);
@@ -144,7 +146,7 @@ public class EhServer implements InterractionListener {
             Thread.currentThread().interrupt();
             return Optional.empty();
         } catch (ExecutionException | TimeoutException e) {
-            logger.warn("Agent action request failed for agent {}", agent.getId(), e);
+            logger.warn("Agent action request failed for agent {}", agent.getPlayerId(), e);
             return Optional.empty();
         } finally {
             currentAgent = null;
@@ -178,7 +180,7 @@ public class EhServer implements InterractionListener {
         };
     }
 
-    private void publishInteraction(EhAgent agent, Interraction interaction) {
+    private void publishInteraction(GamePlayer agent, Interraction interaction) {
         ensureAgentBoardLocation(agent);
         EhState state = ehLogic.getState();
         state.setPendingInteraction(new EhState.PendingInteraction(
@@ -230,6 +232,10 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
+        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
+        payload.put("lastSearchContactId", state.getLastSearchContactId());
+        payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
         String pendingMove = ehLogic.getPendingMoveAgentId();
         payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
         payload.put("pendingInteraction", state.getPendingInteraction());
@@ -255,6 +261,7 @@ public class EhServer implements InterractionListener {
             m.put("clues", new ArrayList<>(a.getClues()));
             m.put("assets", new ArrayList<>(a.getAssets()));
             m.put("spells", new ArrayList<>(a.getSpells()));
+            m.put("conditionIds", new ArrayList<>(a.getConditionIds()));
             out.add(m);
         }
         payload.put("agents", out);
@@ -282,6 +289,10 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
+        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
+        payload.put("lastSearchContactId", state.getLastSearchContactId());
+        payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
         payload.put("pendingInteraction", state.getPendingInteraction());
@@ -322,6 +333,10 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
+        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
+        payload.put("lastSearchContactId", state.getLastSearchContactId());
+        payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
         String pendingMove = ehLogic.getPendingMoveAgentId();

@@ -21,9 +21,9 @@ public class HumanAgent extends EhAgent {
     }
 
     @Override
-    public CompletableFuture<String> interract(Interraction interraction) {
+    public CompletableFuture<String> requestInteraction(Interraction interaction) {
         this.pendingAnswer = new CompletableFuture<>();
-        this.pendingInteractionId = interraction.getInteractionId();
+        this.pendingInteractionId = interaction.getInteractionId();
         return pendingAnswer;
     }
 

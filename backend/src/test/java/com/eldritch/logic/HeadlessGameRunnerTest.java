@@ -23,6 +23,8 @@ import com.eldritch.game.MonsterService;
 import com.eldritch.game.MysteryService;
 import com.eldritch.game.MythosService;
 import com.eldritch.game.PortalService;
+import com.eldritch.game.SearchContactRuleService;
+import com.eldritch.game.SearchContactService;
 import com.eldritch.game.SpellService;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.investigator.InvestigatorService;
@@ -110,7 +112,9 @@ class HeadlessGameRunnerTest {
                 resolver,
                 ruleService,
                 new ActionAvailabilityService(),
-                new SkillCheckService()
+                new SkillCheckService(),
+                new SearchContactService(),
+                new SearchContactRuleService()
         );
     }
 }

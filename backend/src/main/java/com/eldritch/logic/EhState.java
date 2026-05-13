@@ -32,6 +32,14 @@ public class EhState {
     private String currentExpeditionLocation;
     private List<String> mysteryTokenLocations = new ArrayList<>();
     private int elderTokensOnCurrentMystery;
+    /** Elder-sign tokens placed on the omen track (minimal model; see search contacts). */
+    private int elderSignTokensOnOmen;
+    /** Order mysteries were completed (ids), for returning one to the deck from card effects. */
+    private List<String> solvedMysteryIds = new ArrayList<>();
+    /** Last resolved search (clue) contact — for UI; cleared on new game init. */
+    private String lastSearchContactDeck;
+    private String lastSearchContactId;
+    private String lastSearchContactAssetPath;
 
     public static class PendingInteraction {
         private final String agentId;
@@ -294,5 +302,45 @@ public class EhState {
 
     public void setElderTokensOnCurrentMystery(int elderTokensOnCurrentMystery) {
         this.elderTokensOnCurrentMystery = elderTokensOnCurrentMystery;
+    }
+
+    public int getElderSignTokensOnOmen() {
+        return elderSignTokensOnOmen;
+    }
+
+    public void setElderSignTokensOnOmen(int elderSignTokensOnOmen) {
+        this.elderSignTokensOnOmen = elderSignTokensOnOmen;
+    }
+
+    public List<String> getSolvedMysteryIds() {
+        return solvedMysteryIds;
+    }
+
+    public void setSolvedMysteryIds(List<String> solvedMysteryIds) {
+        this.solvedMysteryIds = solvedMysteryIds != null ? solvedMysteryIds : new ArrayList<>();
+    }
+
+    public String getLastSearchContactDeck() {
+        return lastSearchContactDeck;
+    }
+
+    public void setLastSearchContactDeck(String lastSearchContactDeck) {
+        this.lastSearchContactDeck = lastSearchContactDeck;
+    }
+
+    public String getLastSearchContactId() {
+        return lastSearchContactId;
+    }
+
+    public void setLastSearchContactId(String lastSearchContactId) {
+        this.lastSearchContactId = lastSearchContactId;
+    }
+
+    public String getLastSearchContactAssetPath() {
+        return lastSearchContactAssetPath;
+    }
+
+    public void setLastSearchContactAssetPath(String lastSearchContactAssetPath) {
+        this.lastSearchContactAssetPath = lastSearchContactAssetPath;
     }
 }

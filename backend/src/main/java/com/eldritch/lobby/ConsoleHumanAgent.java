@@ -20,16 +20,17 @@ public class ConsoleHumanAgent extends EhAgent {
     }
 
     @Override
-    public CompletableFuture<String> interract(Interraction interraction) {
-        List<String> options = interraction.getOptions() == null ? List.of() : interraction.getOptions();
-        List<Map<String, Object>> actionOptions = extractActionOptions(interraction.getContext());
+    public CompletableFuture<String> requestInteraction(Interraction interaction) {
+        List<String> options = interaction.getOptions() == null ? List.of() : interaction.getOptions();
+        List<Map<String, Object>> actionOptions = extractActionOptions(interaction.getContext());
+        List<Map<String, Object>> contactOptions = extractContactOptions(interaction.getContext());
 
         synchronized (SCANNER) {
             System.out.println();
             System.out.println("=== " + getNickname() + " ===");
-            System.out.println("Title: " + interraction.getTitle());
-            System.out.println("Prompt: " + interraction.getPrompt());
-            printContextHints(interraction.getContext());
+            System.out.println("Title: " + interaction.getTitle());
+            System.out.println("Prompt: " + interaction.getPrompt());
+            printContextHints(interaction.getContext());
 
             if (options.isEmpty()) {
                 System.out.println("No options provided. Press Enter to continue.");
@@ -40,11 +41,14 @@ public class ConsoleHumanAgent extends EhAgent {
             for (int i = 0; i < options.size(); i++) {
                 String id = options.get(i);
                 String label = findLabel(actionOptions, id);
+                if (label == null) {
+                    label = findLabel(contactOptions, id);
+                }
                 System.out.println((i + 1) + ") " + id + (label != null ? " - " + label : ""));
             }
 
             while (true) {
-                System.out.print("Choose action (number or id): ");
+                System.out.print("Choose (number or id): ");
                 String input = SCANNER.nextLine();
                 if (input == null) {
                     continue;
@@ -114,9 +118,33 @@ public class ConsoleHumanAgent extends EhAgent {
         return null;
     }
 
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> extractContactOptions(Map<String, Object> context) {
+        if (context == null) {
+            return List.of();
+        }
+        Object raw = context.get("contactOptions");
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Object item : list) {
+            if (item instanceof Map<?, ?> map) {
+                out.add((Map<String, Object>) map);
+            }
+        }
+        return out;
+    }
+
     private static void printContextHints(Map<String, Object> context) {
         if (context == null || context.isEmpty()) {
             return;
+        }
+        Object phase = context.get("phase");
+        if ("encounter".equals(phase) || "contact".equals(phase)) {
+            System.out.println("Phase: Encounter (contacts)");
+        } else if ("action".equals(phase)) {
+            System.out.println("Phase: Action");
         }
         Object currentLocation = context.get("currentLocation");
         if (currentLocation != null) {

@@ -10,7 +10,7 @@ import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.investigator.InvestigatorTemplate;
 import com.eldritch.lobby.BotAgent;
 import com.eldritch.lobby.ConsoleHumanAgent;
-import com.eldritch.lobby.EhAgent;
+import com.eldritch.logic.player.GamePlayer;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -27,6 +27,8 @@ import java.util.concurrent.TimeUnit;
 public class HeadlessGameRunner {
     public enum Mode {
         BOT_VS_BOT,
+        /** One human at the console; no other investigators in the session. */
+        HUMAN_SOLO,
         HUMAN_VS_BOT
     }
     public record SimulationSummary(int stepsPlayed, int roundNumber, EhStatus status, String gameResult) {}
@@ -49,6 +51,8 @@ public class HeadlessGameRunner {
     private final AbilityRuleService abilityRuleService;
     private final ActionAvailabilityService actionAvailabilityService;
     private final SkillCheckService skillCheckService;
+    private final SearchContactService searchContactService;
+    private final SearchContactRuleService searchContactRuleService;
 
     public HeadlessGameRunner(
             AncientOneService ancientOneService,
@@ -68,7 +72,9 @@ public class HeadlessGameRunner {
             CombatResolver combatResolver,
             AbilityRuleService abilityRuleService,
             ActionAvailabilityService actionAvailabilityService,
-            SkillCheckService skillCheckService
+            SkillCheckService skillCheckService,
+            SearchContactService searchContactService,
+            SearchContactRuleService searchContactRuleService
     ) {
         this.ancientOneService = ancientOneService;
         this.artifactService = artifactService;
@@ -88,6 +94,8 @@ public class HeadlessGameRunner {
         this.abilityRuleService = abilityRuleService;
         this.actionAvailabilityService = actionAvailabilityService;
         this.skillCheckService = skillCheckService;
+        this.searchContactService = searchContactService;
+        this.searchContactRuleService = searchContactRuleService;
     }
 
     public SimulationSummary runSimulation(Mode mode, int maxSteps) {
@@ -96,24 +104,29 @@ public class HeadlessGameRunner {
 
     public SimulationSummary runSimulation(Mode mode, int maxSteps, boolean verbose) {
         List<InvestigatorTemplate> templates = investigatorService.getInvestigators();
-        if (templates.size() < 2) {
-            throw new IllegalStateException("Need at least two investigators to run headless simulation");
+        if (templates.isEmpty()) {
+            throw new IllegalStateException("Need at least one investigator template to run headless simulation");
+        }
+        if (mode != Mode.HUMAN_SOLO && templates.size() < 2) {
+            throw new IllegalStateException("Need at least two investigator templates for this mode");
         }
 
-        List<EhAgent> agents = new ArrayList<>();
-        EhAgent first;
-        if (mode == Mode.HUMAN_VS_BOT) {
+        List<GamePlayer> agents = new ArrayList<>();
+        GamePlayer first;
+        if (mode == Mode.HUMAN_VS_BOT || mode == Mode.HUMAN_SOLO) {
             first = new ConsoleHumanAgent("human-1", "Human");
         } else {
             first = new BotAgent("bot-1", "Bot One");
         }
-        BotAgent bot2 = new BotAgent("bot-2", "Bot Two");
         first.setInvestigatorId(templates.get(0).getId());
-        bot2.setInvestigatorId(templates.get(1).getId());
         locationBootstrap.applyStartingLocationFromInvestigator(first);
-        locationBootstrap.applyStartingLocationFromInvestigator(bot2);
         agents.add(first);
-        agents.add(bot2);
+        if (mode != Mode.HUMAN_SOLO) {
+            BotAgent bot2 = new BotAgent("bot-2", "Bot Two");
+            bot2.setInvestigatorId(templates.get(1).getId());
+            locationBootstrap.applyStartingLocationFromInvestigator(bot2);
+            agents.add(bot2);
+        }
 
         EhState state = new EhState();
         EhLogic logic = new EhLogic(
@@ -138,13 +151,21 @@ public class HeadlessGameRunner {
         logic.setAbilityRuleService(abilityRuleService);
         logic.setActionAvailabilityService(actionAvailabilityService);
         logic.setSkillCheckService(skillCheckService);
+        logic.setSearchContactService(searchContactService);
+        logic.setSearchContactRuleService(searchContactRuleService);
         logic.init();
 
         if (verbose) {
             System.out.println("=== Headless EH Simulation Start ===");
             System.out.println("Mode: " + mode);
-            System.out.println("Players: " + first.getNickname() + " (" + first.getInvestigatorId() + ") vs "
-                    + bot2.getNickname() + " (" + bot2.getInvestigatorId() + ")");
+            if (mode == Mode.HUMAN_SOLO) {
+                System.out.println(
+                        "Players: solo — " + first.getNickname() + " (" + first.getInvestigatorId() + ")");
+            } else {
+                GamePlayer second = agents.get(1);
+                System.out.println("Players: " + first.getNickname() + " (" + first.getInvestigatorId() + ") vs "
+                        + second.getNickname() + " (" + second.getInvestigatorId() + ")");
+            }
         }
         int steps = 0;
         while (logic.inProgress() && steps < Math.max(1, maxSteps)) {
@@ -155,7 +176,7 @@ public class HeadlessGameRunner {
             }
             switch (decision.getType()) {
                 case WAIT_FOR_INPUT -> {
-                    EhAgent agent = agents.stream()
+                    GamePlayer agent = agents.stream()
                             .filter(a -> a.getId().equals(decision.getAgentId()))
                             .findFirst()
                             .orElse(null);
@@ -163,10 +184,15 @@ public class HeadlessGameRunner {
                         logic.applyAgentAnswer(decision.getAgentId(), null);
                         break;
                     }
-                    String answer = agent.interract(decision.getInterraction())
-                            .orTimeout(1, TimeUnit.SECONDS)
-                            .exceptionally(ex -> "")
-                            .join();
+                    String answer;
+                    if (agent instanceof ConsoleHumanAgent) {
+                        answer = agent.requestInteraction(decision.getInterraction()).join();
+                    } else {
+                        answer = agent.requestInteraction(decision.getInterraction())
+                                .orTimeout(1, TimeUnit.SECONDS)
+                                .exceptionally(ex -> "")
+                                .join();
+                    }
                     logic.applyAgentAnswer(agent.getId(), answer);
                     if (verbose) {
                         System.out.println("step=" + steps

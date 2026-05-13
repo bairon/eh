@@ -46,7 +46,38 @@ public class Condition {
     public String getAction() { return action; }
     public void setAction(String action) { this.action = action; }
 
-    // ... (similar getters/setters for all other fields) ...
+    public String getBasetest() { return basetest; }
+    public void setBasetest(String basetest) { this.basetest = basetest; }
+
+    public String getBasesuccess() { return basesuccess; }
+    public void setBasesuccess(String basesuccess) { this.basesuccess = basesuccess; }
+
+    public String getBasefailure() { return basefailure; }
+    public void setBasefailure(String basefailure) { this.basefailure = basefailure; }
+
+    public String getReckoningtest() { return reckoningtest; }
+    public void setReckoningtest(String reckoningtest) { this.reckoningtest = reckoningtest; }
+
+    public String getReckoningsuccess() { return reckoningsuccess; }
+    public void setReckoningsuccess(String reckoningsuccess) { this.reckoningsuccess = reckoningsuccess; }
+
+    public String getReckoningfailure() { return reckoningfailure; }
+    public void setReckoningfailure(String reckoningfailure) { this.reckoningfailure = reckoningfailure; }
+
+    public String getReckoningfinal() { return reckoningfinal; }
+    public void setReckoningfinal(String reckoningfinal) { this.reckoningfinal = reckoningfinal; }
+
+    public String getDebuff() { return debuff; }
+    public void setDebuff(String debuff) { this.debuff = debuff; }
+
+    public String getBuff() { return buff; }
+    public void setBuff(String buff) { this.buff = buff; }
+
+    public String getContact() { return contact; }
+    public void setContact(String contact) { this.contact = contact; }
+
+    public String getReckoningchoice() { return reckoningchoice; }
+    public void setReckoningchoice(String reckoningchoice) { this.reckoningchoice = reckoningchoice; }
 
     @Override
     public String toString() {

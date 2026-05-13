@@ -17,7 +17,9 @@ public final class HeadlessConsoleMain {
         int maxSteps = 500;
         if (args != null && args.length > 0) {
             String modeArg = args[0] == null ? "" : args[0].trim().toLowerCase();
-            if ("human-bot".equals(modeArg) || "human".equals(modeArg)) {
+            if ("human".equals(modeArg)) {
+                mode = Mode.HUMAN_SOLO;
+            } else if ("human-bot".equals(modeArg)) {
                 mode = Mode.HUMAN_VS_BOT;
             } else if ("bots".equals(modeArg) || "bot-bot".equals(modeArg)) {
                 mode = Mode.BOT_VS_BOT;

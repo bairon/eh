@@ -15,8 +15,8 @@ public class BotAgent extends EhAgent {
     }
 
     @Override
-    public CompletableFuture<String> interract(Interraction interraction) {
-        List<String> options = interraction.getOptions();
+    public CompletableFuture<String> requestInteraction(Interraction interaction) {
+        List<String> options = interaction.getOptions();
         if (options == null || options.isEmpty()) {
             return CompletableFuture.completedFuture("");
         }

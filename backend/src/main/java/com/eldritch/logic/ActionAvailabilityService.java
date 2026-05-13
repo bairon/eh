@@ -1,6 +1,6 @@
 package com.eldritch.logic;
 
-import com.eldritch.lobby.EhAgent;
+import com.eldritch.logic.player.GamePlayer;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -9,7 +9,7 @@ import java.util.List;
 @Service
 public class ActionAvailabilityService {
 
-    public List<ActionOption> buildOptions(EhAgent agent,
+    public List<ActionOption> buildOptions(GamePlayer agent,
                                            int adjacentCount,
                                            boolean hasManualSpecialAction,
                                            boolean specialUsedThisRound,

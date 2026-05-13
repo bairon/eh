@@ -1,13 +1,13 @@
 package com.eldritch.investigator;
 
 import com.eldritch.game.LocationService;
-import com.eldritch.lobby.EhAgent;
+import com.eldritch.logic.player.InvestigatorRuntime;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 /**
- * Fills {@link EhAgent#getLocation()} and {@link EhAgent#getHomeCity()} from
+ * Fills {@link InvestigatorRuntime#getLocation()} and {@link InvestigatorRuntime#getHomeCity()} from
  * {@code investigators.properties} ({@code investigator*.location}) and {@link LocationService}.
  */
 @Service
@@ -21,7 +21,7 @@ public class AgentInvestigatorLocationService {
         this.locationService = locationService;
     }
 
-    public void applyStartingLocationFromInvestigator(EhAgent agent) {
+    public void applyStartingLocationFromInvestigator(InvestigatorRuntime agent) {
         if (agent.getInvestigatorId() == null || agent.getInvestigatorId().isBlank()) {
             return;
         }
@@ -44,7 +44,7 @@ public class AgentInvestigatorLocationService {
         applyStatsFromTemplateIfMissing(agent, template.get());
     }
 
-    private void applyStatsFromTemplateIfMissing(EhAgent agent, InvestigatorTemplate t) {
+    private void applyStatsFromTemplateIfMissing(InvestigatorRuntime agent, InvestigatorTemplate t) {
         int mh = t.getMaxHealth();
         int ms = t.getMaxSanity();
 
