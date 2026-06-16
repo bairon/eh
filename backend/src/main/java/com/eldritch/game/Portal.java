@@ -4,11 +4,14 @@ public class Portal {
     private String cityId;
     private String faceImage;
     private String backImage;
+    /** Gate omen symbol: {@code red} (eclipse), {@code blue} (stars), or {@code green} (comet). */
+    private String omen;
 
-    public Portal(String cityId, String faceImage, String backImage) {
+    public Portal(String cityId, String faceImage, String backImage, String omen) {
         this.cityId = cityId;
         this.faceImage = faceImage;
         this.backImage = backImage;
+        this.omen = omen;
     }
 
     public String getCityId() {
@@ -33,5 +36,13 @@ public class Portal {
 
     public void setBackImage(String backImage) {
         this.backImage = backImage;
+    }
+
+    public String getOmen() {
+        return omen;
+    }
+
+    public void setOmen(String omen) {
+        this.omen = omen;
     }
 }

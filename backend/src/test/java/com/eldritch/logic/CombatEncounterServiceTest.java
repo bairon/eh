@@ -62,7 +62,9 @@ class CombatEncounterServiceTest {
 
         assertNotNull(result.monsterId());
         assertNotNull(result.monsterName());
-        assertTrue(result.roundsPlayed() > 0);
+        assertTrue(
+                result.roundsPlayed() > 0 || result.monsterDefeated() || result.investigatorDefeated(),
+                "Either at least one combat round, or immediate outcome (e.g. random 0-toughness monster)");
         assertTrue(result.investigatorHealthLeft() >= 0);
         assertTrue(result.investigatorSanityLeft() >= 0);
         assertTrue(result.monsterHealthLeft() >= 0);

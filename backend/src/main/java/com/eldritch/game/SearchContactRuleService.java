@@ -14,11 +14,11 @@ import java.util.Properties;
 /**
  * Loads {@link SearchContactDefinition} from {@code search_contacts.properties}.
  * <ul>
- *   <li><b>Flat</b>: {@code search.rule.<NN>.<contactId>.skill}, {@code .onSuccess}, … — {@code NN} = колода
- *       древнего (как папка {@code assets/contact/search/NN/}, порядок как в {@code ancient_ones.properties}).</li>
- *   <li><b>Ветки местности</b>: {@code search.rule.<NN>.<contactId>.<city|wild|sea>.skill}, …</li>
+ *   <li><b>Flat</b>: {@code search.rule.<ancientId>.<contactId>.skill}, {@code .onSuccess}, … — {@code ancientId}
+ *       = {@code ancient_ones.properties} {@code ancientoneN.id}; та же папка {@code assets/contact/search/<ancientId>/}.</li>
+ *   <li><b>Ветки местности</b>: {@code search.rule.<ancientId>.<contactId>.<city|wild|sea>.skill}, …</li>
  * </ul>
- * Правила задаются <b>отдельно для каждой колоды</b> {@code 01}…{@code 04}; общего «_default» нет.
+ * Правила задаются <b>отдельно для каждой колоды</b> (по id древнего: {@code azathoth}, {@code cthulhu}, …); общего «_default» нет.
  * Для веток вызывайте {@link #findRule(String, String, String)} с {@code locationSpace} из {@link Location#getSpace()}.
  */
 @Service
@@ -137,6 +137,8 @@ public class SearchContactRuleService {
         def.setPreRollEffects(parseEffectList(mergedString(deck, contactId, "preRoll", "")));
         def.setSkipSkillCheck("true".equalsIgnoreCase(mergedString(deck, contactId, "skipCheck", "false")));
         def.setOptionalOffer(mergedString(deck, contactId, "optionalOffer", ""));
+        def.setOptionalDecline(mergedString(deck, contactId, "optionalDecline", ""));
+        def.setOptionalAcceptExtra(mergedString(deck, contactId, "optionalAcceptExtra", ""));
         def.setOnSuccessEffects(parseEffectList(mergedString(deck, contactId, "onSuccess", "")));
         def.setOnFailureEffects(parseEffectList(mergedString(deck, contactId, "onFailure", "")));
         return def;
@@ -151,6 +153,8 @@ public class SearchContactRuleService {
         def.setPreRollEffects(parseEffectList(mergedTerrainString(deck, contactId, terrain, "preRoll", "")));
         def.setSkipSkillCheck("true".equalsIgnoreCase(mergedTerrainString(deck, contactId, terrain, "skipCheck", "false")));
         def.setOptionalOffer(mergedTerrainString(deck, contactId, terrain, "optionalOffer", ""));
+        def.setOptionalDecline(mergedTerrainString(deck, contactId, terrain, "optionalDecline", ""));
+        def.setOptionalAcceptExtra(mergedTerrainString(deck, contactId, terrain, "optionalAcceptExtra", ""));
         def.setOnSuccessEffects(parseEffectList(mergedTerrainString(deck, contactId, terrain, "onSuccess", "")));
         def.setOnFailureEffects(parseEffectList(mergedTerrainString(deck, contactId, terrain, "onFailure", "")));
         return def;
@@ -198,7 +202,7 @@ public class SearchContactRuleService {
         }
     }
 
-    static List<ContactEffect> parseEffectList(String raw) {
+    public static List<ContactEffect> parseEffectList(String raw) {
         List<ContactEffect> out = new ArrayList<>();
         if (raw == null || raw.isBlank()) {
             return out;
@@ -235,6 +239,53 @@ public class SearchContactRuleService {
             e.setClueId(arg);
             return e;
         }
+        if ("gain_artifact".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("gain_random_asset".equals(t) || "gain_random_spell".equals(t) || "gain_spell".equals(t) || "gain_top_spell".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("discard_chosen_asset".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("discard_chosen_condition".equals(t) || "discard_chosen_bless".equals(t)) {
+            e.setClueId("discard_chosen_bless".equals(t) ? "boon" : (arg.isEmpty() ? "boon" : arg.trim()));
+            if ("discard_chosen_bless".equals(t)) {
+                e.setType("discard_chosen_condition");
+            }
+            return e;
+        }
+        if ("gain_random_condition".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("gain_random_bless".equals(t)) {
+            e.setClueId("boon");
+            return e;
+        }
+        if ("gain_random_paranoia".equals(t)) {
+            e.setClueId("paranoia");
+            return e;
+        }
+        if ("gain_random_injury".equals(t)) {
+            e.setClueId("injury");
+            return e;
+        }
+        if ("gain_random_debt".equals(t)) {
+            e.setClueId("ordinary_agreement");
+            return e;
+        }
+        if ("gain_random_madness".equals(t)) {
+            e.setClueId("madness");
+            return e;
+        }
+        if ("gain_reserve_or_random_asset".equals(t) || "gain_reserve_or_random_service".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
         if ("move_omen_no_doom".equals(t) || "gain_condition".equals(t)) {
             e.setClueId(arg.isEmpty() ? "any" : arg);
             return e;
@@ -244,6 +295,63 @@ public class SearchContactRuleService {
                 e.setAmount(Integer.parseInt(arg));
             } catch (NumberFormatException ex) {
                 e.setAmount(1);
+            }
+            return e;
+        }
+        if ("improve_skill".equals(t)) {
+            String rest = arg.trim();
+            int lastColon = rest.lastIndexOf(':');
+            if (lastColon > 0) {
+                String possibleNum = rest.substring(lastColon + 1).trim();
+                try {
+                    int amt = Integer.parseInt(possibleNum);
+                    String skillPart = rest.substring(0, lastColon).trim();
+                    e.setClueId(skillPart.isEmpty() ? "observation" : skillPart);
+                    e.setAmount(amt);
+                    return e;
+                } catch (NumberFormatException ex) {
+                    // fall through: single segment e.g. lore
+                }
+            }
+            e.setClueId(rest.isEmpty() ? "observation" : rest);
+            e.setAmount(1);
+            return e;
+        }
+        if ("improve_any_skill".equals(t) || "improve_skill_choice".equals(t)) {
+            try {
+                e.setAmount(Integer.parseInt(arg.isEmpty() ? "1" : arg.trim()));
+            } catch (NumberFormatException ex) {
+                e.setAmount(1);
+            }
+            return e;
+        }
+        if ("clue_or_improve_skill".equals(t)) {
+            e.setClueId(arg.isEmpty() ? "lore" : arg.trim());
+            e.setAmount(1);
+            return e;
+        }
+        if ("clue_or_gain_random_spell".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("heal_sanity_or_discard_madness".equals(t)) {
+            try {
+                e.setAmount(Integer.parseInt(arg.isEmpty() ? "3" : arg.trim()));
+            } catch (NumberFormatException ex) {
+                e.setAmount(3);
+            }
+            return e;
+        }
+        if ("gain_spell_choice".equals(t)) {
+            if (arg.isEmpty()) {
+                e.setAmount(3);
+                return e;
+            }
+            try {
+                e.setAmount(Integer.parseInt(arg.trim()));
+            } catch (NumberFormatException ex) {
+                e.setClueId(arg.trim());
+                e.setAmount(3);
             }
             return e;
         }

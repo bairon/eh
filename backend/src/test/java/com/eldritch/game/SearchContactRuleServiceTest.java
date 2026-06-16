@@ -12,9 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SearchContactRuleServiceTest {
 
     @Test
-    void loadsDeck01_contact03_cityObservation() {
+    void loadsDeckAzathoth_contact03_cityObservation() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact03", "city");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact03", "city");
         assertTrue(def.isPresent());
         assertEquals("observation", def.get().getSkill());
         assertEquals(1, def.get().getSuccessesRequired());
@@ -24,7 +24,7 @@ class SearchContactRuleServiceTest {
     @Test
     void contact01FromClasspath_seaBranchUsesLore() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact01", "sea");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact01", "sea");
         assertTrue(def.isPresent());
         assertEquals("sea", def.get().getRequiredSpace());
         assertEquals("lore", def.get().getSkill());
@@ -35,7 +35,7 @@ class SearchContactRuleServiceTest {
     @Test
     void contact01_cityObservationMinusOne() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact01", "city");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact01", "city");
         assertTrue(def.isPresent());
         assertEquals(-1, def.get().getDiceBonus());
         assertEquals("observation", def.get().getSkill());
@@ -44,12 +44,12 @@ class SearchContactRuleServiceTest {
     @Test
     void deck02CanDifferFromDeck01_sameContactTerrain() {
         Properties p = new Properties();
-        p.setProperty("search.rule.01.contact01.city.skill", "observation");
-        p.setProperty("search.rule.01.contact01.city.onSuccess", "remove_board_clue");
-        p.setProperty("search.rule.02.contact01.city.skill", "strength");
+        p.setProperty("search.rule.azathoth.contact01.city.skill", "observation");
+        p.setProperty("search.rule.azathoth.contact01.city.onSuccess", "remove_board_clue");
+        p.setProperty("search.rule.cthulhu.contact01.city.skill", "strength");
         SearchContactRuleService svc = new SearchContactRuleService(p);
-        assertEquals("observation", svc.findRule("01", "contact01", "city").orElseThrow().getSkill());
-        assertEquals("strength", svc.findRule("02", "contact01", "city").orElseThrow().getSkill());
+        assertEquals("observation", svc.findRule("azathoth", "contact01", "city").orElseThrow().getSkill());
+        assertEquals("strength", svc.findRule("cthulhu", "contact01", "city").orElseThrow().getSkill());
     }
 
     @Test
@@ -73,7 +73,7 @@ class SearchContactRuleServiceTest {
     @Test
     void contact04Sea_skipsCheck() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact04", "sea");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact04", "sea");
         assertTrue(def.isPresent());
         assertTrue(def.get().isSkipSkillCheck());
         assertTrue(def.get().getOnSuccessEffects().stream().anyMatch(e -> "elder_sign_omen".equals(e.getType())));
@@ -82,7 +82,7 @@ class SearchContactRuleServiceTest {
     @Test
     void contact02Sea_hasPreRollRemoveClue() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact02", "sea");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact02", "sea");
         assertTrue(def.isPresent());
         assertEquals(1, def.get().getPreRollEffects().size());
         assertEquals("remove_board_clue", def.get().getPreRollEffects().get(0).getType());
@@ -99,10 +99,49 @@ class SearchContactRuleServiceTest {
     @Test
     void contact05Sea_optionalDarkPactOffer_noAutoSuccess() {
         SearchContactRuleService svc = new SearchContactRuleService();
-        Optional<SearchContactDefinition> def = svc.findRule("01", "contact05", "sea");
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact05", "sea");
         assertTrue(def.isPresent());
         assertTrue(def.get().hasOptionalOffer());
         assertEquals("?acquire(dark_pact&&ttka_halot)", def.get().getOptionalOffer());
         assertFalse(def.get().isSkipSkillCheck());
+    }
+
+    @Test
+    void yogContact02_city_optionalDeclineAndSeaBranch() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> city = svc.findRule("yog", "contact02", "city");
+        assertTrue(city.isPresent());
+        assertTrue(city.get().hasOptionalOffer());
+        assertTrue(city.get().hasOptionalDecline());
+        assertEquals("remove_board_clue", city.get().getOptionalDecline());
+        Optional<SearchContactDefinition> sea = svc.findRule("yog", "contact02", "sea");
+        assertTrue(sea.isPresent());
+        assertEquals("observation", sea.get().getSkill());
+        assertEquals(-1, sea.get().getDiceBonus());
+    }
+
+    @Test
+    void cthulhuContact02_city_influenceBranch() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("cthulhu", "contact02", "city");
+        assertTrue(def.isPresent());
+        assertEquals("influence", def.get().getSkill());
+        assertTrue(def.get().getOnSuccessEffects().stream().anyMatch(e -> "remove_board_clue".equals(e.getType())));
+    }
+
+    @Test
+    void parsesImproveSkillWithOptionalSteps() {
+        var list = SearchContactRuleService.parseEffectList("improve_skill:lore:2");
+        assertEquals(1, list.size());
+        assertEquals("improve_skill", list.get(0).getType());
+        assertEquals("lore", list.get(0).getClueId());
+        assertEquals(2, list.get(0).amountOr(0));
+    }
+
+    @Test
+    void parsesImproveAnySkill() {
+        var list = SearchContactRuleService.parseEffectList("improve_any_skill:3");
+        assertEquals("improve_any_skill", list.get(0).getType());
+        assertEquals(3, list.get(0).amountOr(0));
     }
 }

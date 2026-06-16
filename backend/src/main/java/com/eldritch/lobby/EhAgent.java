@@ -1,10 +1,13 @@
 package com.eldritch.lobby;
 
+import com.eldritch.investigator.InvestigatorTemplate;
 import com.eldritch.logic.Interraction;
 import com.eldritch.logic.player.GamePlayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -43,6 +46,21 @@ public abstract class EhAgent implements GamePlayer {
     /** Gained condition cards (ids from {@code conditions.properties}). */
     protected final List<String> conditionIds = new ArrayList<>();
 
+    /** Значения навыков с листа следователя (см. {@link #syncSkillBasesFromTemplate}). */
+    protected int baseLore;
+    protected int baseInfluence;
+    protected int baseObservation;
+    protected int baseStrength;
+    protected int baseWill;
+    /** Дополнительные кубы от эффектов в партии ({@code improve_skill} и т.д.). */
+    protected int bonusLore;
+    protected int bonusInfluence;
+    protected int bonusObservation;
+    protected int bonusStrength;
+    protected int bonusWill;
+
+    private boolean skillBasesFromSheetApplied;
+
     @Override
     public abstract CompletableFuture<String> requestInteraction(Interraction interaction);
 
@@ -59,7 +77,23 @@ public abstract class EhAgent implements GamePlayer {
     }
 
     public void setInvestigatorId(String investigatorId) {
-        this.investigatorId = investigatorId;
+        String next = investigatorId == null ? null : investigatorId.trim();
+        if (Objects.equals(this.investigatorId, next)) {
+            return;
+        }
+        this.investigatorId = next;
+        clearSkillRuntimeForInvestigatorChange();
+    }
+
+    private void clearSkillRuntimeForInvestigatorChange() {
+        baseLore = baseInfluence = baseObservation = baseStrength = baseWill = 0;
+        bonusLore = bonusInfluence = bonusObservation = bonusStrength = bonusWill = 0;
+        skillBasesFromSheetApplied = false;
+    }
+
+    @Override
+    public boolean isSkillBaseSheetSynced() {
+        return skillBasesFromSheetApplied;
     }
 
     public String getInvestigatorName() {
@@ -153,5 +187,115 @@ public abstract class EhAgent implements GamePlayer {
     @Override
     public List<String> getConditionIds() {
         return conditionIds;
+    }
+
+    @Override
+    public void syncSkillBasesFromTemplate(InvestigatorTemplate t) {
+        if (t == null) {
+            return;
+        }
+        baseLore = t.getLore();
+        baseInfluence = t.getInfluence();
+        baseObservation = t.getObservation();
+        baseStrength = t.getStrength();
+        baseWill = t.getWill();
+        skillBasesFromSheetApplied = true;
+    }
+
+    @Override
+    public int getBaseLore() {
+        return baseLore;
+    }
+
+    @Override
+    public int getBonusLore() {
+        return bonusLore;
+    }
+
+    @Override
+    public int getEffectiveLore() {
+        return baseLore + bonusLore;
+    }
+
+    @Override
+    public int getBaseInfluence() {
+        return baseInfluence;
+    }
+
+    @Override
+    public int getBonusInfluence() {
+        return bonusInfluence;
+    }
+
+    @Override
+    public int getEffectiveInfluence() {
+        return baseInfluence + bonusInfluence;
+    }
+
+    @Override
+    public int getBaseObservation() {
+        return baseObservation;
+    }
+
+    @Override
+    public int getBonusObservation() {
+        return bonusObservation;
+    }
+
+    @Override
+    public int getEffectiveObservation() {
+        return baseObservation + bonusObservation;
+    }
+
+    @Override
+    public int getBaseStrength() {
+        return baseStrength;
+    }
+
+    @Override
+    public int getBonusStrength() {
+        return bonusStrength;
+    }
+
+    @Override
+    public int getEffectiveStrength() {
+        return baseStrength + bonusStrength;
+    }
+
+    @Override
+    public int getBaseWill() {
+        return baseWill;
+    }
+
+    @Override
+    public int getBonusWill() {
+        return bonusWill;
+    }
+
+    @Override
+    public int getEffectiveWill() {
+        return baseWill + bonusWill;
+    }
+
+    @Override
+    public void addSkillBonus(String skillKey, int delta) {
+        if (skillKey == null || skillKey.isBlank() || delta == 0) {
+            return;
+        }
+        String k = skillKey.trim().toLowerCase(Locale.ROOT);
+        switch (k) {
+            case "lore" -> bonusLore += delta;
+            case "influence" -> bonusInfluence += delta;
+            case "observation" -> bonusObservation += delta;
+            case "strength" -> bonusStrength += delta;
+            case "will" -> bonusWill += delta;
+            default -> {
+            }
+        }
+    }
+
+    @Override
+    public void resetSkillBonuses() {
+        bonusLore = bonusInfluence = bonusObservation = bonusStrength = bonusWill = 0;
     }
 }

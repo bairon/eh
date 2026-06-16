@@ -10,12 +10,24 @@ import java.util.Random;
 
 /**
  * Picks a random <i>search</i> (clue-research) contact card for the deck that matches
- * the current Ancient One (folder {@code 01}–{@code 04} under {@code static/assets/contact/search/}).
- * Deck contents and optional per-card overrides are configured in {@code search_contacts.properties}
- * ({@code search.cards.*} and {@code search.rule.*}); rules are applied by {@link SearchContactRuleService}.
+ * the current Ancient One (subfolder named by {@code ancient_ones.properties} id, e.g. {@code azathoth},
+ * under {@code static/assets/contact/search/}).
+ * Deck card ids default to {@code contact01}…{@code contact08} per ancient folder; optional
+ * {@code search.deck.<ancientId>.cards} or legacy {@code search.cards.<ancientId>} in {@code search_contacts.properties} overrides that list.
+ * Rules: {@code search.rule.*}; applied by {@link SearchContactRuleService}.
  */
 @Service
 public class SearchContactService {
+
+    private static final List<String> DEFAULT_SEARCH_CONTACT_IDS = List.of(
+            "contact01",
+            "contact02",
+            "contact03",
+            "contact04",
+            "contact05",
+            "contact06",
+            "contact07",
+            "contact08");
 
     /** Path relative to web static root (Spring serves {@code /assets/...} from {@code static/assets/...}). */
     public static final String ASSET_PREFIX = "assets/contact/search/";
@@ -35,7 +47,7 @@ public class SearchContactService {
     public record SearchContactDraw(String deckFolder, String contactId, String assetPath) {}
 
     /**
-     * @param deckFolder two-digit folder, e.g. {@code "01"} for first ancient in {@code ancient_ones.properties}
+     * @param deckFolder ancient id folder, e.g. {@code "azathoth"} — same as {@code ancientoneN.id}
      */
     public SearchContactDraw drawRandom(String deckFolder, Random random) {
         List<String> ids = parseCardIds(deckFolder);
@@ -45,7 +57,13 @@ public class SearchContactService {
     }
 
     private List<String> parseCardIds(String deckFolder) {
-        String raw = properties.getProperty("search.cards." + deckFolder);
+        String raw = properties.getProperty("search.deck." + deckFolder + ".cards");
+        if (raw == null || raw.isBlank()) {
+            raw = properties.getProperty("search.cards." + deckFolder);
+        }
+        if (raw == null || raw.isBlank()) {
+            raw = properties.getProperty("search.cards");
+        }
         List<String> out = new ArrayList<>();
         if (raw != null && !raw.isBlank()) {
             for (String part : raw.split(",")) {
@@ -56,7 +74,7 @@ public class SearchContactService {
             }
         }
         if (out.isEmpty()) {
-            out.add("contact01");
+            return new ArrayList<>(DEFAULT_SEARCH_CONTACT_IDS);
         }
         return out;
     }

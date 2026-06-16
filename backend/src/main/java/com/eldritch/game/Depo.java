@@ -131,6 +131,26 @@ public class Depo {
         return assets.poll();
     }
 
+    public Artifact acquireArtifact() {
+        return artifacts.poll();
+    }
+
+    /** Снять из колоды первый артефакт, удовлетворяющий {@code matcher}. */
+    public Artifact acquireArtifactMatching(java.util.function.Predicate<Artifact> matcher) {
+        if (matcher == null) {
+            return null;
+        }
+        Iterator<Artifact> iterator = artifacts.iterator();
+        while (iterator.hasNext()) {
+            Artifact artifact = iterator.next();
+            if (matcher.test(artifact)) {
+                iterator.remove();
+                return artifact;
+            }
+        }
+        return null;
+    }
+
     public void returnAsset(Asset asset) {
         assets.add(asset);
     }

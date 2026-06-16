@@ -7,9 +7,9 @@ import java.util.List;
 
 /**
  * Resolved rules for one search contact card: loaded from {@code search_contacts.properties}
- * under {@code search.rule.<NN>.<contactId>.*} ({@code NN} = колода древнего / папка {@code search/NN/}).
- * Paired with PNG
- * under {@code static/assets/contact/search/{deck}/{id}.png}.
+ * under {@code search.rule.<ancientId>.<contactId>.*} (тот же {@code ancientId}, что папка {@code search/<ancientId>/}).
+ * Paired with PNG under {@code static/assets/contact/search/{ancientId}/{id}.png} ({@code ancientId} =
+ * {@code ancient_ones.properties} {@code ancientoneN.id}).
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class SearchContactDefinition {
@@ -31,8 +31,45 @@ public class SearchContactDefinition {
      * Example: {@code ?acquire(dark_pact&&ttka_halot)}.
      */
     private String optionalOffer = "";
+    /**
+     * Comma-separated effects if the investigator declines {@link #optionalOffer} (applied after choice;
+     * use {@code remove_board_clue} in {@code PRE_ROLL} semantics to discard the board token without taking it).
+     */
+    private String optionalDecline = "";
+    /**
+     * Extra comma-separated effects after a successful optional acquire (e.g. {@code add_investigator_clue:random}
+     * when the card grants an extra clue in addition to the researched token).
+     */
+    private String optionalAcceptExtra = "";
     private List<ContactEffect> onSuccessEffects = new ArrayList<>();
     private List<ContactEffect> onFailureEffects = new ArrayList<>();
+    /**
+     * Если заданы обе секции — после первой проверки при успехе разрешается {@link #sectionAfterFirstPass},
+     * при провале {@link #sectionAfterFirstFailure} (карты «иной мир» и т.п.). Корневые
+     * {@link #onSuccessEffects}/{@link #onFailureEffects} при этом не применяются к первой проверке.
+     */
+    private ContactCardSection sectionAfterFirstPass;
+    private ContactCardSection sectionAfterFirstFailure;
+
+    public boolean hasBranchedAfterFirstRoll() {
+        return sectionAfterFirstPass != null && sectionAfterFirstFailure != null;
+    }
+
+    public ContactCardSection getSectionAfterFirstPass() {
+        return sectionAfterFirstPass;
+    }
+
+    public void setSectionAfterFirstPass(ContactCardSection sectionAfterFirstPass) {
+        this.sectionAfterFirstPass = sectionAfterFirstPass;
+    }
+
+    public ContactCardSection getSectionAfterFirstFailure() {
+        return sectionAfterFirstFailure;
+    }
+
+    public void setSectionAfterFirstFailure(ContactCardSection sectionAfterFirstFailure) {
+        this.sectionAfterFirstFailure = sectionAfterFirstFailure;
+    }
 
     public String getRequiredSpace() {
         return requiredSpace;
@@ -92,6 +129,30 @@ public class SearchContactDefinition {
 
     public boolean hasOptionalOffer() {
         return optionalOffer != null && !optionalOffer.isBlank();
+    }
+
+    public String getOptionalDecline() {
+        return optionalDecline;
+    }
+
+    public void setOptionalDecline(String optionalDecline) {
+        this.optionalDecline = optionalDecline != null ? optionalDecline : "";
+    }
+
+    public boolean hasOptionalDecline() {
+        return optionalDecline != null && !optionalDecline.isBlank();
+    }
+
+    public String getOptionalAcceptExtra() {
+        return optionalAcceptExtra;
+    }
+
+    public void setOptionalAcceptExtra(String optionalAcceptExtra) {
+        this.optionalAcceptExtra = optionalAcceptExtra != null ? optionalAcceptExtra : "";
+    }
+
+    public boolean hasOptionalAcceptExtra() {
+        return optionalAcceptExtra != null && !optionalAcceptExtra.isBlank();
     }
 
     public List<ContactEffect> getOnSuccessEffects() {

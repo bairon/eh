@@ -1,27 +1,65 @@
 package com.eldritch.game;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Mythos card definition loaded from {@code mythos_*.properties}.
+ * <p>
+ * {@link #steps} — ordered icon row (left-to-right, top-to-bottom on the card).
+ * {@link #text} — textual effect (Event or Process per {@link #textSubtype}).
+ * {@link #processReckoning} — reckoning text on an in-play Process card.
+ */
 public class Mythos {
-    private String id;
-    private String color;
-    private List<String> actions = new ArrayList<>();
-    private String onPlay;
-    private String reckoning;
-    private String test;
-    private String onSuccess;
-    private String onTokenEnds;
-    private String rumor;
-    private String contact;
-    private String discard;
+    private final String id;
+    private final String color;
+    private final String name;
+    private final MythosTextSubtype textSubtype;
+    private final List<MythosStep> steps;
+    private final String text;
+    private final String processReckoning;
 
-    public Mythos(String id, String color, List<String> actions, String onPlay,
-                  String reckoning, String test, String onSuccess, String onTokenEnds,
-                  String rumor, String contact, String discard) {
+    /** @deprecated legacy DSL fields kept for migration reads only */
+    @Deprecated
+    private final String onPlay;
+    @Deprecated
+    private final String reckoning;
+    @Deprecated
+    private final String test;
+    @Deprecated
+    private final String onSuccess;
+    @Deprecated
+    private final String onTokenEnds;
+    @Deprecated
+    private final String rumor;
+    @Deprecated
+    private final String contact;
+    @Deprecated
+    private final String discard;
+
+    public Mythos(
+            String id,
+            String color,
+            String name,
+            MythosTextSubtype textSubtype,
+            List<MythosStep> steps,
+            String text,
+            String processReckoning,
+            String onPlay,
+            String reckoning,
+            String test,
+            String onSuccess,
+            String onTokenEnds,
+            String rumor,
+            String contact,
+            String discard) {
         this.id = id;
         this.color = color;
-        this.actions = actions;
+        this.name = name;
+        this.textSubtype = textSubtype != null ? textSubtype : MythosTextSubtype.NONE;
+        this.steps = steps != null ? List.copyOf(steps) : List.of();
+        this.text = text;
+        this.processReckoning = processReckoning;
         this.onPlay = onPlay;
         this.reckoning = reckoning;
         this.test = test;
@@ -32,25 +70,100 @@ public class Mythos {
         this.discard = discard;
     }
 
-    // Getters
-    public String getId() { return id; }
-    public String getColor() { return color; }
-    public List<String> getActions() { return actions; }
-    public String getOnPlay() { return onPlay; }
-    public String getReckoning() { return reckoning; }
-    public String getTest() { return test; }
-    public String getOnSuccess() { return onSuccess; }
-    public String getOnTokenEnds() { return onTokenEnds; }
-    public String getRumor() { return rumor; }
-    public String getContact() { return contact; }
-    public String getDiscard() { return discard; }
+    public String getId() {
+        return id;
+    }
+
+    public String getColor() {
+        return color;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public MythosTextSubtype getTextSubtype() {
+        return textSubtype;
+    }
+
+    public List<MythosStep> getSteps() {
+        return steps;
+    }
+
+    /** Textual effect DSL (Event or Process). */
+    public String getText() {
+        return text;
+    }
+
+    public boolean hasTextEffect() {
+        return text != null && !text.isBlank();
+    }
+
+    /** Reckoning effect on an in-play Process mythos card. */
+    public String getProcessReckoning() {
+        return processReckoning;
+    }
+
+    /** @deprecated use {@link #getText()} */
+    @Deprecated
+    public List<String> getActions() {
+        List<String> legacy = new ArrayList<>();
+        for (MythosStep step : steps) {
+            legacy.add(switch (step.kind()) {
+                case OMEN -> "advance_omen";
+                case RECKONING -> "play_reckoning";
+                case GATES -> "open_gates";
+                case SURGE -> "spawn_monsters";
+                case CLUES -> "spawn_clues";
+                case RUMOR -> "rumor:" + ((MythosStep.RumorStep) step).locationId();
+                case ELDER_SIGNS -> "elder_signs:" + step.explicitCount();
+            });
+        }
+        return legacy;
+    }
+
+    @Deprecated
+    public String getOnPlay() {
+        return onPlay;
+    }
+
+    @Deprecated
+    public String getReckoning() {
+        return reckoning;
+    }
+
+    @Deprecated
+    public String getTest() {
+        return test;
+    }
+
+    @Deprecated
+    public String getOnSuccess() {
+        return onSuccess;
+    }
+
+    @Deprecated
+    public String getOnTokenEnds() {
+        return onTokenEnds;
+    }
+
+    @Deprecated
+    public String getRumor() {
+        return rumor;
+    }
+
+    @Deprecated
+    public String getContact() {
+        return contact;
+    }
+
+    @Deprecated
+    public String getDiscard() {
+        return discard;
+    }
 
     @Override
     public String toString() {
-        return "Mythos{" +
-                "id='" + id + '\'' +
-                ", color='" + color + '\'' +
-                ", actions=" + actions +
-                '}';
+        return "Mythos{id='" + id + "', color='" + color + "', steps=" + steps.size() + '}';
     }
 }

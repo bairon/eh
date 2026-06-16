@@ -224,6 +224,7 @@ public class EhServer implements InterractionListener {
         payload.put("mysteriesSolved", state.getMysteriesSolved());
         payload.put("mysteriesToWin", state.getMysteriesToWin());
         payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
@@ -281,6 +282,7 @@ public class EhServer implements InterractionListener {
         payload.put("mysteriesSolved", state.getMysteriesSolved());
         payload.put("mysteriesToWin", state.getMysteriesToWin());
         payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
@@ -325,6 +327,7 @@ public class EhServer implements InterractionListener {
         payload.put("mysteriesSolved", state.getMysteriesSolved());
         payload.put("mysteriesToWin", state.getMysteriesToWin());
         payload.put("currentOmen", state.getCurrentOmen());
+        payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());

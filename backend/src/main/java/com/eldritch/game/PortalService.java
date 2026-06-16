@@ -28,7 +28,8 @@ public class PortalService {
             String cityId = properties.getProperty(id + ".cityid");
             String image = properties.getProperty(id + ".image");
             String imageBack = properties.getProperty(id + ".imageback");
-            portals.add(new Portal(cityId, image, imageBack));
+            String omen = properties.getProperty(id + ".omen");
+            portals.add(new Portal(cityId, image, imageBack, omen));
         }
 
         return portals;

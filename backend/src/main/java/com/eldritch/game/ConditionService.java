@@ -7,12 +7,26 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 @Service
 public class ConditionService {
     public static final int CONDITIONS_SIZE = 36;
 
+    /** Legacy {@code name=} / shorthand → {@code classification=} slug in {@code conditions.properties}. */
+    private static final Map<String, String> CLASSIFICATION_ALIASES = Map.of(
+            "bless", "boon",
+            "debt", "ordinary_agreement",
+            "detained", "obstacle",
+            "cursed", "affliction",
+            "dark_pact", "pact"
+    );
+
+    /** Contact-card shorthand → {@code conditions.properties} {@code *.name=}. */
+    private static final Map<String, String> CONDITION_NAME_ALIASES = Map.of(
+            "leg_injury", "injury"
+    );
 
     @Cacheable(value = "conditions")
     public List<Condition> getConditions() {
@@ -30,6 +44,7 @@ public class ConditionService {
     private Condition createCondition(Properties properties, String prefix) {
         String id = properties.getProperty(prefix + "id");
         String name = properties.getProperty(prefix + "name");
+        String classification = properties.getProperty(prefix + "classification", "");
         String action = properties.getProperty(prefix + "action");
         String basetest = properties.getProperty(prefix + "basetest");
         String basesuccess = properties.getProperty(prefix + "basesuccess");
@@ -46,15 +61,94 @@ public class ConditionService {
         return new Condition(
                 id, name, action, basetest, basesuccess, basefailure,
                 reckoningtest, reckoningsuccess, reckoningfailure, reckoningfinal,
-                debuff, buff, contact, reckoningchoice
+                debuff, buff, contact, reckoningchoice, classification
         );
     }
 
     /**
-     * Ids of condition cards used for «задержаны» on search contacts: {@code detained} backs, or any
+     * Ids whose {@code *.classification=} equals {@code classification} (e.g. {@code madness}, {@code boon}).
+     */
+    public List<String> getConditionIdsByClassification(String classification) {
+        if (classification == null || classification.isBlank()) {
+            return List.of();
+        }
+        String want = normalizeClassificationKey(classification);
+        List<String> out = new ArrayList<>();
+        for (Condition c : getConditions()) {
+            if (c.getId() == null || c.getId().isBlank()) {
+                continue;
+            }
+            if (c.getClassification() != null
+                    && want.equals(normalizeClassificationKey(c.getClassification()))) {
+                out.add(c.getId().trim());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Resolve by {@link #getConditionIdsByClassification(String)} first, then by {@code *.name=}.
+     */
+    public List<String> getConditionIdsByClassificationOrName(String key) {
+        if (key == null || key.isBlank()) {
+            return List.of();
+        }
+        String normalized = normalizeClassificationKey(key);
+        String alias = CLASSIFICATION_ALIASES.get(normalized);
+        if (alias != null) {
+            List<String> byClass = getConditionIdsByClassification(alias);
+            if (!byClass.isEmpty()) {
+                return byClass;
+            }
+        }
+        List<String> byClass = getConditionIdsByClassification(normalized);
+        if (!byClass.isEmpty()) {
+            return byClass;
+        }
+        String nameAlias = CONDITION_NAME_ALIASES.get(normalized);
+        if (nameAlias != null) {
+            List<String> byAliasName = getConditionIdsByName(nameAlias);
+            if (!byAliasName.isEmpty()) {
+                return byAliasName;
+            }
+        }
+        return getConditionIdsByName(key.trim());
+    }
+
+    private static String normalizeClassificationKey(String raw) {
+        return raw.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Ids of condition cards whose {@code *.name=} equals {@code name} (e.g. {@code bless} → condition22–24). */
+    public List<String> getConditionIdsByName(String name) {
+        if (name == null || name.isBlank()) {
+            return List.of();
+        }
+        String want = name.trim().toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (Condition c : getConditions()) {
+            if (c.getId() == null || c.getId().isBlank()) {
+                continue;
+            }
+            if (c.getName() != null && want.equals(c.getName().trim().toLowerCase(Locale.ROOT))) {
+                out.add(c.getId().trim());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Ids of condition cards used for «задержаны» on search contacts: {@code obstacle} / {@code detained} backs, or any
      * reckoning/base text containing the {@code delayed} mechanic token in {@code conditions.properties}.
+     *
+     * TODO RULES-GAP GAP-DELAYED: «задержаны»/«Заключение» на картах контактов ≠ случайный obstacle из этого пула.
+     * На картах azathoth/cthulhu предпочтительнее {@code gain_random_condition:detained} (см. search_contacts.properties).
      */
     public List<String> getConditionIdsForDelayedSearchContact() {
+        List<String> byClass = getConditionIdsByClassification("obstacle");
+        if (!byClass.isEmpty()) {
+            return byClass;
+        }
         List<String> out = new ArrayList<>();
         for (Condition c : getConditions()) {
             if (c.getId() == null || c.getId().isBlank()) {

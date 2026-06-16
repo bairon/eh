@@ -27,7 +27,8 @@ public class SpellService {
                     Boolean.parseBoolean(props.getProperty(prefix + "requiresTarget")),
                     Arrays.asList(props.getProperty(prefix + "targetTypes", "").split(",")),
                     props.getProperty(prefix + "aiPriority", "general"),
-                    Integer.parseInt(props.getProperty(prefix + "aiWeight", "50"))
+                    Integer.parseInt(props.getProperty(prefix + "aiWeight", "50")),
+                    props.getProperty(prefix + "classification", "")
             );
             spells.add(spell);
         }

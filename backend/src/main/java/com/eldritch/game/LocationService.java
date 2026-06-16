@@ -4,11 +4,17 @@ import com.eldritch.staticdata.ConfigService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Queue;
+import java.util.Set;
 
 @Service
 public class LocationService {
@@ -86,6 +92,68 @@ public class LocationService {
         for (Location loc : getLocations()) {
             if (key != null && key.equals(loc.getId())) {
                 return Optional.of(loc);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * BFS over train/ship/uncharted connections: nearest location whose {@code space} matches {@code spaceType}
+     * (e.g. {@code sea}). Returns the start location if it already has that space.
+     *
+     * TODO RULES-GAP GAP-NEAREST-SEA: при равной дистанции до нескольких sea — детерминированный порядок обхода,
+     * не правило EH для ничьей. Используется {@code move_board_clue_to_nearest_sea} на контактах Cthulhu.
+     */
+    public Optional<String> findNearestLocationIdWithSpace(String fromLocationId, String spaceType) {
+        if (fromLocationId == null || fromLocationId.isBlank() || spaceType == null || spaceType.isBlank()) {
+            return Optional.empty();
+        }
+        String start = resolveBoardLocationId(fromLocationId.trim());
+        if (start == null || start.isBlank()) {
+            return Optional.empty();
+        }
+        List<Location> all = getLocations();
+        Map<String, Location> byId = new HashMap<>();
+        for (Location loc : all) {
+            if (loc.getId() != null) {
+                byId.put(loc.getId(), loc);
+            }
+        }
+        Location startLoc = byId.get(start);
+        if (startLoc == null) {
+            return Optional.empty();
+        }
+        String targetSpace = spaceType.trim();
+        if (targetSpace.equalsIgnoreCase(startLoc.getSpace())) {
+            return Optional.of(startLoc.getId());
+        }
+        Queue<String> queue = new ArrayDeque<>();
+        Set<String> visited = new HashSet<>();
+        queue.add(start);
+        visited.add(start);
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            Location loc = byId.get(current);
+            if (loc == null || loc.getConnections() == null) {
+                continue;
+            }
+            for (String connRaw : loc.getConnections()) {
+                if (connRaw == null || connRaw.isBlank()) {
+                    continue;
+                }
+                String conn = resolveBoardLocationId(connRaw.trim());
+                if (conn == null || conn.isBlank() || visited.contains(conn)) {
+                    continue;
+                }
+                visited.add(conn);
+                Location neighbor = byId.get(conn);
+                if (neighbor == null) {
+                    continue;
+                }
+                if (targetSpace.equalsIgnoreCase(neighbor.getSpace())) {
+                    return Optional.of(neighbor.getId());
+                }
+                queue.add(conn);
             }
         }
         return Optional.empty();

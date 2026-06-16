@@ -53,6 +53,10 @@ public class HeadlessGameRunner {
     private final SkillCheckService skillCheckService;
     private final SearchContactService searchContactService;
     private final SearchContactRuleService searchContactRuleService;
+    private final ContactDeckService contactDeckService;
+    private final LocationContactRuleService locationContactRuleService;
+    private final CombatEncounterService combatEncounterService;
+    private final MythosResolver mythosResolver;
 
     public HeadlessGameRunner(
             AncientOneService ancientOneService,
@@ -74,7 +78,11 @@ public class HeadlessGameRunner {
             ActionAvailabilityService actionAvailabilityService,
             SkillCheckService skillCheckService,
             SearchContactService searchContactService,
-            SearchContactRuleService searchContactRuleService
+            SearchContactRuleService searchContactRuleService,
+            ContactDeckService contactDeckService,
+            LocationContactRuleService locationContactRuleService,
+            CombatEncounterService combatEncounterService,
+            MythosResolver mythosResolver
     ) {
         this.ancientOneService = ancientOneService;
         this.artifactService = artifactService;
@@ -96,6 +104,10 @@ public class HeadlessGameRunner {
         this.skillCheckService = skillCheckService;
         this.searchContactService = searchContactService;
         this.searchContactRuleService = searchContactRuleService;
+        this.contactDeckService = contactDeckService;
+        this.locationContactRuleService = locationContactRuleService;
+        this.combatEncounterService = combatEncounterService;
+        this.mythosResolver = mythosResolver;
     }
 
     public SimulationSummary runSimulation(Mode mode, int maxSteps) {
@@ -153,6 +165,10 @@ public class HeadlessGameRunner {
         logic.setSkillCheckService(skillCheckService);
         logic.setSearchContactService(searchContactService);
         logic.setSearchContactRuleService(searchContactRuleService);
+        logic.setContactDeckService(contactDeckService);
+        logic.setLocationContactRuleService(locationContactRuleService);
+        logic.setCombatEncounterService(combatEncounterService);
+        logic.setMythosResolver(mythosResolver);
         logic.init();
 
         if (verbose) {

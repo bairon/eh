@@ -5,6 +5,12 @@ import java.util.Map;
 import java.util.UUID;
 
 public class Interraction {
+    /**
+     * {@link EhLogic} записывает сюда {@link Map} с полями активного следователя для консольного вывода
+     * (ключ совпадает с именем константы).
+     */
+    public static final String CTX_INVESTIGATOR_CONSOLE = "investigatorConsole";
+
     private final String interactionId;
     private final String title;
     private final String prompt;

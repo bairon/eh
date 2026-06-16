@@ -21,10 +21,14 @@ import com.eldritch.game.ConditionService;
 import com.eldritch.game.LocationService;
 import com.eldritch.game.MonsterService;
 import com.eldritch.game.MysteryService;
+import com.eldritch.game.MythosReferenceService;
+import com.eldritch.game.MythosResolver;
 import com.eldritch.game.MythosService;
 import com.eldritch.game.PortalService;
 import com.eldritch.game.SearchContactRuleService;
 import com.eldritch.game.SearchContactService;
+import com.eldritch.game.ContactDeckService;
+import com.eldritch.game.LocationContactRuleService;
 import com.eldritch.game.SpellService;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.investigator.InvestigatorService;
@@ -114,7 +118,16 @@ class HeadlessGameRunnerTest {
                 new ActionAvailabilityService(),
                 new SkillCheckService(),
                 new SearchContactService(),
-                new SearchContactRuleService()
+                new SearchContactRuleService(),
+                new ContactDeckService(),
+                new LocationContactRuleService(),
+                new CombatEncounterService(
+                        new MonsterService(),
+                        investigatorService,
+                        resolver,
+                        runtime,
+                        new SkillCheckService()),
+                new MythosResolver(new MythosReferenceService())
         );
     }
 }

@@ -7,6 +7,7 @@ import com.eldritch.game.Monster;
 import com.eldritch.game.MonsterService;
 import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.investigator.InvestigatorTemplate;
+import com.eldritch.logic.player.GamePlayer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -49,27 +50,69 @@ public class CombatEncounterService {
     }
 
     public CombatEncounterResult fightRandomMonster(String investigatorId) {
+        return fightRandomMonster(investigatorId, null);
+    }
+
+    public CombatEncounterResult fightRandomMonster(String investigatorId, GamePlayer skillBonuses) {
         List<String> log = new ArrayList<>();
-        InvestigatorTemplate investigator = investigatorService.getInvestigators().stream()
-                .filter(i -> investigatorId.equals(i.getId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown investigator: " + investigatorId));
+        InvestigatorTemplate investigator = requireInvestigator(investigatorId);
         List<Monster> monsters = monsterService.getNormalMonsters();
         if (monsters.isEmpty()) {
             throw new IllegalStateException("No normal monsters loaded");
         }
         Monster monster = monsters.get(random.nextInt(monsters.size()));
-        log.add("Stage 0: Investigator " + investigatorId + " draws random monster '" + monster.getName() + "' (" + monster.getId() + ").");
+        return fightMonsterDefinition(
+                investigator,
+                investigatorId,
+                monster,
+                monster.calculateToughness(1),
+                skillBonuses,
+                List.of(),
+                log);
+    }
+
+    /**
+     * Single combat round against a specific monster definition; {@code currentToughness} is remaining hp on the board.
+     */
+    public CombatEncounterResult fightMonsterDefinition(
+            String investigatorId,
+            String monsterDefinitionId,
+            int currentToughness,
+            GamePlayer skillBonuses,
+            List<String> activeConditions) {
+        List<String> log = new ArrayList<>();
+        InvestigatorTemplate investigator = requireInvestigator(investigatorId);
+        Monster monster = requireMonsterDefinition(monsterDefinitionId);
+        return fightMonsterDefinition(
+                investigator,
+                investigatorId,
+                monster,
+                Math.max(1, currentToughness),
+                skillBonuses,
+                activeConditions != null ? activeConditions : List.of(),
+                log);
+    }
+
+    private CombatEncounterResult fightMonsterDefinition(
+            InvestigatorTemplate investigator,
+            String investigatorId,
+            Monster monster,
+            int currentToughness,
+            GamePlayer skillBonuses,
+            List<String> activeConditions,
+            List<String> log) {
+        log.add("Stage 0: Investigator " + investigatorId + " fights '" + monster.getName() + "' (" + monster.getId()
+                + ") at toughness=" + currentToughness + ".");
         log.add("Monster base stats: horror=" + nn(monster.getHorror())
                 + ", damage=" + nn(monster.getDamage())
-                + ", toughness=" + monster.calculateToughness(1));
+                + ", toughness=" + currentToughness);
 
         CombatSnapshot snapshot = combatResolver.resolve(
                 investigatorId,
                 monster.getId(),
                 nn(monster.getHorror()),
                 nn(monster.getDamage()),
-                monster.calculateToughness(1));
+                currentToughness);
 
         log.add("Stage 1: Ability modifiers resolved.");
         log.add("Effective monster stats after abilities: horror=" + snapshot.getCurrentHorror()
@@ -77,27 +120,29 @@ public class CombatEncounterService {
                 + ", toughness=" + snapshot.getCurrentToughness()
                 + ", appliedEffects=" + snapshot.getAppliedEffects());
 
-        int willPool = Math.max(1, investigator.getWill() + nn(monster.getTestWillModifier()));
-        SkillCheckService.SkillCheckResult willCheck = skillCheckService.roll(willPool, random);
+        int willPool = Math.max(1, resolveCombatWill(investigator, investigatorId, skillBonuses)
+                + nn(monster.getTestWillModifier()));
+        SkillCheckService.SkillCheckResult willCheck = skillCheckService.rollWithRuntime(
+                investigatorId, "will", willPool, activeConditions, abilityRuntime, random);
         int sanityLoss = Math.max(0, snapshot.getCurrentHorror() - willCheck.successes());
         log.add("Stage 2: Will check.");
         log.add("Will dice pool=" + willPool + ", rolls=" + willCheck.rolls() + ", successes=" + willCheck.successes());
         log.add("Sanity loss = max(0, horror - willSuccesses) = " + sanityLoss);
 
-        int strengthPool = Math.max(1, investigator.getStrength() + nn(monster.getTestStrengthModifier()));
-        SkillCheckService.SkillCheckResult strengthCheck = skillCheckService.roll(strengthPool, random);
+        int strengthPool = Math.max(1, resolveCombatStrength(investigator, investigatorId, skillBonuses)
+                + nn(monster.getTestStrengthModifier()));
+        SkillCheckService.SkillCheckResult strengthCheck = skillCheckService.rollWithRuntime(
+                investigatorId, "strength", strengthPool, activeConditions, abilityRuntime, random);
         int healthLoss = Math.max(0, snapshot.getCurrentDamage() - strengthCheck.successes());
         int monsterDamage = strengthCheck.successes();
-        boolean monsterDefeated = monsterDamage >= snapshot.getCurrentToughness();
+        boolean monsterDefeated = monsterDamage >= currentToughness;
         log.add("Stage 3: Strength check.");
         log.add("Strength dice pool=" + strengthPool + ", rolls=" + strengthCheck.rolls() + ", successes=" + strengthCheck.successes());
         log.add("Health loss = max(0, damage - strengthSuccesses) = " + healthLoss);
-        log.add("Monster takes damage=" + monsterDamage + " / toughness=" + snapshot.getCurrentToughness());
+        log.add("Monster takes damage=" + monsterDamage + " / toughness=" + currentToughness);
 
         log.add("Stage 4: Combat result.");
-        log.add(monsterDefeated
-                ? "Monster defeated."
-                : "Monster survives this combat.");
+        log.add(monsterDefeated ? "Monster defeated." : "Monster survives this combat.");
 
         return new CombatEncounterResult(
                 investigatorId,
@@ -110,6 +155,27 @@ public class CombatEncounterService {
                 log);
     }
 
+    private InvestigatorTemplate requireInvestigator(String investigatorId) {
+        return investigatorService.getInvestigators().stream()
+                .filter(i -> investigatorId.equals(i.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown investigator: " + investigatorId));
+    }
+
+    private Monster requireMonsterDefinition(String monsterDefinitionId) {
+        if (monsterDefinitionId == null || monsterDefinitionId.isBlank()) {
+            throw new IllegalArgumentException("Missing monster definition id");
+        }
+        String id = monsterDefinitionId.trim();
+        return monsterService.getNormalMonsters().stream()
+                .filter(m -> id.equals(m.getId()))
+                .findFirst()
+                .orElseGet(() -> monsterService.getEpicMonsters().stream()
+                        .filter(m -> id.equals(m.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Unknown monster: " + id)));
+    }
+
     /**
      * Repeats combat rounds against one randomly drawn monster until either side dies
      * (monster defeated or investigator dies from health/sanity loss) or a safety round
@@ -120,6 +186,11 @@ public class CombatEncounterService {
     }
 
     public CombatDuelResult fightRandomMonsterUntilDeath(String investigatorId, int maxRounds, List<String> activeConditions) {
+        return fightRandomMonsterUntilDeath(investigatorId, maxRounds, activeConditions, null);
+    }
+
+    public CombatDuelResult fightRandomMonsterUntilDeath(
+            String investigatorId, int maxRounds, List<String> activeConditions, GamePlayer skillBonuses) {
         int roundsLimit = Math.max(1, maxRounds);
         List<String> conditions = activeConditions == null ? List.of() : List.copyOf(activeConditions);
         List<String> log = new ArrayList<>();
@@ -158,7 +229,8 @@ public class CombatEncounterService {
                     + ", toughness=" + snapshot.getCurrentToughness()
                     + ", appliedEffects=" + snapshot.getAppliedEffects());
 
-            int willPool = Math.max(1, investigator.getWill() + nn(monster.getTestWillModifier()));
+            int willPool = Math.max(1, resolveCombatWill(investigator, investigatorId, skillBonuses)
+                    + nn(monster.getTestWillModifier()));
             SkillCheckService.SkillCheckResult willCheck = skillCheckService.rollWithRuntime(
                     investigatorId, "will", willPool, conditions, abilityRuntime, random);
             int sanityLoss = Math.max(0, snapshot.getCurrentHorror() - willCheck.successes());
@@ -168,7 +240,8 @@ public class CombatEncounterService {
                     + ", discardedConditions=" + willCheck.discardedConditions()
                     + ", sanityLoss=" + sanityLoss + ", remainingSanity=" + investigatorSanity);
 
-            int strengthPool = Math.max(1, investigator.getStrength() + nn(monster.getTestStrengthModifier()));
+            int strengthPool = Math.max(1, resolveCombatStrength(investigator, investigatorId, skillBonuses)
+                    + nn(monster.getTestStrengthModifier()));
             SkillCheckService.SkillCheckResult strengthCheck = skillCheckService.rollWithRuntime(
                     investigatorId, "strength", strengthPool, conditions, abilityRuntime, random);
             int healthLoss = Math.max(0, snapshot.getCurrentDamage() - strengthCheck.successes());
@@ -209,6 +282,41 @@ public class CombatEncounterService {
 
     private static int nn(Integer value) {
         return value == null ? 0 : value;
+    }
+
+    private void ensureCombatSkillRuntime(String investigatorId, GamePlayer agent) {
+        if (agent == null || investigatorService == null) {
+            return;
+        }
+        if (agent.isSkillBaseSheetSynced()) {
+            return;
+        }
+        investigatorService.getInvestigators().stream()
+                .filter(t -> investigatorId.equals(t.getId()))
+                .findFirst()
+                .ifPresent(agent::syncSkillBasesFromTemplate);
+    }
+
+    private int resolveCombatWill(InvestigatorTemplate sheet, String investigatorId, GamePlayer agent) {
+        ensureCombatSkillRuntime(investigatorId, agent);
+        if (agent == null) {
+            return sheet.getWill();
+        }
+        if (agent.isSkillBaseSheetSynced()) {
+            return agent.getEffectiveWill();
+        }
+        return sheet.getWill() + agent.getBonusWill();
+    }
+
+    private int resolveCombatStrength(InvestigatorTemplate sheet, String investigatorId, GamePlayer agent) {
+        ensureCombatSkillRuntime(investigatorId, agent);
+        if (agent == null) {
+            return sheet.getStrength();
+        }
+        if (agent.isSkillBaseSheetSynced()) {
+            return agent.getEffectiveStrength();
+        }
+        return sheet.getStrength() + agent.getBonusStrength();
     }
 
     public record CombatEncounterResult(

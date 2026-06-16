@@ -1,5 +1,7 @@
 package com.eldritch.logic.player;
 
+import com.eldritch.investigator.InvestigatorTemplate;
+
 import java.util.List;
 
 /**
@@ -61,4 +63,87 @@ public interface InvestigatorRuntime {
 
     /** Condition card ids (e.g. from contacts / mythos); empty until gained in play. */
     List<String> getConditionIds();
+
+    /** Значения с листа следователя; вызывать при старте партии / смене листа. */
+    default void syncSkillBasesFromTemplate(InvestigatorTemplate template) {
+    }
+
+    /**
+     * {@code true}, если базовые кубы навыков уже скопированы с листа (после {@link #syncSkillBasesFromTemplate}).
+     * Пока {@code false}, логика может подставлять значения из {@link InvestigatorTemplate} по id следователя.
+     */
+    default boolean isSkillBaseSheetSynced() {
+        return false;
+    }
+
+    default int getBaseLore() {
+        return 0;
+    }
+
+    default int getBonusLore() {
+        return 0;
+    }
+
+    default int getEffectiveLore() {
+        return getBaseLore() + getBonusLore();
+    }
+
+    default int getBaseInfluence() {
+        return 0;
+    }
+
+    default int getBonusInfluence() {
+        return 0;
+    }
+
+    default int getEffectiveInfluence() {
+        return getBaseInfluence() + getBonusInfluence();
+    }
+
+    default int getBaseObservation() {
+        return 0;
+    }
+
+    default int getBonusObservation() {
+        return 0;
+    }
+
+    default int getEffectiveObservation() {
+        return getBaseObservation() + getBonusObservation();
+    }
+
+    default int getBaseStrength() {
+        return 0;
+    }
+
+    default int getBonusStrength() {
+        return 0;
+    }
+
+    default int getEffectiveStrength() {
+        return getBaseStrength() + getBonusStrength();
+    }
+
+    default int getBaseWill() {
+        return 0;
+    }
+
+    default int getBonusWill() {
+        return 0;
+    }
+
+    default int getEffectiveWill() {
+        return getBaseWill() + getBonusWill();
+    }
+
+    /**
+     * Добавить бонусные кубы к навыку (контакты {@code improve_skill} / {@code improve_any_skill}).
+     * {@code skillKey}: lore, influence, observation, strength, will.
+     */
+    default void addSkillBonus(String skillKey, int delta) {
+    }
+
+    /** Обнулить только бонусы (база с листа не трогается). */
+    default void resetSkillBonuses() {
+    }
 }

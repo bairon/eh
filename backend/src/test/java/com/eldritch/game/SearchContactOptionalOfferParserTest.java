@@ -44,4 +44,65 @@ class SearchContactOptionalOfferParserTest {
     void whitespaceTolerant() {
         assertTrue(SearchContactOptionalOfferParser.parseAcquire(" ? ACQUIRE ( dark_pact && ttka_halot ) ").isPresent());
     }
+
+    @Test
+    void spendClue_improveObservation() {
+        Optional<SearchContactOptionalOfferParser.ParsedSpendClueOffer> p =
+                SearchContactOptionalOfferParser.parseSpendClue("?spend_clue(improve_skill:observation)");
+        assertTrue(p.isPresent());
+        assertEquals(1, p.get().cluesToSpend());
+        assertEquals(1, p.get().payEffects().size());
+        assertEquals("improve_skill", p.get().payEffects().get(0).getType());
+        assertEquals("observation", p.get().payEffects().get(0).getClueId());
+    }
+
+    @Test
+    void spendClue_twoCluesParsed() {
+        Optional<SearchContactOptionalOfferParser.ParsedSpendClueOffer> p =
+                SearchContactOptionalOfferParser.parseSpendClue("?spend_clue:2(improve_skill:will:2)");
+        assertTrue(p.isPresent());
+        assertEquals(2, p.get().cluesToSpend());
+    }
+
+    @Test
+    void delay_improveSkillChoice() {
+        Optional<SearchContactOptionalOfferParser.ParsedDelayOffer> p =
+                SearchContactOptionalOfferParser.parseDelay("?delay(improve_skill_choice:1)");
+        assertTrue(p.isPresent());
+        assertEquals(1, p.get().payEffects().size());
+        assertEquals("improve_skill_choice", p.get().payEffects().get(0).getType());
+        assertTrue(SearchContactOptionalOfferParser.delayOfferSummaryRu(p.get()).contains("задержаться"));
+    }
+
+    @Test
+    void improveSkill_withWillFollowUp() {
+        Optional<SearchContactOptionalOfferParser.ParsedImproveSkillOffer> p =
+                SearchContactOptionalOfferParser.parseImproveSkill(
+                        "?improve_skill(improve_skill_choice:1;will;gain_random_condition:cursed)");
+        assertTrue(p.isPresent());
+        assertEquals("improve_skill_choice", p.get().improveEffect().getType());
+        assertEquals("will", p.get().followUpSkill());
+        assertEquals(1, p.get().followUpFailureEffects().size());
+        assertTrue(SearchContactOptionalOfferParser.improveSkillOfferSummaryRu(p.get()).contains("will"));
+    }
+
+    @Test
+    void takeCondition_debtForTwoClues() {
+        Optional<SearchContactOptionalOfferParser.ParsedTakeConditionOffer> p =
+                SearchContactOptionalOfferParser.parseTakeCondition(
+                        "?take_condition(gain_random_debt,add_investigator_clue:random,add_investigator_clue:random)");
+        assertTrue(p.isPresent());
+        assertEquals(3, p.get().payEffects().size());
+        assertTrue(SearchContactOptionalOfferParser.takeConditionOfferSummaryRu(p.get()).contains("долг"));
+        assertTrue(SearchContactOptionalOfferParser.takeConditionOfferSummaryRu(p.get()).contains("2 улики"));
+    }
+
+    @Test
+    void delay_twoTopSpells() {
+        Optional<SearchContactOptionalOfferParser.ParsedDelayOffer> p =
+                SearchContactOptionalOfferParser.parseDelay("?delay(gain_spell,gain_spell)");
+        assertTrue(p.isPresent());
+        assertEquals(2, p.get().payEffects().size());
+        assertEquals("gain_spell", p.get().payEffects().get(0).getType());
+    }
 }

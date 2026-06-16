@@ -15,6 +15,10 @@ import java.util.regex.Pattern;
  *   <li>{@code ?acquire(condition:condition21&&artifact:artifact01)} — explicit ids</li>
  *   <li>{@code ?acquire(condition:condition21&&ttka_halot)} — mix explicit condition and artifact <i>name</i> (resolved in {@link com.eldritch.logic.EhLogic})</li>
  *   <li>{@code dark_pact_ttka_halot} — legacy alias for the first bundle above</li>
+ *   <li>{@code ?spend_clue(improve_skill:observation)} — потратить улику из руки, затем эффекты (контакты локации)</li>
+ *   <li>{@code ?delay(improve_skill_choice:1)} — по желанию задержаться, затем эффекты (контакты локации)</li>
+ *   <li>{@code ?take_condition(gain_random_debt,add_investigator_clue:random,…)} — по желанию взять состояние, затем эффекты</li>
+ *   <li>{@code ?improve_skill(improve_skill_choice:1;will;gain_random_condition:cursed)} — улучшить навык на выбор, затем проверка навыка</li>
  * </ul>
  * Any token that is not {@code condition:…}, {@code artifact:…}, or {@code dark_pact} is treated as an artifact <b>name</b>
  * (must match {@code artifacts.properties} {@code *.name=}, e.g. {@code ttka_halot}).
@@ -23,6 +27,22 @@ public final class SearchContactOptionalOfferParser {
 
     private static final Pattern ACQUIRE = Pattern.compile(
             "^\\?\\s*acquire\\s*\\(\\s*(.+)\\s*\\)\\s*$",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    private static final Pattern SPEND_CLUE = Pattern.compile(
+            "^\\?\\s*spend_clue(?:\\s*:\\s*(\\d+))?\\s*\\(\\s*(.+)\\s*\\)\\s*$",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    private static final Pattern DELAY = Pattern.compile(
+            "^\\?\\s*delay\\s*\\(\\s*(.+)\\s*\\)\\s*$",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    private static final Pattern TAKE_CONDITION = Pattern.compile(
+            "^\\?\\s*take_condition\\s*\\(\\s*(.+)\\s*\\)\\s*$",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    private static final Pattern IMPROVE_SKILL = Pattern.compile(
+            "^\\?\\s*improve_skill\\s*\\(\\s*(.+)\\s*\\)\\s*$",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     public sealed interface AcquireStep permits ConditionGrant, ArtifactById, ArtifactByName { }
@@ -36,7 +56,257 @@ public final class SearchContactOptionalOfferParser {
 
     public record ParsedAcquireOffer(String sourceRaw, List<AcquireStep> steps) { }
 
+    /** Optional: pay investigator clue(s) from hand, then apply comma-separated contact effects. */
+    public record ParsedSpendClueOffer(String sourceRaw, int cluesToSpend, List<ContactEffect> payEffects) { }
+
+    /** Optional: become delayed (detained), then apply comma-separated contact effects. */
+    public record ParsedDelayOffer(String sourceRaw, List<ContactEffect> payEffects) { }
+
+    /** Optional: accept a condition cost, then apply comma-separated contact effects. */
+    public record ParsedTakeConditionOffer(String sourceRaw, List<ContactEffect> payEffects) { }
+
+    /**
+     * Optional: improve skill (usually {@code improve_skill_choice}), then mandatory skill test;
+     * on test failure apply {@code followUpFailureEffects}.
+     */
+    public record ParsedImproveSkillOffer(
+            String sourceRaw,
+            ContactEffect improveEffect,
+            String followUpSkill,
+            List<ContactEffect> followUpFailureEffects) {}
+
     private SearchContactOptionalOfferParser() {
+    }
+
+    public static Optional<ParsedSpendClueOffer> parseSpendClue(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        var m = SPEND_CLUE.matcher(raw.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        int count = 1;
+        if (m.group(1) != null && !m.group(1).isBlank()) {
+            try {
+                count = Math.max(1, Integer.parseInt(m.group(1).trim()));
+            } catch (NumberFormatException ignored) {
+                count = 1;
+            }
+        }
+        String inner = m.group(2).trim();
+        if (inner.isEmpty()) {
+            return Optional.empty();
+        }
+        List<ContactEffect> effects = SearchContactRuleService.parseEffectList(inner);
+        if (effects.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedSpendClueOffer(raw.trim(), count, List.copyOf(effects)));
+    }
+
+    public static Optional<ParsedDelayOffer> parseDelay(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        var m = DELAY.matcher(raw.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        String inner = m.group(1).trim();
+        if (inner.isEmpty()) {
+            return Optional.empty();
+        }
+        List<ContactEffect> effects = SearchContactRuleService.parseEffectList(inner);
+        if (effects.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedDelayOffer(raw.trim(), List.copyOf(effects)));
+    }
+
+    public static Optional<ParsedTakeConditionOffer> parseTakeCondition(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        var m = TAKE_CONDITION.matcher(raw.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        String inner = m.group(1).trim();
+        if (inner.isEmpty()) {
+            return Optional.empty();
+        }
+        List<ContactEffect> effects = SearchContactRuleService.parseEffectList(inner);
+        if (effects.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedTakeConditionOffer(raw.trim(), List.copyOf(effects)));
+    }
+
+    public static Optional<ParsedImproveSkillOffer> parseImproveSkill(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        var m = IMPROVE_SKILL.matcher(raw.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        String inner = m.group(1).trim();
+        if (inner.isEmpty()) {
+            return Optional.empty();
+        }
+        String[] parts = inner.split(";");
+        if (parts.length < 3) {
+            return Optional.empty();
+        }
+        String improveToken = parts[0].trim();
+        String followSkill = parts[1].trim();
+        String failureRaw = parts[2].trim();
+        if (improveToken.isEmpty() || followSkill.isEmpty() || failureRaw.isEmpty()) {
+            return Optional.empty();
+        }
+        List<ContactEffect> improveEffects = SearchContactRuleService.parseEffectList(improveToken);
+        if (improveEffects.size() != 1 || improveEffects.get(0) == null) {
+            return Optional.empty();
+        }
+        List<ContactEffect> failureEffects = SearchContactRuleService.parseEffectList(failureRaw);
+        if (failureEffects.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedImproveSkillOffer(
+                raw.trim(), improveEffects.get(0), followSkill, List.copyOf(failureEffects)));
+    }
+
+    public static String spendClueOfferSummaryRu(ParsedSpendClueOffer offer) {
+        StringBuilder s = new StringBuilder("потратить ")
+                .append(offer.cluesToSpend())
+                .append(offer.cluesToSpend() == 1 ? " улику" : " улики")
+                .append(" из руки → ");
+        boolean first = true;
+        for (ContactEffect e : offer.payEffects()) {
+            if (!first) {
+                s.append(", ");
+            }
+            first = false;
+            if ("improve_skill".equalsIgnoreCase(e.getType()) && e.getClueId() != null) {
+                s.append("улучшить ").append(e.getClueId());
+                if (e.amountOr(0) > 1) {
+                    s.append(" (+").append(e.amountOr(1)).append(" куб.)");
+                }
+            } else if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
+                s.append("сбросить выбранного монстра в любой локации");
+            } else if ("gain_artifact".equalsIgnoreCase(e.getType())) {
+                s.append("взять артефакт из колоды");
+            } else if ("heal_sanity_or_discard_madness".equalsIgnoreCase(e.getType())) {
+                int heal = Math.max(1, e.amountOr(3));
+                s.append("восстановить ").append(heal).append(" рассудка или сбросить безумие");
+            } else {
+                s.append(e.getType());
+            }
+        }
+        return s.toString();
+    }
+
+    public static String takeConditionOfferSummaryRu(ParsedTakeConditionOffer offer) {
+        String cost = "";
+        int clueCount = 0;
+        for (ContactEffect e : offer.payEffects()) {
+            if (e == null) {
+                continue;
+            }
+            String type = e.getType() != null ? e.getType().trim().toLowerCase(Locale.ROOT) : "";
+            if ("gain_random_debt".equals(type)
+                    || ("gain_condition".equals(type) && "condition01".equalsIgnoreCase(e.getClueId()))
+                    || ("gain_random_condition".equals(type)
+                            && e.getClueId() != null
+                            && e.getClueId().toLowerCase(Locale.ROOT).contains("debt"))) {
+                cost = "взять долг";
+            } else if ("gain_condition".equals(type)) {
+                cost = "взять состояние " + e.getClueId();
+            } else if ("add_investigator_clue".equals(type)) {
+                clueCount++;
+            }
+        }
+        StringBuilder s = new StringBuilder();
+        if (!cost.isEmpty()) {
+            s.append(cost);
+        } else {
+            s.append("принять условие");
+        }
+        if (clueCount > 0) {
+            s.append(" → получить ")
+                    .append(clueCount)
+                    .append(clueCount == 1 ? " улику" : clueCount < 5 ? " улики" : " улик");
+        } else {
+            boolean first = true;
+            for (ContactEffect e : offer.payEffects()) {
+                if (e == null || "gain_condition".equalsIgnoreCase(e.getType())
+                        || "gain_random_debt".equalsIgnoreCase(e.getType())
+                        || "gain_random_condition".equalsIgnoreCase(e.getType())) {
+                    continue;
+                }
+                if (!first) {
+                    s.append(", ");
+                }
+                first = false;
+                s.append(e.getType());
+            }
+        }
+        return s.toString();
+    }
+
+    public static String improveSkillOfferSummaryRu(ParsedImproveSkillOffer offer) {
+        int steps = Math.max(1, offer.improveEffect().amountOr(1));
+        return "улучшить один навык на выбор (+"
+                + steps
+                + " куб.), затем проверка "
+                + offer.followUpSkill()
+                + " (при провале — проклятие)";
+    }
+
+    public static String delayOfferSummaryRu(ParsedDelayOffer offer) {
+        StringBuilder s = new StringBuilder("задержаться → ");
+        boolean first = true;
+        for (ContactEffect e : offer.payEffects()) {
+            if (!first) {
+                s.append(", ");
+            }
+            first = false;
+            if ("improve_skill_choice".equalsIgnoreCase(e.getType())) {
+                int steps = Math.max(1, e.amountOr(1));
+                s.append("улучшить один навык на выбор (+").append(steps).append(" куб.)");
+            } else if ("improve_any_skill".equalsIgnoreCase(e.getType())) {
+                int steps = Math.max(1, e.amountOr(1));
+                s.append("улучшить любой навык (+").append(steps).append(" куб.)");
+            } else if ("gain_spell".equalsIgnoreCase(e.getType()) || "gain_top_spell".equalsIgnoreCase(e.getType())) {
+                s.append("взять заклинание с верха колоды");
+            } else if ("damage_chosen_monster".equalsIgnoreCase(e.getType())) {
+                s.append("выбранный монстр в любой локации −").append(Math.max(1, e.amountOr(3))).append(" здоровья");
+            } else if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
+                s.append("сбросить выбранного монстра в любой локации");
+            } else if ("damage_monsters_in_chosen_location".equalsIgnoreCase(e.getType())) {
+                s.append("каждый монстр в выбранной локации −").append(Math.max(1, e.amountOr(2))).append(" здоровья");
+            } else if ("gain_random_asset".equalsIgnoreCase(e.getType())) {
+                String filter = e.getClueId() != null ? e.getClueId().trim() : "";
+                if ("item-weapon".equalsIgnoreCase(filter) || filter.contains("weapon")) {
+                    s.append("взять случайное оружие из колоды активов");
+                } else if (!filter.isEmpty()) {
+                    s.append("взять случайный актив (").append(filter).append(") из колоды");
+                } else {
+                    s.append("взять случайный актив из колоды");
+                }
+            } else if ("gain_artifact".equalsIgnoreCase(e.getType())) {
+                s.append("взять артефакт из колоды");
+            } else if ("heal_sanity_or_discard_madness".equalsIgnoreCase(e.getType())) {
+                int heal = Math.max(1, e.amountOr(3));
+                s.append("восстановить ").append(heal).append(" рассудка или сбросить безумие");
+            } else if ("improve_skill".equalsIgnoreCase(e.getType()) && e.getClueId() != null) {
+                s.append("улучшить ").append(e.getClueId());
+            } else {
+                s.append(e.getType());
+            }
+        }
+        return s.toString();
     }
 
     public static Optional<ParsedAcquireOffer> parseAcquire(String raw) {

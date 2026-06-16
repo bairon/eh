@@ -14,6 +14,8 @@ public class Spell {
     private List<String> validTargetTypes; // e.g. ["monster", "location"]
     private String aiPriority; // Combat/Support/Utility
     private int aiWeight; // 1-100
+    /** e.g. incantation (чары), ritual (ритуал) — from spells.properties classification */
+    private String classification;
 
     // Constructor
     public Spell(String id, String name, String test,
@@ -22,7 +24,8 @@ public class Spell {
                  boolean requiresTarget,
                  List<String> validTargetTypes,
                  String aiPriority,
-                 int aiWeight) {
+                 int aiWeight,
+                 String classification) {
         this.id = id;
         this.name = name;
         this.test = test;
@@ -32,6 +35,7 @@ public class Spell {
         this.validTargetTypes = validTargetTypes;
         this.aiPriority = aiPriority;
         this.aiWeight = aiWeight;
+        this.classification = classification != null ? classification : "";
     }
 
     public String getId() {
@@ -68,6 +72,10 @@ public class Spell {
 
     public int getAiWeight() {
         return aiWeight;
+    }
+
+    public String getClassification() {
+        return classification;
     }
 
     public int getRequiredSuccesses() {

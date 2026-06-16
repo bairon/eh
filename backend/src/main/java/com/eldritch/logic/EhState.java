@@ -1,6 +1,7 @@
 package com.eldritch.logic;
 
 import com.eldritch.game.Clue;
+import com.eldritch.game.OmenTrack;
 import com.eldritch.game.Portal;
 
 import java.util.ArrayList;
@@ -23,7 +24,10 @@ public class EhState {
     private int mysteriesSolved;
     private int mysteriesToWin;
     private String gameResult;
+    /** Current omen symbol (green / blue / red) — matches open gates for doom on advance. */
     private String currentOmen;
+    /** Position 0–3 on the 4-slot wheel: green, blue, red, blue. */
+    private int currentOmenTrackIndex;
     private String lastMythosCardId;
     private String activeMysteryId;
     private int activeMysteryProgress;
@@ -34,12 +38,91 @@ public class EhState {
     private int elderTokensOnCurrentMystery;
     /** Elder-sign tokens placed on the omen track (minimal model; see search contacts). */
     private int elderSignTokensOnOmen;
+    /** Elder-sign tokens on the mythos card currently being resolved (Process cards keep this count). */
+    private int elderSignTokensOnCurrentMythos;
+    /** In-play Process mythos cards (text + reckoning). */
+    private final List<ActiveMythosProcess> activeMythosProcesses = new ArrayList<>();
+    /** Rumor tokens on the board. */
+    private final List<RumorPlacement> rumorTokens = new ArrayList<>();
     /** Order mysteries were completed (ids), for returning one to the deck from card effects. */
     private List<String> solvedMysteryIds = new ArrayList<>();
     /** Last resolved search (clue) contact — for UI; cleared on new game init. */
     private String lastSearchContactDeck;
     private String lastSearchContactId;
     private String lastSearchContactAssetPath;
+    /** Последняя выпавшая карта контакта «локация» (не поиск улики). */
+    private String lastLocationContactDeckKey;
+    private String lastLocationContactId;
+    private String lastLocationContactAssetPath;
+    /** Monsters on the board (location id + remaining toughness). */
+    private final List<BoardMonster> boardMonsters = new ArrayList<>();
+
+    public static class ActiveMythosProcess {
+        private final String mythosCardId;
+        private final String stageColor;
+        private final String textEffect;
+        private final String reckoningEffect;
+        private int elderSignTokens;
+
+        public ActiveMythosProcess(
+                String mythosCardId,
+                String stageColor,
+                String textEffect,
+                String reckoningEffect,
+                int elderSignTokens) {
+            this.mythosCardId = mythosCardId;
+            this.stageColor = stageColor;
+            this.textEffect = textEffect;
+            this.reckoningEffect = reckoningEffect;
+            this.elderSignTokens = Math.max(0, elderSignTokens);
+        }
+
+        public String getMythosCardId() {
+            return mythosCardId;
+        }
+
+        public String getStageColor() {
+            return stageColor;
+        }
+
+        public String getTextEffect() {
+            return textEffect;
+        }
+
+        public String getReckoningEffect() {
+            return reckoningEffect;
+        }
+
+        public int getElderSignTokens() {
+            return elderSignTokens;
+        }
+
+        public void setElderSignTokens(int elderSignTokens) {
+            this.elderSignTokens = Math.max(0, elderSignTokens);
+        }
+
+        public void addElderSignTokens(int delta) {
+            this.elderSignTokens = Math.max(0, this.elderSignTokens + delta);
+        }
+    }
+
+    public static class RumorPlacement {
+        private final String locationId;
+        private final String rumorKey;
+
+        public RumorPlacement(String locationId, String rumorKey) {
+            this.locationId = locationId;
+            this.rumorKey = rumorKey;
+        }
+
+        public String getLocationId() {
+            return locationId;
+        }
+
+        public String getRumorKey() {
+            return rumorKey;
+        }
+    }
 
     public static class PendingInteraction {
         private final String agentId;
@@ -237,7 +320,17 @@ public class EhState {
     }
 
     public void setCurrentOmen(String currentOmen) {
-        this.currentOmen = currentOmen;
+        setCurrentOmenTrackIndex(OmenTrack.firstIndexForSymbol(currentOmen));
+    }
+
+    public int getCurrentOmenTrackIndex() {
+        return currentOmenTrackIndex;
+    }
+
+    /** Sets wheel position and syncs {@link #currentOmen} to the symbol at that position. */
+    public void setCurrentOmenTrackIndex(int trackIndex) {
+        this.currentOmenTrackIndex = OmenTrack.normalizeTrackIndex(trackIndex);
+        this.currentOmen = OmenTrack.symbolAtIndex(this.currentOmenTrackIndex);
     }
 
     public String getLastMythosCardId() {
@@ -342,5 +435,57 @@ public class EhState {
 
     public void setLastSearchContactAssetPath(String lastSearchContactAssetPath) {
         this.lastSearchContactAssetPath = lastSearchContactAssetPath;
+    }
+
+    public String getLastLocationContactDeckKey() {
+        return lastLocationContactDeckKey;
+    }
+
+    public void setLastLocationContactDeckKey(String lastLocationContactDeckKey) {
+        this.lastLocationContactDeckKey = lastLocationContactDeckKey;
+    }
+
+    public String getLastLocationContactId() {
+        return lastLocationContactId;
+    }
+
+    public void setLastLocationContactId(String lastLocationContactId) {
+        this.lastLocationContactId = lastLocationContactId;
+    }
+
+    public String getLastLocationContactAssetPath() {
+        return lastLocationContactAssetPath;
+    }
+
+    public void setLastLocationContactAssetPath(String lastLocationContactAssetPath) {
+        this.lastLocationContactAssetPath = lastLocationContactAssetPath;
+    }
+
+    public List<BoardMonster> getBoardMonsters() {
+        return boardMonsters;
+    }
+
+    public void clearBoardMonsters() {
+        boardMonsters.clear();
+    }
+
+    public int getElderSignTokensOnCurrentMythos() {
+        return elderSignTokensOnCurrentMythos;
+    }
+
+    public void setElderSignTokensOnCurrentMythos(int elderSignTokensOnCurrentMythos) {
+        this.elderSignTokensOnCurrentMythos = Math.max(0, elderSignTokensOnCurrentMythos);
+    }
+
+    public void addElderSignTokensOnCurrentMythos(int delta) {
+        this.elderSignTokensOnCurrentMythos = Math.max(0, this.elderSignTokensOnCurrentMythos + delta);
+    }
+
+    public List<ActiveMythosProcess> getActiveMythosProcesses() {
+        return activeMythosProcesses;
+    }
+
+    public List<RumorPlacement> getRumorTokens() {
+        return rumorTokens;
     }
 }

@@ -8,6 +8,7 @@ import com.eldritch.game.*;
 import com.eldritch.investigator.AgentInvestigatorLocationService;
 import com.eldritch.investigator.InvestigatorService;
 import com.eldritch.logic.ActionAvailabilityService;
+import com.eldritch.logic.CombatEncounterService;
 import com.eldritch.logic.EhLogic;
 import com.eldritch.logic.EhState;
 import com.eldritch.logic.SkillCheckService;
@@ -43,6 +44,10 @@ public class EhServerFactory {
     private final SkillCheckService skillCheckService;
     private final SearchContactService searchContactService;
     private final SearchContactRuleService searchContactRuleService;
+    private final ContactDeckService contactDeckService;
+    private final LocationContactRuleService locationContactRuleService;
+    private final CombatEncounterService combatEncounterService;
+    private final MythosResolver mythosResolver;
 
     @Autowired
     public EhServerFactory(
@@ -67,7 +72,11 @@ public class EhServerFactory {
             ActionAvailabilityService actionAvailabilityService,
             SkillCheckService skillCheckService,
             SearchContactService searchContactService,
-            SearchContactRuleService searchContactRuleService
+            SearchContactRuleService searchContactRuleService,
+            ContactDeckService contactDeckService,
+            LocationContactRuleService locationContactRuleService,
+            CombatEncounterService combatEncounterService,
+            MythosResolver mythosResolver
     ) {
         this.messagingTemplate = messagingTemplate;
         this.agentSettings = agentSettings;
@@ -91,6 +100,10 @@ public class EhServerFactory {
         this.skillCheckService = skillCheckService;
         this.searchContactService = searchContactService;
         this.searchContactRuleService = searchContactRuleService;
+        this.contactDeckService = contactDeckService;
+        this.locationContactRuleService = locationContactRuleService;
+        this.combatEncounterService = combatEncounterService;
+        this.mythosResolver = mythosResolver;
     }
 
     public EhServer createServer(String lobbyId) {
@@ -132,6 +145,10 @@ public class EhServerFactory {
         ehLogic.setSkillCheckService(skillCheckService);
         ehLogic.setSearchContactService(searchContactService);
         ehLogic.setSearchContactRuleService(searchContactRuleService);
+        ehLogic.setContactDeckService(contactDeckService);
+        ehLogic.setLocationContactRuleService(locationContactRuleService);
+        ehLogic.setCombatEncounterService(combatEncounterService);
+        ehLogic.setMythosResolver(mythosResolver);
         server.setEhLogic(ehLogic);
 
         return server;
