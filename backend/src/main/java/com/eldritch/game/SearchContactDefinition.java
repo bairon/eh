@@ -18,6 +18,8 @@ public class SearchContactDefinition {
      * {@code space=city|sea|wild}).
      */
     private String requiredSpace = "any";
+    /** Card text from {@code *.description} in contact rule properties. */
+    private String description = "";
     /** Skill key: lore, influence, observation, strength, will. */
     private String skill = "observation";
     private int diceBonus;
@@ -77,6 +79,14 @@ public class SearchContactDefinition {
 
     public void setRequiredSpace(String requiredSpace) {
         this.requiredSpace = requiredSpace;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description != null ? description : "";
     }
 
     public String getSkill() {

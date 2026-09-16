@@ -149,6 +149,8 @@ public class EhServerFactory {
         ehLogic.setLocationContactRuleService(locationContactRuleService);
         ehLogic.setCombatEncounterService(combatEncounterService);
         ehLogic.setMythosResolver(mythosResolver);
+        ehLogic.setMythosTextExecutor(new MythosTextExecutor());
+        ehLogic.setReckoningExecutor(new ReckoningExecutor());
         server.setEhLogic(ehLogic);
 
         return server;

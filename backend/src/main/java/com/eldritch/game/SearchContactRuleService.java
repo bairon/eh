@@ -131,6 +131,7 @@ public class SearchContactRuleService {
     private SearchContactDefinition buildMerged(String deck, String contactId) {
         SearchContactDefinition def = new SearchContactDefinition();
         def.setRequiredSpace(mergedString(deck, contactId, "requiredSpace", "any"));
+        def.setDescription(mergedString(deck, contactId, "description", ""));
         def.setSkill(mergedString(deck, contactId, "skill", "observation"));
         def.setDiceBonus(mergedInt(deck, contactId, "diceBonus", 0));
         def.setSuccessesRequired(mergedInt(deck, contactId, "successesRequired", 1));
@@ -147,6 +148,7 @@ public class SearchContactRuleService {
     private SearchContactDefinition buildTerrainMerged(String deck, String contactId, String terrain) {
         SearchContactDefinition def = new SearchContactDefinition();
         def.setRequiredSpace(terrain);
+        def.setDescription(mergedTerrainString(deck, contactId, terrain, "description", ""));
         def.setSkill(mergedTerrainString(deck, contactId, terrain, "skill", "observation"));
         def.setDiceBonus(mergedTerrainInt(deck, contactId, terrain, "diceBonus", 0));
         def.setSuccessesRequired(mergedTerrainInt(deck, contactId, terrain, "successesRequired", 1));
@@ -353,6 +355,10 @@ public class SearchContactRuleService {
                 e.setClueId(arg.trim());
                 e.setAmount(3);
             }
+            return e;
+        }
+        if ("spawn_ambush_combat".equals(t) || "spawn_random_monster_combat".equals(t)) {
+            e.setClueId(arg);
             return e;
         }
         try {

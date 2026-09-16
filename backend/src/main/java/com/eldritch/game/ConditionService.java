@@ -61,8 +61,8 @@ public class ConditionService {
         return new Condition(
                 id, name, action, basetest, basesuccess, basefailure,
                 reckoningtest, reckoningsuccess, reckoningfailure, reckoningfinal,
-                debuff, buff, contact, reckoningchoice, classification
-        );
+                debuff, buff, contact, reckoningchoice, classification,
+                properties.getProperty(prefix + "description", ""));
     }
 
     /**
@@ -145,20 +145,17 @@ public class ConditionService {
      * На картах azathoth/cthulhu предпочтительнее {@code gain_random_condition:detained} (см. search_contacts.properties).
      */
     public List<String> getConditionIdsForDelayedSearchContact() {
-        List<String> byClass = getConditionIdsByClassification("obstacle");
-        if (!byClass.isEmpty()) {
-            return byClass;
-        }
         List<String> out = new ArrayList<>();
+        for (String id : getConditionIdsByClassification("obstacle")) {
+            if (id != null && !id.isBlank() && !out.contains(id)) {
+                out.add(id);
+            }
+        }
         for (Condition c : getConditions()) {
-            if (c.getId() == null || c.getId().isBlank()) {
+            if (c.getId() == null || c.getId().isBlank() || out.contains(c.getId())) {
                 continue;
             }
-            if (isDetainedConditionName(c.getName())) {
-                out.add(c.getId());
-                continue;
-            }
-            if (mechanicsMentionsDelayed(c)) {
+            if (isDetainedConditionName(c.getName()) || mechanicsMentionsDelayed(c)) {
                 out.add(c.getId());
             }
         }

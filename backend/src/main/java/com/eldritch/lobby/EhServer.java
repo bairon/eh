@@ -226,6 +226,9 @@ public class EhServer implements InterractionListener {
         payload.put("currentOmen", state.getCurrentOmen());
         payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("lastMythosName", state.getLastMythosName());
+        payload.put("lastMythosIntro", state.getLastMythosIntro());
+        payload.put("lastMythosEffect", state.getLastMythosEffect());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
         payload.put("activeMysteryGoal", state.getActiveMysteryGoal());
@@ -284,6 +287,9 @@ public class EhServer implements InterractionListener {
         payload.put("currentOmen", state.getCurrentOmen());
         payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("lastMythosName", state.getLastMythosName());
+        payload.put("lastMythosIntro", state.getLastMythosIntro());
+        payload.put("lastMythosEffect", state.getLastMythosEffect());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
         payload.put("activeMysteryGoal", state.getActiveMysteryGoal());
@@ -329,6 +335,9 @@ public class EhServer implements InterractionListener {
         payload.put("currentOmen", state.getCurrentOmen());
         payload.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
         payload.put("lastMythosCardId", state.getLastMythosCardId());
+        payload.put("lastMythosName", state.getLastMythosName());
+        payload.put("lastMythosIntro", state.getLastMythosIntro());
+        payload.put("lastMythosEffect", state.getLastMythosEffect());
         payload.put("activeMysteryId", state.getActiveMysteryId());
         payload.put("activeMysteryProgress", state.getActiveMysteryProgress());
         payload.put("activeMysteryGoal", state.getActiveMysteryGoal());

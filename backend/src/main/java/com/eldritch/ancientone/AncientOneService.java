@@ -32,7 +32,14 @@ public class AncientOneService {
             String imageback = properties.getProperty("ancientone" + i + ".imageback");
             String description = properties.getProperty("ancientone" + i + ".description");
             String doom = properties.getProperty("ancientone" + i + ".doom");
-            ancientOnes.add(new AncientOne(id, image, imageback, description, Integer.parseInt(doom)));
+            String reckoning = properties.getProperty("ancientone" + i + ".reckoning");
+            ancientOnes.add(new AncientOne(
+                    id,
+                    image,
+                    imageback,
+                    description,
+                    Integer.parseInt(doom),
+                    reckoning));
         }
 
         return ancientOnes;

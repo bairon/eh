@@ -14,10 +14,11 @@ public class Mystery {
     private String onDefeat;
     private String solvedCondition;
     private String onFinal;
+    private String description;
 
     public Mystery(String id, String onPlay, String when, String contact,
                    String test, String onSuccess, String onDefeat,
-                   String solvedCondition, String onFinal) {
+                   String solvedCondition, String onFinal, String description) {
         this.id = id;
         this.ancientOne = parseAncientOneFromId(id);
         this.onPlay = onPlay;
@@ -28,6 +29,7 @@ public class Mystery {
         this.onDefeat = onDefeat;
         this.solvedCondition = solvedCondition;
         this.onFinal = onFinal;
+        this.description = description;
     }
 
     private String parseAncientOneFromId(String id) {
@@ -49,6 +51,7 @@ public class Mystery {
     public String getOnDefeat() { return onDefeat; }
     public String getSolvedCondition() { return solvedCondition; }
     public String getOnFinal() { return onFinal; }
+    public String getDescription() { return description; }
 
     @Override
     public String toString() {

@@ -21,6 +21,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,6 +81,50 @@ class CombatEncounterServiceTest {
         assertTrue(fullLog.contains("successFaces=[6]"));
         assertTrue(fullLog.contains("discardedConditions="));
         assertTrue(fullLog.contains("Final status: investigator="));
+    }
+
+    @Test
+    void fightsNamedMonsterUntilSomeoneDies() {
+        EffectRegistry registry = new EffectRegistry();
+        registry.register(List.of(
+                new ModifyMonsterHorrorExecutor(),
+                new ModifyMonsterDamageExecutor(),
+                new ModifySkillPoolExecutor(),
+                new GrantRerollExecutor(),
+                new MoveEntityExecutor(),
+                new SetSuccessFacesExecutor(),
+                new DiscardConditionOnFacesExecutor()
+        ));
+        AbilityRuleService ruleService = new AbilityRuleService(
+                new ObjectMapper(),
+                new PathMatchingResourcePatternResolver(),
+                registry,
+                "classpath*:ability-rules/**/*.json");
+        ruleService.load();
+        AbilityRuntime runtime = new AbilityRuntime(new TriggerEngine(ruleService, registry), new StateApplier());
+        CombatResolver resolver = new CombatResolver(runtime);
+
+        CombatEncounterService service = new CombatEncounterService(
+                new MonsterService(),
+                new InvestigatorService(),
+                resolver,
+                runtime,
+                new SkillCheckService());
+
+        CombatEncounterService.CombatDuelResult result = service.fightMonsterDefinitionUntilDeath(
+                "jim",
+                "monster06",
+                8,
+                6,
+                1,
+                100,
+                List.of(),
+                null);
+
+        assertNotNull(result.monsterId());
+        assertEquals("cultist", result.monsterName());
+        assertTrue(result.finishedByDeath());
+        assertTrue(result.investigatorDefeated() || result.monsterDefeated());
     }
 }
 

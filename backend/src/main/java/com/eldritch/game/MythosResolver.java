@@ -30,9 +30,19 @@ public class MythosResolver {
         }
 
         if (card.getTextSubtype() == MythosTextSubtype.PROCESS) {
+            if (card.hasTextEffect()) {
+                if (!bridge.resolveMythosTextOrPause(card, MythosTextPhase.PROCESS_ON_ENTER, log)) {
+                    return List.copyOf(log);
+                }
+                if (!bridge.resolveMythosTextOrPause(card, MythosTextPhase.PROCESS_ONGOING, log)) {
+                    return List.copyOf(log);
+                }
+            }
             bridge.placeProcessCard(card, log);
         } else if (card.hasTextEffect()) {
-            bridge.resolveEventText(card, log);
+            if (!bridge.resolveMythosTextOrPause(card, MythosTextPhase.EVENT, log)) {
+                return List.copyOf(log);
+            }
         }
         return List.copyOf(log);
     }

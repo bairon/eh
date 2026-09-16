@@ -15,9 +15,13 @@ class MythosResolverTest {
                 "test_01",
                 "green",
                 null,
+                null,
+                null,
+                null,
                 MythosTextSubtype.EVENT,
                 MythosStep.parseList("omen,gates:2,clues"),
                 "gain_dark_pact",
+                null,
                 null,
                 null,
                 null,
@@ -44,8 +48,12 @@ class MythosResolverTest {
                 "test_02",
                 "yellow",
                 null,
+                null,
+                null,
+                null,
                 MythosTextSubtype.NONE,
                 MythosStep.parseList("reckoning"),
+                null,
                 null,
                 null,
                 null,
@@ -69,10 +77,14 @@ class MythosResolverTest {
                 "proc_01",
                 "blue",
                 null,
+                null,
+                null,
+                null,
                 MythosTextSubtype.PROCESS,
                 MythosStep.parseList("clues,elder_signs:3"),
                 "",
                 "discard_elder_token",
+                null,
                 null,
                 null,
                 null,
@@ -148,9 +160,17 @@ class MythosResolverTest {
         }
 
         @Override
-        public void resolveEventText(Mythos card, List<String> log) {
-            eventResolved = true;
-            log.add("text:event:" + card.getId());
+        public void resolveMythosText(Mythos card, MythosTextPhase phase, List<String> log) {
+            resolveMythosTextOrPause(card, phase, log);
+        }
+
+        @Override
+        public boolean resolveMythosTextOrPause(Mythos card, MythosTextPhase phase, List<String> log) {
+            if (phase == MythosTextPhase.EVENT) {
+                eventResolved = true;
+            }
+            log.add("text:" + phase.name().toLowerCase() + ":" + card.getId());
+            return true;
         }
     }
 }

@@ -6,16 +6,23 @@ public class AncientOne {
     private String imageback;
     private String description;
     private int doom;
+    private final String reckoning;
 
     public AncientOne() {
+        this.reckoning = null;
     }
 
     public AncientOne(String id, String image, String imageback, String description, int doom) {
+        this(id, image, imageback, description, doom, null);
+    }
+
+    public AncientOne(String id, String image, String imageback, String description, int doom, String reckoning) {
         this.id = id;
         this.image = image;
         this.imageback = imageback;
         this.description = description;
         this.doom = doom;
+        this.reckoning = reckoning;
     }
 
     public String getId() {
@@ -56,5 +63,9 @@ public class AncientOne {
 
     public void setDoom(int doom) {
         this.doom = doom;
+    }
+
+    public String getReckoning() {
+        return reckoning;
     }
 }

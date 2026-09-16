@@ -17,12 +17,13 @@ public class Condition {
     private String reckoningchoice;
     /** Card class: {@code madness}, {@code injury}, {@code boon}, … — see {@code conditions.properties}. */
     private String classification;
+    private String description;
 
     public Condition(String id, String name, String action, String basetest,
                      String basesuccess, String basefailure, String reckoningtest,
                      String reckoningsuccess, String reckoningfailure, String reckoningfinal,
                      String debuff, String buff, String contact, String reckoningchoice,
-                     String classification) {
+                     String classification, String description) {
         this.id = id;
         this.name = name;
         this.action = action;
@@ -38,6 +39,7 @@ public class Condition {
         this.contact = contact;
         this.reckoningchoice = reckoningchoice;
         this.classification = classification;
+        this.description = description;
     }
 
     // Getters and Setters for all fields
@@ -85,6 +87,9 @@ public class Condition {
 
     public String getClassification() { return classification; }
     public void setClassification(String classification) { this.classification = classification; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
     @Override
     public String toString() {

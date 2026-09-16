@@ -215,6 +215,23 @@ public class ConsoleHumanAgent extends EhAgent {
                 Object rem = ctx.get("remainingActions");
                 System.out.println("Осталось действий в этом ходу: " + (rem != null ? rem : "?"));
                 System.out.println("Выберите действие:");
+            } else if ("mythos_choice".equals(phase)) {
+                Object cardId = ctx.get("mythosCardId");
+                Object cardName = ctx.get("mythosCardName");
+                Object kind = ctx.get("choiceKind");
+                System.out.println("Фаза мифа — выбор: "
+                        + (cardName != null ? cardName : cardId)
+                        + (kind != null ? " (" + kind + ")" : ""));
+                System.out.println("MYTHOS_OPTIONAL:accept/decline | MYTHOS_SELECT:<opt> | "
+                        + "MYTHOS_PICK_GATE:<loc> | MYTHOS_PICK_MONSTER:<id> | MYTHOS_PICK_INV:<agentId> | CANCEL");
+            } else if ("rumor_choice".equals(phase)) {
+                Object cardId = ctx.get("rumorMythosCardId");
+                Object kind = ctx.get("choiceKind");
+                System.out.println("Фаза слуха — выбор: "
+                        + (cardId != null ? cardId : "?")
+                        + (kind != null ? " (" + kind + ")" : ""));
+                System.out.println("RUMOR_OPTIONAL:accept/decline | RUMOR_SELECT:<opt> | "
+                        + "RUMOR_CLOSE_GATE | RUMOR_GAIN_CLUE | CANCEL");
             } else if ("encounter".equals(phase) || "contact".equals(phase)) {
                 System.out.println("Фаза контактов — выберите вариант:");
             } else if ("move_destination".equals(phase)) {

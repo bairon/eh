@@ -169,6 +169,8 @@ public class HeadlessGameRunner {
         logic.setLocationContactRuleService(locationContactRuleService);
         logic.setCombatEncounterService(combatEncounterService);
         logic.setMythosResolver(mythosResolver);
+        logic.setMythosTextExecutor(new MythosTextExecutor());
+        logic.setReckoningExecutor(new ReckoningExecutor());
         logic.init();
 
         if (verbose) {

@@ -147,6 +147,7 @@ public class LocationContactRuleService {
         SearchContactDefinition def = new SearchContactDefinition();
         String req = mergedString(p, prefix, "requiredSpace", branch);
         def.setRequiredSpace(req != null && !req.isBlank() ? req.trim() : branch);
+        def.setDescription(mergedString(p, prefix, "description", ""));
         def.setSkill(mergedString(p, prefix, "skill", "observation"));
         def.setDiceBonus(mergedInt(p, prefix, "diceBonus", 0));
         def.setSuccessesRequired(mergedInt(p, prefix, "successesRequired", 1));
@@ -173,6 +174,7 @@ public class LocationContactRuleService {
             return null;
         }
         ContactCardSection s = new ContactCardSection();
+        s.setDescription(sectionDescription(p, sectionPrefix));
         s.setSkill(mergedString(p, sectionPrefix, "skill", "observation"));
         s.setDiceBonus(mergedInt(p, sectionPrefix, "diceBonus", 0));
         s.setSuccessesRequired(mergedInt(p, sectionPrefix, "successesRequired", 1));
@@ -201,5 +203,22 @@ public class LocationContactRuleService {
         } catch (NumberFormatException e) {
             return fallback;
         }
+    }
+
+    /** Standard {@code pass.description}; legacy expedition keys {@code description.pass}. */
+    static String sectionDescription(Properties p, String sectionPrefix) {
+        String desc = mergedString(p, sectionPrefix, "description", "");
+        if (!desc.isEmpty()) {
+            return desc;
+        }
+        if (sectionPrefix.endsWith("pass.")) {
+            String main = sectionPrefix.substring(0, sectionPrefix.length() - "pass.".length());
+            return mergedString(p, main, "description.pass", "");
+        }
+        if (sectionPrefix.endsWith("fail.")) {
+            String main = sectionPrefix.substring(0, sectionPrefix.length() - "fail.".length());
+            return mergedString(p, main, "description.fail", "");
+        }
+        return "";
     }
 }

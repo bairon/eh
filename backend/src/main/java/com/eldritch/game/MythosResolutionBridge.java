@@ -27,5 +27,18 @@ public interface MythosResolutionBridge {
 
     void placeProcessCard(Mythos card, List<String> log);
 
-    void resolveEventText(Mythos card, List<String> log);
+    void resolveMythosText(Mythos card, MythosTextPhase phase, List<String> log);
+
+    /**
+     * @return {@code true} when all text for this phase finished; {@code false} if paused for player choice
+     */
+    default boolean resolveMythosTextOrPause(Mythos card, MythosTextPhase phase, List<String> log) {
+        resolveMythosText(card, phase, log);
+        return true;
+    }
+
+    /** @deprecated use {@link #resolveMythosText(Mythos, MythosTextPhase, List)} with {@link MythosTextPhase#EVENT} */
+    default void resolveEventText(Mythos card, List<String> log) {
+        resolveMythosText(card, MythosTextPhase.EVENT, log);
+    }
 }

@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +79,8 @@ public class EhLogic {
     public static final String CONTACT_LOCATION = "CONTACT_LOCATION";
     /** Contact phase: research a clue token on this space (observation check). */
     public static final String CONTACT_RESEARCH_CLUE = "CONTACT_RESEARCH_CLUE";
+    /** Contact phase: resolve an in-play blue mythos rumor on this space. */
+    public static final String CONTACT_RUMOR_MYTHOS = "CONTACT_RUMOR_MYTHOS";
     /** Optional offer: take Dark Pact to gain artifact T'tka Halot (artifact01). */
     public static final String SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA = "SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA";
     public static final String SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER = "SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER";
@@ -104,6 +107,17 @@ public class EhLogic {
     public static final String PICK_ADJACENT_LOCATION_PREFIX = "PICK_ADJ:";
     /** {@code PICK_OMEN:0}…{@code PICK_OMEN:3} — позиция на круге знамений (green/blue/red/blue). */
     public static final String PICK_OMEN_TRACK_PREFIX = "PICK_OMEN:";
+    public static final String MYTHOS_OPTIONAL_ACCEPT = "MYTHOS_OPTIONAL:accept";
+    public static final String MYTHOS_OPTIONAL_DECLINE = "MYTHOS_OPTIONAL:decline";
+    public static final String MYTHOS_SELECT_PREFIX = "MYTHOS_SELECT:";
+    public static final String MYTHOS_PICK_GATE_PREFIX = "MYTHOS_PICK_GATE:";
+    public static final String MYTHOS_PICK_MONSTER_PREFIX = "MYTHOS_PICK_MONSTER:";
+    public static final String MYTHOS_PICK_INVESTIGATOR_PREFIX = "MYTHOS_PICK_INV:";
+    public static final String RUMOR_OPTIONAL_ACCEPT = "RUMOR_OPTIONAL:accept";
+    public static final String RUMOR_OPTIONAL_DECLINE = "RUMOR_OPTIONAL:decline";
+    public static final String RUMOR_SELECT_PREFIX = "RUMOR_SELECT:";
+    public static final String RUMOR_CLOSE_GATE = "RUMOR_CLOSE_GATE";
+    public static final String RUMOR_GAIN_CLUE = "RUMOR_GAIN_CLUE";
     public static final String PICK_DISCARD_ASSET_PREFIX = "PICK_DISCARD_ASSET:";
     /** {@code SANITY_OR_DISCARD:sanity} / {@code SANITY_OR_DISCARD:madness}. */
     public static final String SANITY_OR_DISCARD_MADNESS_PREFIX = "SANITY_OR_DISCARD:";
@@ -144,6 +158,30 @@ public class EhLogic {
 
     @Autowired
     private MythosResolver mythosResolver;
+
+    @Autowired
+    private MythosTextExecutor mythosTextExecutor;
+
+    @Autowired
+    private ReckoningExecutor reckoningExecutor;
+
+    /** Last gate discard count/omen during a single mythos text resolution. */
+    private int mythTextLastDiscardedGateCount;
+    private String mythTextLastDiscardedGateOmen;
+    private Mythos pendingMythosCard;
+    private List<String> pendingMythosAppliedLog;
+    private String pendingMythosPromptPrefix;
+    private MythosPendingChoice pendingMythosChoice;
+    /** When resolving a blue mythos rumor via «иной мир», close_gate solves this process. */
+    private EhState.ActiveMythosProcess pendingRumorMythosProcess;
+    private EhState.ActiveMythosProcess pendingRumorProcess;
+    private RumorPendingChoice pendingRumorChoice;
+    private List<String> pendingRumorLog;
+    private boolean rumorContactSelectResolved;
+    private Boolean rumorTestPassed;
+    private MythosTextPhase pendingMythosTextPhase;
+    private MythosTextContinuation pendingMythosContinuation;
+    private String pendingMythosPickedMonsterInstanceId;
 
     @Autowired
     private PortalService portalService;
@@ -195,7 +233,9 @@ public class EhLogic {
         /** Each investigator takes two actions in order (lead first). */
         ACTIONS,
         /** After all actions: each investigator resolves one encounter, lead first (EH rules). */
-        ENCOUNTERS
+        ENCOUNTERS,
+        /** Mythos card drawn; waiting for player choice on text effect. */
+        MYTHOS
     }
 
     private RoundPart roundPart = RoundPart.ACTIONS;
@@ -354,6 +394,29 @@ public class EhLogic {
         state.setGameResult(null);
         state.setCurrentOmenTrackIndex(0);
         state.setLastMythosCardId(null);
+        state.setLastMythosName(null);
+        state.setLastMythosIntro(null);
+        state.setLastMythosEffect(null);
+        state.setMythosRestForbidden(false);
+        state.setMythosReserveForbidden(false);
+        state.setMythosGatesCloseForbidden(false);
+        state.setMythosReckoningForceOnes(false);
+        state.getActiveMythosProcesses().clear();
+        state.getRumorTokens().clear();
+        state.setElderSignTokensOnCurrentMythos(0);
+        pendingMythosCard = null;
+        pendingMythosAppliedLog = null;
+        pendingMythosPromptPrefix = null;
+        pendingMythosChoice = null;
+        pendingRumorMythosProcess = null;
+        pendingRumorProcess = null;
+        pendingRumorChoice = null;
+        pendingRumorLog = null;
+        rumorContactSelectResolved = false;
+        rumorTestPassed = null;
+        pendingMythosTextPhase = null;
+        pendingMythosContinuation = null;
+        pendingMythosPickedMonsterInstanceId = null;
         state.setActiveMysteryId(null);
         state.setActiveMysteryProgress(0);
         state.setActiveMysteryGoal(MYSTERY_CLUES_TO_SOLVE);
@@ -442,6 +505,16 @@ public class EhLogic {
             return buildContactPhaseDecision(encounterActivePlayer());
         }
 
+        if (roundPart == RoundPart.MYTHOS) {
+            GamePlayer chooser = pendingMythosChoice != null
+                    ? findAgentById(pendingMythosChoice.agentId())
+                    : leadInvestigator();
+            if (chooser == null) {
+                return EhDecision.autoProgress(1000);
+            }
+            return buildMythosPhaseDecision(chooser);
+        }
+
         GamePlayer current = getCurrentActionPlayer();
         List<ActionOption> actionOptions = buildActionOptionObjects(current);
         Map<String, Object> ctx = new HashMap<>();
@@ -477,6 +550,12 @@ public class EhLogic {
         if (action == null || action.isBlank()) {
             state.setLastSelectedAction("TIMEOUT");
             logger.warn("Agent {} action timeout", agent.getId());
+            if (roundPart == RoundPart.MYTHOS && pendingMythosChoice != null
+                    && pendingMythosChoice.agentId().equals(agent.getId())) {
+                autoApplyPendingMythosChoice(agent);
+                completeMythosPhaseAfterChoice();
+                return;
+            }
             if (pendingMoveAgentId != null && pendingMoveAgentId.equals(agent.getId())) {
                 pendingMoveAgentId = null;
                 state.setLastPrompt("interaction.move.timeout");
@@ -485,6 +564,10 @@ public class EhLogic {
                     if (pendingSearchOffer != null && pendingSearchOffer.agentId().equals(agent.getId())) {
                         pendingSearchOffer = null;
                         state.setLastPrompt("interaction.searchContact.timeoutDeclined");
+                    } else if (pendingRumorChoice != null
+                            && pendingRumorChoice.agentId().equals(agent.getId())) {
+                        autoApplyPendingRumorChoice(agent);
+                        state.setLastPrompt("interaction.rumor.timeout");
                     } else if (pendingSpellChoice != null && pendingSpellChoice.agentId().equals(agent.getId())) {
                         autoApplyPendingSpellChoice(agent);
                         pendingSpellChoice = null;
@@ -578,6 +661,15 @@ public class EhLogic {
                 return;
             }
             handleContactPhaseChoice(agent, action.trim());
+            return;
+        }
+
+        if (roundPart == RoundPart.MYTHOS) {
+            if (pendingMythosChoice == null || !pendingMythosChoice.agentId().equals(agentId)) {
+                logger.warn("Ignoring mythos answer from non-choosing agent");
+                return;
+            }
+            handleMythosPhaseChoice(agent, action.trim());
             return;
         }
 
@@ -1033,6 +1125,13 @@ public class EhLogic {
         return 0;
     }
 
+    private GamePlayer leadInvestigator() {
+        if (agents.isEmpty()) {
+            return null;
+        }
+        return agents.get(leadInvestigatorIndex());
+    }
+
     /**
      * Seat index of the last investigator in the action phase this round (clockwise from lead),
      * per rules: lead first, then player to the left (clockwise); see {@code Spec/0_EH_rules.txt} (~стр. 592–594).
@@ -1089,6 +1188,9 @@ public class EhLogic {
             String promptAfterEncounters = state.getLastPrompt();
             resolveMythosPhase(promptAfterEncounters);
             if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            if (roundPart == RoundPart.MYTHOS) {
                 return;
             }
             state.setRoundNumber(state.getRoundNumber() + 1);
@@ -1156,11 +1258,30 @@ public class EhLogic {
             return;
         }
         state.setLastMythosCardId(mythos.getId());
+        state.setLastMythosName(mythos.getName());
+        state.setLastMythosIntro(mythos.getIntro());
+        state.setLastMythosEffect(mythos.getEffect());
         state.setElderSignTokensOnCurrentMythos(0);
+        pendingMythosCard = mythos;
+        pendingMythosAppliedLog = new ArrayList<>();
+        pendingMythosPromptPrefix = promptAfterEncounters;
+        pendingMythosChoice = null;
+        pendingMythosContinuation = null;
         MythosResolver resolver = mythosResolver != null
                 ? mythosResolver
                 : new MythosResolver(new MythosReferenceService());
         List<String> applied = resolver.resolve(mythos, createMythosBridge());
+        pendingMythosAppliedLog.addAll(applied);
+        if (pendingMythosChoice != null) {
+            roundPart = RoundPart.MYTHOS;
+            state.setLastPrompt("Mythos " + mythos.getId() + " (" + mythos.getName() + "): choice pending.");
+            state.setLastSelectedAction("MYTHOS:pending:" + mythos.getId());
+            return;
+        }
+        finalizeMythosPhase(mythos, applied, promptAfterEncounters);
+    }
+
+    private void finalizeMythosPhase(Mythos mythos, List<String> applied, String promptAfterEncounters) {
         String mythosLine = "Mythos " + mythos.getId() + " resolved. actions=" + applied
                 + ", doom=" + state.getDoom() + "/" + state.getMaxDoom()
                 + ", omen=" + state.getCurrentOmen() + ".";
@@ -1170,11 +1291,115 @@ public class EhLogic {
             state.setLastPrompt(mythosLine);
         }
         state.setLastSelectedAction("MYTHOS:" + mythos.getId());
+        pendingMythosCard = null;
+        pendingMythosAppliedLog = null;
+        pendingMythosPromptPrefix = null;
+        pendingMythosChoice = null;
+        pendingMythosContinuation = null;
 
         if (state.getDoom() >= state.getMaxDoom()) {
             finishGame("defeat", "Doom reached " + state.getDoom() + "/" + state.getMaxDoom() + ". Investigators lose.");
+        }
+    }
+
+    private void completeMythosPhaseAfterChoice() {
+        if (pendingMythosCard == null) {
+            roundPart = RoundPart.ACTIONS;
             return;
         }
+        pendingMythosChoice = null;
+        if (!continueMythosTextResolution()) {
+            return;
+        }
+        List<String> applied = pendingMythosAppliedLog != null
+                ? new ArrayList<>(pendingMythosAppliedLog)
+                : new ArrayList<>();
+        Mythos mythos = pendingMythosCard;
+        String prefix = pendingMythosPromptPrefix;
+        finalizeMythosPhase(mythos, applied, prefix);
+        roundPart = RoundPart.ACTIONS;
+        currentAgentIndex = leadInvestigatorIndex();
+        currentTurnActionsTaken = 0;
+        currentTurnUsedActions.clear();
+        state.setRoundNumber(state.getRoundNumber() + 1);
+        usedSpecialActionsByRound.keySet().removeIf(r -> r < state.getRoundNumber() - 1);
+    }
+
+    private boolean continueMythosTextResolution() {
+        MythosTextExecutor executor = mythosTextExecutor != null
+                ? mythosTextExecutor
+                : new MythosTextExecutor();
+        MythosGameOps ops = createMythosGameOps();
+        List<String> log = pendingMythosAppliedLog != null ? pendingMythosAppliedLog : new ArrayList<>();
+
+        if (pendingMythosContinuation != null) {
+            MythosTextContinuation cont = pendingMythosContinuation;
+            pendingMythosContinuation = null;
+            GamePlayer agent = leadInvestigator();
+            if (cont.remainingInlineExpr() != null && !cont.remainingInlineExpr().isBlank()) {
+                if (!executor.applyInlineExpr(cont.remainingInlineExpr(), agent, ops, log)) {
+                    return false;
+                }
+            }
+            if (cont.remainingSegments() != null && !cont.remainingSegments().isEmpty()) {
+                if (!executor.applySegments(cont.remainingSegments(), 0, cont.phase(), ops, log)) {
+                    return false;
+                }
+            }
+            if (cont.resumeAfter() == MythosResumeAfter.PROCESS_ONGOING_AND_PLACE && pendingMythosCard != null) {
+                if (!executor.apply(pendingMythosCard.getText(), MythosTextPhase.PROCESS_ONGOING, ops, log)) {
+                    return false;
+                }
+                placeMythosProcessCard(pendingMythosCard, log);
+            }
+        }
+        return pendingMythosChoice == null;
+    }
+
+    private void placeMythosProcessCard(Mythos card, List<String> log) {
+        state.getActiveMythosProcesses().add(new EhState.ActiveMythosProcess(
+                card.getId(),
+                card.getColor(),
+                card.getText(),
+                card.getProcessReckoning(),
+                state.getElderSignTokensOnCurrentMythos(),
+                card.getRumor(),
+                rumorLocationFromMythos(card),
+                card.getContact(),
+                card.getTest(),
+                card.getOnSuccess(),
+                card.getOnTokenEnds(),
+                card.getDiscard(),
+                card.getOnDefeatMonster()));
+        refreshMythosProcessRestrictions();
+        log.add("process:" + card.getId());
+    }
+
+    private String rumorLocationFromMythos(Mythos card) {
+        if (card == null || card.getSteps() == null) {
+            return null;
+        }
+        for (MythosStep step : card.getSteps()) {
+            if (step.kind() == MythosStep.Kind.RUMOR) {
+                return ((MythosStep.RumorStep) step).locationId();
+            }
+        }
+        return null;
+    }
+
+    private void pauseMythosText(
+            MythosPendingChoice choice,
+            MythosTextPhase phase,
+            List<String> remainingSegments,
+            MythosResumeAfter resumeAfter) {
+        pendingMythosChoice = choice;
+        pendingMythosTextPhase = phase;
+        roundPart = RoundPart.MYTHOS;
+        pendingMythosContinuation = new MythosTextContinuation(
+                phase,
+                remainingSegments != null ? List.copyOf(remainingSegments) : List.of(),
+                null,
+                resumeAfter);
     }
 
     private MythosResolutionBridge createMythosBridge() {
@@ -1221,7 +1446,8 @@ public class EhLogic {
                     loc = locationId != null ? locationId.trim() : "";
                 }
                 if (!loc.isBlank()) {
-                    state.getRumorTokens().add(new EhState.RumorPlacement(loc, null));
+                    String rumorKey = pendingMythosCard != null ? pendingMythosCard.getId() : null;
+                    state.getRumorTokens().add(new EhState.RumorPlacement(loc, rumorKey));
                     log.add("rumor:" + loc);
                 }
             }
@@ -1234,69 +1460,1606 @@ public class EhLogic {
 
             @Override
             public void placeProcessCard(Mythos card, List<String> log) {
-                state.getActiveMythosProcesses().add(new EhState.ActiveMythosProcess(
-                        card.getId(),
-                        card.getColor(),
-                        card.getText(),
-                        card.getProcessReckoning(),
-                        state.getElderSignTokensOnCurrentMythos()));
-                log.add("process:" + card.getId());
+                EhLogic.this.placeMythosProcessCard(card, log);
             }
 
             @Override
-            public void resolveEventText(Mythos card, List<String> log) {
-                logger.info("Mythos event text pending DSL: card={} text={}", card.getId(), card.getText());
-                log.add("text:event:" + card.getId());
+            public void resolveMythosText(Mythos card, MythosTextPhase phase, List<String> log) {
+                resolveMythosTextOrPause(card, phase, log);
+            }
+
+            @Override
+            public boolean resolveMythosTextOrPause(Mythos card, MythosTextPhase phase, List<String> log) {
+                MythosTextExecutor executor = mythosTextExecutor != null
+                        ? mythosTextExecutor
+                        : new MythosTextExecutor();
+                mythTextLastDiscardedGateCount = 0;
+                mythTextLastDiscardedGateOmen = null;
+                pendingMythosTextPhase = phase;
+                boolean complete = true;
+                if (card.getText() != null && !card.getText().isBlank()) {
+                    complete = executor.apply(card.getText(), phase, createMythosGameOps(), log);
+                }
+                log.add("text:" + phase.name().toLowerCase(Locale.ROOT) + ":" + card.getId());
+                return complete && pendingMythosChoice == null;
             }
         };
     }
 
-    /**
-     * Reckoning order: monsters → Ancient One sheet → Process mythos → assets → conditions.
-     */
-    private void playMythosReckoning(List<String> log) {
+    private MythosGameOps createMythosGameOps() {
+        return new MythosGameOps() {
+            @Override
+            public int investigatorCount() {
+                return agents != null ? agents.size() : 1;
+            }
+
+            @Override
+            public GamePlayer leadInvestigator() {
+                return agents.get(leadInvestigatorIndex());
+            }
+
+            @Override
+            public List<GamePlayer> allInvestigators() {
+                return agents != null ? List.copyOf(agents) : List.of();
+            }
+
+            @Override
+            public int countGatesMatchingCurrentOmen() {
+                return countPortalsMatchingCurrentOmen();
+            }
+
+            @Override
+            public void advanceOmenTrackOnly() {
+                rotateOmen();
+            }
+
+            @Override
+            public void loseHealth(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applyHealthDelta(agent, -amount);
+                }
+            }
+
+            @Override
+            public void loseSanity(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applySanityDelta(agent, -amount);
+                }
+            }
+
+            @Override
+            public void gainConditionAlias(GamePlayer agent, String alias) {
+                if (agent == null || alias == null || alias.isBlank()) {
+                    return;
+                }
+                pickRandomConditionByKey(agent, alias.trim(), new StringBuilder());
+            }
+
+            @Override
+            public boolean hasConditionAlias(GamePlayer agent, String alias) {
+                if (agent == null || conditionService == null || alias == null || alias.isBlank()) {
+                    return false;
+                }
+                List<String> pool = conditionService.getConditionIdsByClassificationOrName(alias.trim());
+                List<String> held = agent.getConditionIds();
+                if (held == null || pool.isEmpty()) {
+                    return false;
+                }
+                for (String id : pool) {
+                    if (held.contains(id)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public boolean hasAllyAsset(GamePlayer agent) {
+                if (agent == null || assetService == null || agent.getAssets() == null) {
+                    return false;
+                }
+                for (String assetId : agent.getAssets()) {
+                    if (isAllyAssetId(assetId)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void discardOneAllyAsset(GamePlayer agent) {
+                if (agent == null || agent.getAssets() == null) {
+                    return;
+                }
+                for (String assetId : new ArrayList<>(agent.getAssets())) {
+                    if (isAllyAssetId(assetId)) {
+                        agent.getAssets().remove(assetId);
+                        returnAssetToDepo(assetId);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void discardRumors(int count) {
+                List<EhState.RumorPlacement> rumors = state.getRumorTokens();
+                for (int i = 0; i < Math.max(0, count) && !rumors.isEmpty(); i++) {
+                    rumors.remove(rumors.size() - 1);
+                }
+            }
+
+            @Override
+            public int rumorCount() {
+                return state.getRumorTokens().size();
+            }
+
+            @Override
+            public void increaseDoom(int amount) {
+                if (amount > 0) {
+                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + amount));
+                }
+            }
+
+            @Override
+            public int discardAllGatesMatchingCurrentOmen() {
+                String omen = state.getCurrentOmen();
+                List<Portal> toRemove = new ArrayList<>();
+                for (Portal portal : state.getVisiblePortals()) {
+                    if (portal != null && OmenTrack.symbolsMatch(resolvePortalOmen(portal), omen)) {
+                        toRemove.add(portal);
+                    }
+                }
+                for (Portal portal : toRemove) {
+                    state.getVisiblePortals().remove(portal);
+                    if (depo != null) {
+                        depo.returnPortal(portal);
+                    }
+                }
+                mythTextLastDiscardedGateCount = toRemove.size();
+                mythTextLastDiscardedGateOmen = omen;
+                return toRemove.size();
+            }
+
+            @Override
+            public String omenOfGateAt(String locationId) {
+                if (locationId == null) {
+                    return null;
+                }
+                for (Portal portal : state.getVisiblePortals()) {
+                    if (portal != null && locationId.equals(portal.getCityId())) {
+                        return resolvePortalOmen(portal);
+                    }
+                }
+                return null;
+            }
+
+            @Override
+            public void discardGateAt(String locationId) {
+                if (state.isMythosGatesCloseForbidden()) {
+                    return;
+                }
+                if (locationId == null || locationId.isBlank()) {
+                    return;
+                }
+                Portal found = null;
+                for (Portal portal : state.getVisiblePortals()) {
+                    if (portal != null && locationId.equals(portal.getCityId())) {
+                        found = portal;
+                        break;
+                    }
+                }
+                if (found == null) {
+                    return;
+                }
+                mythTextLastDiscardedGateOmen = resolvePortalOmen(found);
+                mythTextLastDiscardedGateCount = 1;
+                state.getVisiblePortals().remove(found);
+                if (depo != null) {
+                    depo.returnPortal(found);
+                }
+            }
+
+            @Override
+            public int lastDiscardedGateCount() {
+                return mythTextLastDiscardedGateCount;
+            }
+
+            @Override
+            public boolean lastDiscardedGateOmenDiffersFromCurrent() {
+                if (mythTextLastDiscardedGateOmen == null) {
+                    return false;
+                }
+                return !OmenTrack.symbolsMatch(mythTextLastDiscardedGateOmen, state.getCurrentOmen());
+            }
+
+            @Override
+            public List<String> allGateLocationIds() {
+                List<String> out = new ArrayList<>();
+                for (Portal portal : state.getVisiblePortals()) {
+                    if (portal != null && portal.getCityId() != null && !portal.getCityId().isBlank()) {
+                        out.add(portal.getCityId().trim());
+                    }
+                }
+                return out;
+            }
+
+            @Override
+            public void discardAllReserve() {
+                List<String> reserve = state.getReserveAssetIds();
+                if (reserve == null || reserve.isEmpty()) {
+                    return;
+                }
+                for (String assetId : new ArrayList<>(reserve)) {
+                    returnAssetToDepo(assetId);
+                }
+                reserve.clear();
+            }
+
+            @Override
+            public void setRestForbidden(boolean forbidden) {
+                state.setMythosRestForbidden(forbidden);
+            }
+
+            @Override
+            public void setReserveForbidden(boolean forbidden) {
+                state.setMythosReserveForbidden(forbidden);
+            }
+
+            @Override
+            public void playReckoning(List<String> log) {
+                playMythosReckoning(log);
+            }
+
+            @Override
+            public void playReckoningTwiceForMonsters(List<String> log) {
+                if (!hasReckoningMonsters()) {
+                    return;
+                }
+                playMonsterReckoningOnly(log);
+                playMonsterReckoningOnly(log);
+            }
+
+            @Override
+            public boolean hasReckoningMonsters() {
+                for (BoardMonster m : state.getBoardMonsters()) {
+                    if (m != null && !m.isDefeated()) {
+                        String reckoning = resolveMonsterReckoningText(m.getDefinitionId());
+                        if (reckoning != null && !reckoning.isBlank()) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void playReckoningTwiceForMythosProcesses(List<String> log) {
+                if (!hasReckoningMythosProcesses()) {
+                    return;
+                }
+                playProcessReckoningOnly(log);
+                playProcessReckoningOnly(log);
+            }
+
+            @Override
+            public boolean hasReckoningMythosProcesses() {
+                for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
+                    if (process.getReckoningEffect() != null && !process.getReckoningEffect().isBlank()) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void playReckoningForAllConditions(List<String> log) {
+                ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+                ReckoningGameOps ops = createReckoningGameOps();
+                if (agents == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent == null || agent.getConditionIds() == null) {
+                        continue;
+                    }
+                    for (String conditionId : new ArrayList<>(agent.getConditionIds())) {
+                        resolveCondition(conditionId).ifPresent(c ->
+                                executor.executeConditionReckoning(agent, c, ops, log));
+                    }
+                }
+            }
+
+            @Override
+            public void setReckoningAllDiceAreOne(boolean value) {
+                state.setMythosReckoningForceOnes(value);
+            }
+
+            @Override
+            public void playReckoningForConditionAlias(GamePlayer agent, String alias) {
+                if (agent == null || alias == null || alias.isBlank() || conditionService == null) {
+                    return;
+                }
+                ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+                ReckoningGameOps ops = createReckoningGameOps();
+                List<String> pool = conditionService.getConditionIdsByClassificationOrName(alias.trim());
+                List<String> held = agent.getConditionIds();
+                if (held == null) {
+                    return;
+                }
+                List<String> log = new ArrayList<>();
+                for (String id : new ArrayList<>(held)) {
+                    if (pool.contains(id)) {
+                        resolveCondition(id).ifPresent(c -> executor.executeConditionReckoning(agent, c, ops, log));
+                    }
+                }
+            }
+
+            @Override
+            public void spawnOneMonsterInEachLocationWithCultist() {
+                Set<String> locations = new HashSet<>();
+                for (BoardMonster m : state.getBoardMonsters()) {
+                    if (m != null && !m.isDefeated() && isCultistMonster(m.getDefinitionId())) {
+                        locations.add(m.getLocationId());
+                    }
+                }
+                int players = investigatorCount();
+                for (String loc : locations) {
+                    String monsterId = pickRandomNormalMonsterId();
+                    if (monsterId != null) {
+                        spawnBoardMonster(loc, monsterId, players);
+                    }
+                }
+            }
+
+            @Override
+            public boolean tryGroupSpendHalfInvestigatorClues() {
+                return EhLogic.this.tryGroupSpendHalfInvestigatorClues();
+            }
+
+            @Override
+            public void grantArtifactFromDeck(GamePlayer agent) {
+                if (agent != null) {
+                    EhLogic.this.grantArtifactFromDeck(agent, null, new StringBuilder());
+                }
+            }
+
+            @Override
+            public int rollDie() {
+                return new java.security.SecureRandom().nextInt(6) + 1;
+            }
+
+            @Override
+            public int runInfluenceTest(GamePlayer agent) {
+                int dice = Math.max(1, resolveSkillDiceFor(agent, "influence"));
+                SkillCheckService checker = skillCheckService != null ? skillCheckService : new SkillCheckService();
+                return checker.roll(dice).successes();
+            }
+
+            @Override
+            public void grantClues(GamePlayer agent, int count) {
+                if (agent == null || count <= 0 || agent.getClues() == null) {
+                    return;
+                }
+                for (int i = 0; i < count; i++) {
+                    String clueId = pickRandomClueIdForInvestigator();
+                    if (clueId != null) {
+                        agent.getClues().add(clueId);
+                    }
+                }
+            }
+
+            @Override
+            public List<BoardMonster> activeBoardMonsters() {
+                return listActiveBoardMonsters();
+            }
+
+            @Override
+            public void discardBoardMonster(String instanceId) {
+                BoardMonster target = findBoardMonster(instanceId);
+                if (target != null) {
+                    state.getBoardMonsters().remove(target);
+                }
+            }
+
+            @Override
+            public int boardMonsterToughness(String instanceId) {
+                BoardMonster target = findBoardMonster(instanceId);
+                return target != null ? target.getRemainingToughness() : 0;
+            }
+
+            @Override
+            public BoardMonster headlessPickMonsterToDiscard() {
+                List<BoardMonster> targets = listActiveBoardMonsters();
+                return targets.isEmpty() ? null : targets.get(0);
+            }
+
+            @Override
+            public String headlessPickGateLocationToDiscard() {
+                List<String> gates = allGateLocationIds();
+                return gates.isEmpty() ? null : gates.get(0);
+            }
+
+            @Override
+            public void applyDelayed(GamePlayer agent) {
+                if (agent == null) {
+                    return;
+                }
+                pickRandomConditionByKey(agent, "detained", new StringBuilder());
+            }
+
+            @Override
+            public GamePlayer headlessPickInvestigatorForDelayed() {
+                if (agents == null || agents.isEmpty()) {
+                    return null;
+                }
+                int lead = leadInvestigatorIndex();
+                if (agents.size() == 1) {
+                    return agents.get(0);
+                }
+                return agents.get((lead + 1) % agents.size());
+            }
+
+            @Override
+            public void discardDefeatedInvestigatorsPossessions() {
+                if (agents == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (!isInvestigatorDefeated(agent)) {
+                        continue;
+                    }
+                    if (agent.getAssets() != null) {
+                        agent.getAssets().clear();
+                    }
+                    if (agent.getClues() != null) {
+                        agent.getClues().clear();
+                    }
+                    if (agent.getSpells() != null) {
+                        agent.getSpells().clear();
+                    }
+                    if (agent.getConditionIds() != null) {
+                        agent.getConditionIds().clear();
+                    }
+                }
+            }
+
+            @Override
+            public void removeDefeatedInvestigatorsFromPlay() {
+                // Minimal model: possessions already cleared; seat remains for now.
+            }
+
+            @Override
+            public boolean isInvestigatorDefeated(GamePlayer agent) {
+                return agent != null
+                        && (agent.getCurrentHealth() <= 0 || agent.getCurrentSanity() <= 0);
+            }
+
+            @Override
+            public void spawnMonstersOnExpedition(int count) {
+                String loc = state.getCurrentExpeditionLocation();
+                if (loc == null || loc.isBlank()) {
+                    return;
+                }
+                int players = agents != null ? agents.size() : 1;
+                for (int i = 0; i < Math.max(0, count); i++) {
+                    String monsterId = pickRandomNormalMonsterId();
+                    if (monsterId != null) {
+                        spawnBoardMonster(loc, monsterId, players);
+                    }
+                }
+            }
+
+            @Override
+            public void recoverAllMonsters() {
+                for (BoardMonster m : state.getBoardMonsters()) {
+                    if (m != null && !m.isDefeated()) {
+                        healBoardMonsterToFull(m);
+                    }
+                }
+            }
+
+            @Override
+            public void eachInvestigatorBattleMonstersOnSpace(List<String> log) {
+                if (agents == null || combatEncounterService == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent == null || agent.getLocation() == null) {
+                        continue;
+                    }
+                    List<BoardMonster> atLoc = new ArrayList<>();
+                    for (BoardMonster m : state.getBoardMonsters()) {
+                        if (m != null && !m.isDefeated()
+                                && agent.getLocation().equalsIgnoreCase(m.getLocationId())) {
+                            atLoc.add(m);
+                        }
+                    }
+                    for (BoardMonster target : atLoc) {
+                        List<String> conditions = agent.getConditionIds() != null
+                                ? List.copyOf(agent.getConditionIds())
+                                : List.of();
+                        try {
+                            CombatEncounterService.CombatEncounterResult result =
+                                    combatEncounterService.fightMonsterDefinition(
+                                            resolveInvestigatorKey(agent),
+                                            target.getDefinitionId(),
+                                            target.getRemainingToughness(),
+                                            agent,
+                                            conditions);
+                            agent.setCurrentHealth(Math.max(0, agent.getCurrentHealth() - result.healthLoss()));
+                            agent.setCurrentSanity(Math.max(0, agent.getCurrentSanity() - result.sanityLoss()));
+                            if (result.monsterDefeated()) {
+                                notifyMonsterDefeatedForMythos(agent, target);
+                                state.getBoardMonsters().remove(target);
+                                log.add("mythos_battle:defeated:" + target.getDefinitionId());
+                            } else {
+                                target.setRemainingToughness(
+                                        Math.max(0, target.getRemainingToughness() - result.monsterDamage()));
+                                log.add("mythos_battle:survived:" + target.getDefinitionId());
+                            }
+                        } catch (RuntimeException ex) {
+                            logger.warn("Mythos battle failed for {}: {}", target.getDefinitionId(), ex.getMessage());
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void allInvestigatorsLoseHealth(int amount) {
+                if (agents == null || amount <= 0) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null) {
+                        applyHealthDelta(agent, -amount);
+                    }
+                }
+            }
+
+            @Override
+            public void allInvestigatorsLoseSanity(int amount) {
+                if (agents == null || amount <= 0) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null) {
+                        applySanityDelta(agent, -amount);
+                    }
+                }
+            }
+
+            @Override
+            public void allInvestigatorsLoseHealthAndSanity(int amount) {
+                allInvestigatorsLoseHealth(amount);
+                allInvestigatorsLoseSanity(amount);
+            }
+
+            @Override
+            public int countConditionsInPlayByClassification(String classification) {
+                if (classification == null || classification.isBlank() || agents == null) {
+                    return 0;
+                }
+                String want = classification.trim().toLowerCase(Locale.ROOT);
+                int total = 0;
+                for (GamePlayer agent : agents) {
+                    if (agent == null || agent.getConditionIds() == null) {
+                        continue;
+                    }
+                    for (String cid : agent.getConditionIds()) {
+                        if (conditionMatchesClassification(cid, want)) {
+                            total++;
+                        }
+                    }
+                }
+                return total;
+            }
+
+            @Override
+            public void eachInvestigatorDiscardClues(int count) {
+                if (agents == null || count <= 0) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null) {
+                        discardInvestigatorClues(agent, count);
+                    }
+                }
+            }
+
+            @Override
+            public void recedeOmenTrackOnly() {
+                state.setCurrentOmenTrackIndex(OmenTrack.recedeIndex(state.getCurrentOmenTrackIndex()));
+            }
+
+            @Override
+            public void increaseDoomForGatesMatchingCurrentOmen() {
+                int n = countPortalsMatchingCurrentOmen();
+                if (n > 0) {
+                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + n));
+                }
+            }
+
+            @Override
+            public void playRandomRumor() {
+                if (locationService == null) {
+                    return;
+                }
+                List<String> cities = locationService.getLocations().stream()
+                        .filter(l -> l.getSpace() != null && "city".equalsIgnoreCase(l.getSpace()))
+                        .map(Location::getId)
+                        .filter(id -> id != null && !id.isBlank())
+                        .toList();
+                if (cities.isEmpty()) {
+                    return;
+                }
+                String loc = cities.get(new java.security.SecureRandom().nextInt(cities.size()));
+                state.getRumorTokens().add(new EhState.RumorPlacement(loc, null));
+            }
+
+            @Override
+            public boolean hasSolvedMystery() {
+                return state.getMysteriesSolved() > 0
+                        || (state.getSolvedMysteryIds() != null && !state.getSolvedMysteryIds().isEmpty());
+            }
+
+            @Override
+            public void shuffleSolvedMysteryBack() {
+                shuffleSolvedMysteryBackIntoDeck(new StringBuilder());
+            }
+
+            @Override
+            public boolean spendGroupClues(int count) {
+                return spendInvestigatorCluesTotal(count);
+            }
+
+            @Override
+            public void leadInvestigatorSetOmen() {
+                applyOmenTrackPosition(0, new StringBuilder());
+            }
+
+            @Override
+            public void grantRandomAllyToLead() {
+                GamePlayer lead = leadInvestigator();
+                if (lead == null || depo == null) {
+                    return;
+                }
+                for (int i = 0; i < 8; i++) {
+                    Asset asset = depo.acquireAsset();
+                    if (asset == null || asset.getId() == null) {
+                        break;
+                    }
+                    if (isAllyAssetId(asset.getId())) {
+                        lead.getAssets().add(asset.getId().trim());
+                        return;
+                    }
+                    depo.returnAsset(asset);
+                }
+            }
+
+            @Override
+            public void eachInvestigatorTestDieBranches(String branchesSpec, List<String> log) {
+                if (branchesSpec == null || branchesSpec.isBlank() || agents == null) {
+                    return;
+                }
+                String[] branches = branchesSpec.split(";");
+                MythosTextExecutor executor = mythosTextExecutor != null
+                        ? mythosTextExecutor
+                        : new MythosTextExecutor();
+                for (GamePlayer agent : agents) {
+                    if (agent == null) {
+                        continue;
+                    }
+                    int roll = state.isMythosReckoningForceOnes()
+                            ? 1
+                            : new java.security.SecureRandom().nextInt(6) + 1;
+                    log.add("test_die:" + agent.getId() + "=" + roll);
+                    for (String branch : branches) {
+                        String b = branch.trim();
+                        if (b.isEmpty()) {
+                            continue;
+                        }
+                        int colon = b.indexOf(':');
+                        if (colon <= 0) {
+                            continue;
+                        }
+                        String range = b.substring(0, colon).trim();
+                        String effect = b.substring(colon + 1).trim();
+                        if (matchesDieRange(roll, range)) {
+                            executor.applyInlineExpr(effect, agent, this, log);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void moveInvestigatorTo(GamePlayer agent, String locationId) {
+                if (agent == null || locationId == null || locationId.isBlank()) {
+                    return;
+                }
+                String loc = locationService != null
+                        ? locationService.resolveBoardLocationId(locationId)
+                        : locationId.trim();
+                agent.setLocation(loc);
+            }
+
+            @Override
+            public void healInvestigator(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applyHealthDelta(agent, amount);
+                }
+            }
+
+            @Override
+            public void recoverSanity(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applySanityDelta(agent, amount);
+                }
+            }
+
+            @Override
+            public void discardInvestigatorClues(GamePlayer agent, int count) {
+                if (agent == null || count <= 0 || agent.getClues() == null) {
+                    return;
+                }
+                for (int i = 0; i < count && !agent.getClues().isEmpty(); i++) {
+                    agent.getClues().remove(agent.getClues().size() - 1);
+                }
+            }
+
+            @Override
+            public void discardAnyAssets(GamePlayer agent) {
+                if (agent == null || agent.getAssets() == null) {
+                    return;
+                }
+                for (String assetId : new ArrayList<>(agent.getAssets())) {
+                    returnAssetToDepo(assetId);
+                }
+                agent.getAssets().clear();
+            }
+
+            @Override
+            public int countInvestigatorAssets(GamePlayer agent) {
+                return agent != null && agent.getAssets() != null ? agent.getAssets().size() : 0;
+            }
+
+            @Override
+            public void grantClue(GamePlayer agent) {
+                if (agent == null) {
+                    return;
+                }
+                String clueId = randomClueIdForInvestigator();
+                if (clueId != null) {
+                    agent.getClues().add(clueId);
+                }
+            }
+
+            @Override
+            public void grantRandomAsset(GamePlayer agent) {
+                if (agent == null || depo == null) {
+                    return;
+                }
+                Asset asset = depo.acquireAsset();
+                if (asset != null && asset.getId() != null) {
+                    agent.getAssets().add(asset.getId().trim());
+                }
+            }
+
+            @Override
+            public void grantRandomSpell(GamePlayer agent) {
+                if (agent == null || depo == null) {
+                    return;
+                }
+                Spell spell = depo.acquireSpell();
+                if (spell != null && spell.getId() != null) {
+                    agent.getSpells().add(spell.getId().trim());
+                }
+            }
+
+            @Override
+            public void discardConditionByAlias(GamePlayer agent, String alias) {
+                if (agent == null || agent.getConditionIds() == null || alias == null) {
+                    return;
+                }
+                String want = alias.trim().toLowerCase(Locale.ROOT);
+                for (String cid : new ArrayList<>(agent.getConditionIds())) {
+                    if ("any".equals(want) || conditionMatchesAlias(cid, want)) {
+                        agent.getConditionIds().remove(cid);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void discardInvestigatorWeapon(GamePlayer agent) {
+                if (agent == null || agent.getAssets() == null || assetService == null) {
+                    return;
+                }
+                for (String assetId : new ArrayList<>(agent.getAssets())) {
+                    if (isWeaponAssetId(assetId)) {
+                        agent.getAssets().remove(assetId);
+                        returnAssetToDepo(assetId);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public boolean hasWeaponAsset(GamePlayer agent) {
+                if (agent == null || agent.getAssets() == null) {
+                    return false;
+                }
+                for (String assetId : agent.getAssets()) {
+                    if (isWeaponAssetId(assetId)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void monsterAmbush(GamePlayer agent) {
+                if (agent == null || agent.getLocation() == null) {
+                    return;
+                }
+                StringBuilder notes = new StringBuilder();
+                applyAmbushCombatAtInvestigator(agent, "", notes);
+                for (String line : notes.toString().split("\\.")) {
+                    String trimmed = line.trim();
+                    if (!trimmed.isEmpty()) {
+                        logger.info("Mythos monster_ambush: {}", trimmed);
+                    }
+                }
+            }
+
+            @Override
+            public void discardMonsterFromInvestigatorLocation(GamePlayer agent) {
+                if (agent == null || agent.getLocation() == null) {
+                    return;
+                }
+                for (BoardMonster m : new ArrayList<>(state.getBoardMonsters())) {
+                    if (m != null && !m.isDefeated()
+                            && agent.getLocation().equalsIgnoreCase(m.getLocationId())) {
+                        state.getBoardMonsters().remove(m);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void eachInvestigatorAtExpeditionAndNeighbors(String innerExpr, List<String> log) {
+                String exp = state.getCurrentExpeditionLocation();
+                if (exp == null || exp.isBlank()) {
+                    return;
+                }
+                MythosTextExecutor executor = mythosTextExecutor != null
+                        ? mythosTextExecutor
+                        : new MythosTextExecutor();
+                Set<String> locs = new LinkedHashSet<>();
+                locs.add(exp);
+                if (locationService != null) {
+                    locationService.findById(exp).ifPresent(loc -> {
+                        if (loc.getConnections() != null) {
+                            locs.addAll(loc.getConnections());
+                        }
+                    });
+                }
+                for (GamePlayer agent : agents != null ? agents : List.<GamePlayer>of()) {
+                    if (agent == null || agent.getLocation() == null) {
+                        continue;
+                    }
+                    String at = locationService != null
+                            ? locationService.resolveBoardLocationId(agent.getLocation())
+                            : agent.getLocation().trim();
+                    if (locs.contains(at)) {
+                        executor.applyInlineExpr(innerExpr, agent, this, log);
+                    }
+                }
+            }
+
+            @Override
+            public void removeExpeditionContacts() {
+                state.setCurrentExpeditionLocation(null);
+            }
+
+            @Override
+            public void spawnEpicMonster(String epicKey, String locationId) {
+                spawnEpicMonsterByName(epicKey, locationId);
+            }
+
+            @Override
+            public int parseDynamicCount(String token) {
+                if (token == null) {
+                    return 0;
+                }
+                return switch (token.trim().toLowerCase(Locale.ROOT)) {
+                    case "injury_count" -> countConditionsInPlayByClassification("injury");
+                    case "madness_count" -> countConditionsInPlayByClassification("madness");
+                    case "contract_count" -> countConditionsInPlayByClassification("ordinary_agreement");
+                    case "rumors_count" -> rumorCount();
+                    case "half_ic_count" -> (investigatorCount() + 1) / 2;
+                    default -> 0;
+                };
+            }
+
+            @Override
+            public boolean requestOptional(GamePlayer agent, String innerExpr, List<String> remainingSegments) {
+                if (agent == null) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.optional(agent.getId(), innerExpr, remainingSegments),
+                        pendingMythosTextPhase != null ? pendingMythosTextPhase : MythosTextPhase.EVENT,
+                        remainingSegments,
+                        MythosResumeAfter.NONE);
+                return true;
+            }
+
+            @Override
+            public boolean requestSelect(List<String> options, GamePlayer agent, List<String> remainingSegments) {
+                if (agent == null || options == null || options.isEmpty()) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.select(agent.getId(), options, remainingSegments),
+                        pendingMythosTextPhase != null ? pendingMythosTextPhase : MythosTextPhase.EVENT,
+                        remainingSegments,
+                        MythosResumeAfter.NONE);
+                return true;
+            }
+
+            @Override
+            public boolean requestPickGate(GamePlayer agent, List<String> remainingSegments) {
+                if (agent == null || allGateLocationIds().isEmpty()) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.pickGate(agent.getId(), remainingSegments),
+                        pendingMythosTextPhase != null ? pendingMythosTextPhase : MythosTextPhase.EVENT,
+                        remainingSegments,
+                        MythosResumeAfter.NONE);
+                return true;
+            }
+
+            @Override
+            public boolean requestPickMonsterForDiscard(GamePlayer agent, String afterPickInlineExpr) {
+                if (agent == null || listActiveBoardMonsters().isEmpty()) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.pickMonster(agent.getId(), afterPickInlineExpr),
+                        pendingMythosTextPhase != null ? pendingMythosTextPhase : MythosTextPhase.EVENT,
+                        List.of(),
+                        MythosResumeAfter.NONE);
+                return true;
+            }
+
+            @Override
+            public boolean requestPickInvestigatorDelayed(GamePlayer lead) {
+                if (lead == null || agents == null || agents.isEmpty()) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.pickInvestigatorDelayed(lead.getId()),
+                        MythosTextPhase.PROCESS_ON_ENTER,
+                        List.of(),
+                        MythosResumeAfter.PROCESS_ONGOING_AND_PLACE);
+                return true;
+            }
+
+            @Override
+            public boolean isResolutionPaused() {
+                return pendingMythosChoice != null;
+            }
+        };
+    }
+
+    private ReckoningGameOps createReckoningGameOps() {
+        return new ReckoningGameOps() {
+            @Override
+            public boolean forceAllDiceOnes() {
+                return state.isMythosReckoningForceOnes();
+            }
+
+            @Override
+            public List<GamePlayer> allInvestigators() {
+                return agents != null ? List.copyOf(agents) : List.of();
+            }
+
+            @Override
+            public List<GamePlayer> investigatorsAtMonsterLocation(BoardMonster monster) {
+                return monster != null ? investigatorsAtLocation(monster.getLocationId()) : List.of();
+            }
+
+            @Override
+            public List<GamePlayer> investigatorsAtOrAdjacentTo(String locationId) {
+                List<GamePlayer> out = new ArrayList<>(investigatorsAtLocation(locationId));
+                if (locationService == null || locationId == null) {
+                    return out;
+                }
+                String loc = locationService.resolveBoardLocationId(locationId);
+                Optional<Location> locOpt = locationService.findById(loc);
+                if (locOpt.isEmpty() || locOpt.get().getConnections() == null) {
+                    return out;
+                }
+                Set<String> seen = new HashSet<>();
+                for (GamePlayer agent : out) {
+                    if (agent != null) {
+                        seen.add(agent.getId());
+                    }
+                }
+                for (String conn : locOpt.get().getConnections()) {
+                    for (GamePlayer agent : investigatorsAtLocation(conn)) {
+                        if (agent != null && seen.add(agent.getId())) {
+                            out.add(agent);
+                        }
+                    }
+                }
+                return out;
+            }
+
+            @Override
+            public List<GamePlayer> investigatorsInCity() {
+                List<GamePlayer> out = new ArrayList<>();
+                if (agents == null || locationService == null) {
+                    return out;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent == null || agent.getLocation() == null) {
+                        continue;
+                    }
+                    if (locationService.findById(agent.getLocation())
+                            .map(Location::getSpace)
+                            .filter(space -> "city".equalsIgnoreCase(space))
+                            .isPresent()) {
+                        out.add(agent);
+                    }
+                }
+                return out;
+            }
+
+            @Override
+            public GamePlayer closestInvestigatorTo(String locationId) {
+                List<GamePlayer> at = investigatorsAtLocation(locationId);
+                if (!at.isEmpty()) {
+                    return at.get(0);
+                }
+                if (agents == null || agents.isEmpty()) {
+                    return null;
+                }
+                return agents.get(0);
+            }
+
+            @Override
+            public void loseHealth(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applyHealthDelta(agent, -amount);
+                }
+            }
+
+            @Override
+            public void loseSanity(GamePlayer agent, int amount) {
+                if (agent != null && amount > 0) {
+                    applySanityDelta(agent, -amount);
+                }
+            }
+
+            @Override
+            public void increaseDoom(int amount) {
+                if (amount > 0) {
+                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + amount));
+                }
+            }
+
+            @Override
+            public int rollDie() {
+                if (state.isMythosReckoningForceOnes()) {
+                    return 1;
+                }
+                return new java.security.SecureRandom().nextInt(6) + 1;
+            }
+
+            @Override
+            public int runSkillTest(GamePlayer agent, String skill) {
+                return runReckoningSkillTest(agent, skill);
+            }
+
+            @Override
+            public void gainConditionAlias(GamePlayer agent, String alias) {
+                if (agent != null && alias != null && !alias.isBlank()) {
+                    pickRandomConditionByKey(agent, alias.trim(), new StringBuilder());
+                }
+            }
+
+            @Override
+            public boolean hasConditionAlias(GamePlayer agent, String alias) {
+                if (agent == null || conditionService == null || alias == null || alias.isBlank()) {
+                    return false;
+                }
+                List<String> pool = conditionService.getConditionIdsByClassificationOrName(alias.trim());
+                List<String> held = agent.getConditionIds();
+                if (held == null || pool.isEmpty()) {
+                    return false;
+                }
+                for (String id : pool) {
+                    if (held.contains(id)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void discardAllClues(GamePlayer agent) {
+                if (agent != null && agent.getClues() != null) {
+                    agent.getClues().clear();
+                }
+            }
+
+            @Override
+            public void discardOneAllyAsset(GamePlayer agent) {
+                EhLogic.this.discardOneAllyAssetForMythos(agent);
+            }
+
+            @Override
+            public void moveToNearestCity(GamePlayer agent) {
+                if (agent == null || agent.getLocation() == null || locationService == null) {
+                    return;
+                }
+                locationService.findNearestLocationIdWithSpace(agent.getLocation(), "city")
+                        .ifPresent(agent::setLocation);
+            }
+
+            @Override
+            public void removeCondition(GamePlayer agent, String conditionId) {
+                if (agent != null && agent.getConditionIds() != null && conditionId != null) {
+                    agent.getConditionIds().remove(conditionId);
+                }
+            }
+
+            @Override
+            public void healMonsterToFull(BoardMonster monster) {
+                EhLogic.this.healBoardMonsterToFull(monster);
+            }
+
+            @Override
+            public void removeBoardMonster(BoardMonster monster) {
+                if (monster != null) {
+                    state.getBoardMonsters().remove(monster);
+                }
+            }
+
+            @Override
+            public void spawnEpicMonsterAt(String epicKey, String locationId) {
+                EhLogic.this.spawnEpicMonsterByName(epicKey, locationId);
+            }
+
+            @Override
+            public String monsterLocation(BoardMonster monster) {
+                return monster != null ? monster.getLocationId() : null;
+            }
+
+            @Override
+            public void fillReserveFromDeck(int count) {
+                EhLogic.this.fillAssetReserveFromDeck(count);
+            }
+
+            @Override
+            public void discardMythosProcess(EhState.ActiveMythosProcess process) {
+                EhLogic.this.discardActiveMythosProcess(process);
+            }
+
+            @Override
+            public void applyDelayed(GamePlayer agent) {
+                if (agent != null) {
+                    pickRandomConditionByKey(agent, "detained", new StringBuilder());
+                }
+            }
+
+            @Override
+            public void advanceOmenTrackOnly() {
+                rotateOmen();
+            }
+
+            @Override
+            public void discardElderTokenFromProcess(EhState.ActiveMythosProcess process, int count) {
+                if (process != null && count > 0) {
+                    process.setElderSignTokens(Math.max(0, process.getElderSignTokens() - count));
+                }
+            }
+
+            @Override
+            public void discardElderTokenForEveryMadnessOnLead(EhState.ActiveMythosProcess process) {
+                GamePlayer lead = leadInvestigator();
+                if (lead == null || process == null || lead.getConditionIds() == null) {
+                    return;
+                }
+                int madness = 0;
+                for (String cid : lead.getConditionIds()) {
+                    if (conditionMatchesClassification(cid, "madness")) {
+                        madness++;
+                    }
+                }
+                if (madness > 0) {
+                    process.setElderSignTokens(Math.max(0, process.getElderSignTokens() - madness));
+                }
+            }
+
+            @Override
+            public void spawnMonsterOnRumorLocation(EhState.ActiveMythosProcess process) {
+                if (state.getRumorTokens().isEmpty()) {
+                    return;
+                }
+                String loc = state.getRumorTokens().get(0).getLocationId();
+                String monsterId = pickRandomNormalMonsterId();
+                if (monsterId != null && loc != null) {
+                    spawnBoardMonster(loc, monsterId, agents != null ? agents.size() : 1);
+                }
+            }
+
+            @Override
+            public void addHealthTokenToProcess(EhState.ActiveMythosProcess process) {
+                if (process != null) {
+                    process.addHealthTokens(1);
+                }
+            }
+
+            @Override
+            public int healthTokensOnProcess(EhState.ActiveMythosProcess process) {
+                return process != null ? process.getHealthTokens() : 0;
+            }
+
+            @Override
+            public void allInvestigatorsLoseHealth(int amount) {
+                if (agents == null || amount <= 0) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null) {
+                        applyHealthDelta(agent, -amount);
+                    }
+                }
+            }
+
+            @Override
+            public void allInvestigatorsLoseSanity(int amount) {
+                if (agents == null || amount <= 0) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null) {
+                        applySanityDelta(agent, -amount);
+                    }
+                }
+            }
+
+            @Override
+            public void allInvestigatorsDiscardAllClues() {
+                if (agents == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null && agent.getClues() != null) {
+                        agent.getClues().clear();
+                    }
+                }
+            }
+
+            @Override
+            public void discardAllCluesFromMap() {
+                state.getVisibleClues().clear();
+            }
+
+            @Override
+            public void allInvestigatorsDelayed() {
+                if (agents == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    applyDelayed(agent);
+                }
+            }
+
+            @Override
+            public void discardAssetsWithElderTokenPrice() {
+                // RULES-GAP: elder-token-priced assets not modeled on asset cards yet.
+            }
+
+            @Override
+            public void markExpeditionBlack() {
+                state.setCurrentExpeditionLocation(null);
+            }
+
+            @Override
+            public boolean hasActiveExpedition() {
+                return state.getCurrentExpeditionLocation() != null
+                        && !state.getCurrentExpeditionLocation().isBlank();
+            }
+
+            @Override
+            public void loseGameIfNoExpedition() {
+                if (!hasActiveExpedition()) {
+                    finishGame("defeat", "Expedition lost — investigators lose.");
+                }
+            }
+
+            @Override
+            public void investigatorsLose(String reason) {
+                finishGame("defeat", reason != null ? reason : "Investigators lose.");
+            }
+
+            @Override
+            public int countGatesOnBoard() {
+                return state.getVisiblePortals() != null ? state.getVisiblePortals().size() : 0;
+            }
+
+            @Override
+            public void setDoomToZero() {
+                state.setDoom(state.getMaxDoom());
+            }
+
+            @Override
+            public int countBoardMonsters() {
+                return listActiveBoardMonsters().size();
+            }
+
+            @Override
+            public boolean tryGroupSpendHalfInvestigatorClues() {
+                return EhLogic.this.tryGroupSpendHalfInvestigatorClues();
+            }
+
+            @Override
+            public GamePlayer leadInvestigator() {
+                return EhLogic.this.leadInvestigator();
+            }
+        };
+    }
+
+    private void discardOneAllyAssetForMythos(GamePlayer agent) {
+        if (agent == null || agent.getAssets() == null) {
+            return;
+        }
+        for (String assetId : new ArrayList<>(agent.getAssets())) {
+            if (isAllyAssetId(assetId)) {
+                agent.getAssets().remove(assetId);
+                returnAssetToDepo(assetId);
+                return;
+            }
+        }
+    }
+
+    private void healBoardMonsterToFull(BoardMonster monster) {
+        if (monster == null || monsterService == null) {
+            return;
+        }
+        int players = agents != null ? agents.size() : 1;
+        int max = monsterService.getNormalMonsters().stream()
+                .filter(m -> monster.getDefinitionId().equals(m.getId()))
+                .findFirst()
+                .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
+                .orElseGet(() -> monsterService.getEpicMonsters().stream()
+                        .filter(m -> monster.getDefinitionId().equals(m.getId()))
+                        .findFirst()
+                        .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
+                        .orElse(monster.getRemainingToughness()));
+        monster.setRemainingToughness(max);
+    }
+
+    private void spawnEpicMonsterByName(String epicKey, String locationId) {
+        if (epicKey == null || epicKey.isBlank() || monsterService == null || locationId == null) {
+            return;
+        }
+        String key = epicKey.trim().toLowerCase(Locale.ROOT);
+        String definitionId = monsterService.getEpicMonsters().stream()
+                .filter(m -> m.getName() != null && key.equals(m.getName().trim().toLowerCase(Locale.ROOT)))
+                .map(Monster::getId)
+                .findFirst()
+                .orElse(null);
+        if (definitionId != null) {
+            spawnBoardMonster(locationId, definitionId, agents != null ? agents.size() : 1);
+        }
+    }
+
+    private void fillAssetReserveFromDeck(int count) {
+        List<String> reserve = state.getReserveAssetIds();
+        if (reserve == null) {
+            reserve = new ArrayList<>();
+            state.setReserveAssetIds(reserve);
+        }
+        for (int i = 0; i < Math.max(0, count); i++) {
+            if (depo == null) {
+                break;
+            }
+            Asset asset = depo.acquireAsset();
+            if (asset != null && asset.getId() != null && !asset.getId().isBlank()) {
+                reserve.add(asset.getId().trim());
+            }
+        }
+    }
+
+    private void discardActiveMythosProcess(EhState.ActiveMythosProcess process) {
+        if (process == null) {
+            return;
+        }
+        state.getActiveMythosProcesses().remove(process);
+        refreshMythosProcessRestrictions();
+    }
+
+    private void refreshMythosProcessRestrictions() {
+        boolean rest = false;
+        boolean reserve = false;
+        boolean gatesClose = false;
+        for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
+            String text = process.getTextEffect();
+            if (text != null) {
+                if (text.contains("rest_forbidden")) {
+                    rest = true;
+                }
+                if (text.contains("reserve_forbidden")) {
+                    reserve = true;
+                }
+            }
+            String rumorKey = process.getRumorKey();
+            if (rumorKey != null && "non_closeable_gates".equalsIgnoreCase(rumorKey.trim())) {
+                gatesClose = true;
+            }
+        }
+        state.setMythosRestForbidden(rest);
+        state.setMythosReserveForbidden(reserve);
+        state.setMythosGatesCloseForbidden(gatesClose);
+    }
+
+    private List<GamePlayer> investigatorsAtLocation(String locationId) {
+        List<GamePlayer> out = new ArrayList<>();
+        if (agents == null || locationId == null || locationId.isBlank()) {
+            return out;
+        }
+        String want = locationService != null
+                ? locationService.resolveBoardLocationId(locationId)
+                : locationId.trim();
+        for (GamePlayer agent : agents) {
+            if (agent == null || agent.getLocation() == null) {
+                continue;
+            }
+            String at = locationService != null
+                    ? locationService.resolveBoardLocationId(agent.getLocation())
+                    : agent.getLocation().trim();
+            if (want != null && want.equals(at)) {
+                out.add(agent);
+            }
+        }
+        return out;
+    }
+
+    private int runReckoningSkillTest(GamePlayer agent, String skill) {
+        if (agent == null || skill == null || skill.isBlank()) {
+            return 0;
+        }
+        if (state.isMythosReckoningForceOnes()) {
+            return 0;
+        }
+        int dice = Math.max(1, resolveSkillDiceFor(agent, skill.trim().toLowerCase(Locale.ROOT)));
+        SkillCheckService checker = skillCheckService != null ? skillCheckService : new SkillCheckService();
+        return checker.roll(dice).successes();
+    }
+
+    private Optional<Condition> resolveCondition(String conditionId) {
+        if (conditionService == null || conditionId == null || conditionId.isBlank()) {
+            return Optional.empty();
+        }
+        return conditionService.getConditions().stream()
+                .filter(c -> conditionId.equals(c.getId()))
+                .findFirst();
+    }
+
+    private boolean isAllyAssetId(String assetId) {
+        if (assetId == null || assetId.isBlank() || assetService == null) {
+            return false;
+        }
+        return assetService.getAssets().stream()
+                .filter(a -> assetId.equals(a.getId()))
+                .findFirst()
+                .map(a -> a.getClassification() != null
+                        && "ally".equalsIgnoreCase(a.getClassification().trim()))
+                .orElse(false);
+    }
+
+    private void returnAssetToDepo(String assetId) {
+        if (depo == null || assetService == null || assetId == null || assetId.isBlank()) {
+            return;
+        }
+        assetService.getAssets().stream()
+                .filter(a -> assetId.equals(a.getId()))
+                .findFirst()
+                .ifPresent(depo::returnAsset);
+    }
+
+    private boolean isCultistMonster(String definitionId) {
+        if (definitionId == null || definitionId.isBlank() || monsterService == null) {
+            return false;
+        }
+        return monsterService.getNormalMonsters().stream()
+                .filter(m -> definitionId.equals(m.getId()))
+                .map(Monster::getName)
+                .anyMatch(name -> name != null && "cultist".equalsIgnoreCase(name.trim()));
+    }
+
+    private void playMonsterReckoningOnly(List<String> log) {
+        ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+        ReckoningGameOps ops = createReckoningGameOps();
         for (BoardMonster boardMonster : new ArrayList<>(state.getBoardMonsters())) {
             if (boardMonster == null || boardMonster.isDefeated()) {
                 continue;
             }
             String reckoning = resolveMonsterReckoningText(boardMonster.getDefinitionId());
             if (reckoning != null && !reckoning.isBlank()) {
-                logger.info(
-                        "Mythos reckoning monster: id={} reckoning={}",
-                        boardMonster.getDefinitionId(),
-                        reckoning);
-                log.add("reckoning:monster:" + boardMonster.getDefinitionId());
+                executor.executeMonsterReckoning(boardMonster, reckoning, ops, log);
             }
         }
-        if (state.getAncientOneId() != null && !state.getAncientOneId().isBlank()) {
-            log.add("reckoning:ancient_one:" + state.getAncientOneId());
-        }
-        for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
-            if (process.getReckoningEffect() != null && !process.getReckoningEffect().isBlank()) {
-                logger.info(
-                        "Mythos reckoning process: card={} effect={}",
-                        process.getMythosCardId(),
-                        process.getReckoningEffect());
-                log.add("reckoning:process:" + process.getMythosCardId());
+    }
+
+    private void playProcessReckoningOnly(List<String> log) {
+        ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+        ReckoningGameOps ops = createReckoningGameOps();
+        MythosRumorResolver.Ops rumorOps = createMythosRumorOps();
+        for (EhState.ActiveMythosProcess process : new ArrayList<>(state.getActiveMythosProcesses())) {
+            String effect = process.getReckoningEffect();
+            if (effect != null && !effect.isBlank()) {
+                executor.executeProcessReckoning(process, effect, ops, log);
             }
+            MythosRumorResolver.executeOnTokenEnds(process, executor, ops, rumorOps, log);
         }
+    }
+
+    private void playAncientOneReckoningOnly(List<String> log) {
+        if (state.getAncientOneId() == null || state.getAncientOneId().isBlank() || ancientOneService == null) {
+            return;
+        }
+        ancientOneService.getAncientOnes().stream()
+                .filter(a -> state.getAncientOneId().equals(a.getId()))
+                .findFirst()
+                .ifPresent(ao -> {
+                    ReckoningExecutor executor = reckoningExecutor != null
+                            ? reckoningExecutor
+                            : new ReckoningExecutor();
+                    String reckoning = ao.getReckoning();
+                    if (reckoning != null && !reckoning.isBlank()) {
+                        executor.executeAncientOneReckoning(reckoning, createReckoningGameOps(), log);
+                    } else {
+                        log.add("reckoning:ancient_one:" + ao.getId() + ":noop");
+                    }
+                });
+    }
+
+    /**
+     * Reckoning order: monsters → Ancient One sheet → Process mythos → assets → conditions.
+     */
+    private void playMythosReckoning(List<String> log) {
+        playMonsterReckoningOnly(log);
+        playAncientOneReckoningOnly(log);
+        playProcessReckoningOnly(log);
+        ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+        ReckoningGameOps ops = createReckoningGameOps();
         if (agents != null) {
             for (GamePlayer agent : agents) {
-                if (agent == null) {
+                if (agent == null || agent.getConditionIds() == null) {
                     continue;
                 }
-                List<String> conditionIds = agent.getConditionIds();
-                if (conditionIds != null) {
-                    for (String conditionId : conditionIds) {
-                        if (conditionHasReckoning(conditionId)) {
-                            logger.info("Mythos reckoning condition: agent={} id={}", agent.getId(), conditionId);
-                            log.add("reckoning:condition:" + conditionId);
-                        }
+                for (String conditionId : new ArrayList<>(agent.getConditionIds())) {
+                    if (!conditionHasReckoning(conditionId)) {
+                        continue;
                     }
+                    resolveCondition(conditionId).ifPresent(c ->
+                            executor.executeConditionReckoning(agent, c, ops, log));
                 }
             }
         }
+        state.setMythosReckoningForceOnes(false);
         log.add("reckoning");
+    }
+
+    private String pickRandomClueIdForInvestigator() {
+        return randomClueIdForInvestigator();
     }
 
     private boolean conditionHasReckoning(String conditionId) {
@@ -1322,15 +3085,21 @@ public class EhLogic {
         if (definitionId == null || definitionId.isBlank() || monsterService == null) {
             return null;
         }
-        return monsterService.getNormalMonsters().stream()
+        String reckoning = monsterService.getNormalMonsters().stream()
                 .filter(m -> definitionId.equals(m.getId()))
                 .map(Monster::getReckoning)
+                .filter(EhLogic::isNonBlank)
                 .findFirst()
-                .orElseGet(() -> monsterService.getEpicMonsters().stream()
-                        .filter(m -> definitionId.equals(m.getId()))
-                        .map(Monster::getReckoning)
-                        .findFirst()
-                        .orElse(null));
+                .orElse(null);
+        if (reckoning != null) {
+            return reckoning;
+        }
+        return monsterService.getEpicMonsters().stream()
+                .filter(m -> definitionId.equals(m.getId()))
+                .map(Monster::getReckoning)
+                .filter(EhLogic::isNonBlank)
+                .findFirst()
+                .orElse(null);
     }
 
     private void monsterSurgeFromMythos(int monstersPerMatchingGate, List<String> log) {
@@ -1584,6 +3353,14 @@ public class EhLogic {
         this.mythosResolver = mythosResolver;
     }
 
+    public void setMythosTextExecutor(MythosTextExecutor mythosTextExecutor) {
+        this.mythosTextExecutor = mythosTextExecutor;
+    }
+
+    public void setReckoningExecutor(ReckoningExecutor reckoningExecutor) {
+        this.reckoningExecutor = reckoningExecutor;
+    }
+
     public void setSearchContactService(SearchContactService searchContactService) {
         this.searchContactService = searchContactService;
     }
@@ -1674,7 +3451,912 @@ public class EhLogic {
         }
     }
 
+    private EhDecision buildMythosPhaseDecision(GamePlayer chooser) {
+        if (pendingMythosChoice == null) {
+            return EhDecision.autoProgress(1000);
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "mythos_choice");
+        ctx.put("mythosCardId", pendingMythosCard != null ? pendingMythosCard.getId() : null);
+        ctx.put("mythosCardName", pendingMythosCard != null ? pendingMythosCard.getName() : null);
+        ctx.put("choiceKind", pendingMythosChoice.kind().name());
+        putInvestigatorConsoleSnapshot(chooser, ctx);
+        List<String> options = buildMythosChoiceOptions(chooser);
+        Interraction interraction = new Interraction(
+                "interaction.mythos.title",
+                "interaction.mythos.choose",
+                options,
+                ctx);
+        state.setActiveAgentId(chooser.getId());
+        state.setLastPrompt(interraction.getPrompt());
+        return EhDecision.waitForInput(chooser.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private List<String> buildMythosChoiceOptions(GamePlayer chooser) {
+        if (pendingMythosChoice == null) {
+            return List.of(CANCEL);
+        }
+        return switch (pendingMythosChoice.kind()) {
+            case OPTIONAL -> List.of(MYTHOS_OPTIONAL_DECLINE, MYTHOS_OPTIONAL_ACCEPT);
+            case SELECT -> buildMythosSelectOptions(pendingMythosChoice.selectOptions());
+            case PICK_GATE -> buildMythosGateOptions();
+            case PICK_MONSTER -> buildMythosMonsterOptions();
+            case PICK_INVESTIGATOR -> buildMythosInvestigatorOptions(chooser);
+        };
+    }
+
+    private List<String> buildMythosSelectOptions(List<String> dslOptions) {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        for (String opt : dslOptions) {
+            if ("group_spend_half_IC_clues".equalsIgnoreCase(opt)
+                    && !canGroupSpendHalfInvestigatorClues()) {
+                continue;
+            }
+            out.add(MYTHOS_SELECT_PREFIX + opt);
+        }
+        return out;
+    }
+
+    private List<String> buildMythosGateOptions() {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        for (String loc : allGateLocationIds()) {
+            out.add(MYTHOS_PICK_GATE_PREFIX + loc);
+        }
+        return out;
+    }
+
+    private List<String> buildMythosMonsterOptions() {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        for (BoardMonster m : listActiveBoardMonsters()) {
+            out.add(MYTHOS_PICK_MONSTER_PREFIX + m.getInstanceId());
+        }
+        return out;
+    }
+
+    private List<String> buildMythosInvestigatorOptions(GamePlayer lead) {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        if (agents == null) {
+            return out;
+        }
+        for (GamePlayer agent : agents) {
+            if (agent != null && !agent.getId().equals(lead.getId())) {
+                out.add(MYTHOS_PICK_INVESTIGATOR_PREFIX + agent.getId());
+            }
+        }
+        if (out.size() == 1 && !agents.isEmpty()) {
+            out.add(MYTHOS_PICK_INVESTIGATOR_PREFIX + agents.get(0).getId());
+        }
+        return out;
+    }
+
+    private boolean canGroupSpendHalfInvestigatorClues() {
+        int need = (investigatorCount() + 1) / 2;
+        int total = 0;
+        if (agents == null) {
+            return false;
+        }
+        for (GamePlayer agent : agents) {
+            if (agent != null && agent.getClues() != null) {
+                total += agent.getClues().size();
+            }
+        }
+        return total >= need;
+    }
+
+    private boolean tryGroupSpendHalfInvestigatorClues() {
+        int need = (investigatorCount() + 1) / 2;
+        if (!canGroupSpendHalfInvestigatorClues()) {
+            return false;
+        }
+        return spendInvestigatorCluesTotal(need);
+    }
+
+    private boolean tryGroupSpendHalfCluesMinusHealthTokens(int healthTokens) {
+        int need = Math.max(0, (investigatorCount() + 1) / 2 - Math.max(0, healthTokens));
+        if (need == 0) {
+            return true;
+        }
+        int total = 0;
+        if (agents != null) {
+            for (GamePlayer agent : agents) {
+                if (agent != null && agent.getClues() != null) {
+                    total += agent.getClues().size();
+                }
+            }
+        }
+        if (total < need) {
+            return false;
+        }
+        return spendInvestigatorCluesTotal(need);
+    }
+
+    private MythosRumorResolver.Ops createMythosRumorOps() {
+        return new MythosRumorResolver.Ops() {
+            @Override
+            public int runSkillTest(GamePlayer agent, String skill) {
+                return EhLogic.this.runReckoningSkillTest(agent, skill);
+            }
+
+            @Override
+            public boolean tryGroupSpendHalfInvestigatorClues() {
+                return EhLogic.this.tryGroupSpendHalfInvestigatorClues();
+            }
+
+            @Override
+            public boolean tryGroupSpendHalfCluesMinusHealthTokens(int healthTokensOnCard) {
+                return EhLogic.this.tryGroupSpendHalfCluesMinusHealthTokens(healthTokensOnCard);
+            }
+
+            @Override
+            public void solveProcess(EhState.ActiveMythosProcess process, List<String> log) {
+                EhLogic.this.solveActiveMythosProcess(process, log);
+            }
+
+            @Override
+            public void investigatorsLose(String reason) {
+                finishGame("defeat", reason != null ? reason : "Investigators lose.");
+            }
+        };
+    }
+
+    private void solveActiveMythosProcess(EhState.ActiveMythosProcess process, List<String> log) {
+        if (process == null) {
+            return;
+        }
+        String rumorLoc = process.getRumorLocationId();
+        String mythosId = process.getMythosCardId();
+        state.getActiveMythosProcesses().remove(process);
+        if (rumorLoc != null && !rumorLoc.isBlank()) {
+            String resolved = locationService != null
+                    ? locationService.resolveBoardLocationId(rumorLoc)
+                    : rumorLoc.trim();
+            state.getRumorTokens().removeIf(r ->
+                    r != null && resolved != null && resolved.equals(
+                            locationService != null
+                                    ? locationService.resolveBoardLocationId(r.getLocationId())
+                                    : r.getLocationId()));
+        } else if (mythosId != null) {
+            state.getRumorTokens().removeIf(r -> r != null && mythosId.equals(r.getRumorKey()));
+        }
+        refreshMythosProcessRestrictions();
+        if (log != null) {
+            log.add("rumor:solved:" + mythosId);
+        }
+    }
+
+    private Optional<EhState.ActiveMythosProcess> activeRumorProcessForAgent(GamePlayer agent) {
+        if (agent == null) {
+            return Optional.empty();
+        }
+        for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
+            if (!MythosRumorResolver.hasResolvableRumorEncounter(process)) {
+                continue;
+            }
+            if (agentMatchesRumorContact(agent, process)) {
+                return Optional.of(process);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean agentMatchesRumorContact(GamePlayer agent, EhState.ActiveMythosProcess process) {
+        String contact = process.getContactSpec().trim();
+        String at = resolveBoardLocationId(agent.getLocation());
+        if (contact.startsWith("select(")) {
+            String rumorLoc = process.getRumorLocationId();
+            return rumorLoc != null && at.equals(resolveBoardLocationId(rumorLoc));
+        }
+        if ("expedition_location".equalsIgnoreCase(contact)) {
+            String exp = state.getCurrentExpeditionLocation();
+            return exp != null && !exp.isBlank() && at.equals(resolveBoardLocationId(exp));
+        }
+        String boardLoc = contact;
+        int colon = contact.indexOf(':');
+        if (colon > 0) {
+            boardLoc = contact.substring(0, colon).trim();
+        }
+        return at.equals(resolveBoardLocationId(boardLoc));
+    }
+
+    private boolean hasGateAtLocation(String locationId) {
+        if (locationId == null || locationId.isBlank() || state.getVisiblePortals() == null) {
+            return false;
+        }
+        String want = resolveBoardLocationId(locationId);
+        for (Portal portal : state.getVisiblePortals()) {
+            if (portal != null && portal.getCityId() != null
+                    && want.equals(resolveBoardLocationId(portal.getCityId()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean closeGateAtBoardLocation(String locationId) {
+        if (state.isMythosGatesCloseForbidden() || locationId == null || locationId.isBlank()) {
+            return false;
+        }
+        String want = resolveBoardLocationId(locationId);
+        Portal found = null;
+        for (Portal portal : state.getVisiblePortals()) {
+            if (portal != null && portal.getCityId() != null
+                    && want.equals(resolveBoardLocationId(portal.getCityId()))) {
+                found = portal;
+                break;
+            }
+        }
+        if (found == null) {
+            return false;
+        }
+        state.getVisiblePortals().remove(found);
+        if (depo != null) {
+            depo.returnPortal(found);
+        }
+        return true;
+    }
+
+    private boolean resolveRumorAnotherWorldContact(
+            GamePlayer agent,
+            EhState.ActiveMythosProcess process,
+            List<String> rumorLog) {
+        if (agent == null || process == null || contactDeckService == null || locationContactRuleService == null) {
+            return false;
+        }
+        String spec = process.getContactSpec();
+        if (!MythosRumorResolver.isContactAnother(spec)) {
+            return false;
+        }
+        String boardLoc = MythosRumorResolver.contactBoardLocation(spec);
+        if (!resolveBoardLocationId(agent.getLocation()).equals(resolveBoardLocationId(boardLoc))) {
+            rumorLog.add("rumor:another:wrong_location");
+            return false;
+        }
+        if (!hasGateAtLocation(agent.getLocation())) {
+            rumorLog.add("rumor:another:no_gate");
+            return false;
+        }
+        String deckKey = MythosRumorResolver.contactDeckKey(spec);
+        ContactDeckService.ContactDraw draw =
+                contactDeckService.drawFromDeckKey(deckKey, new java.security.SecureRandom());
+        state.setLastLocationContactDeckKey(draw.deckKey());
+        state.setLastLocationContactId(draw.contactId());
+        state.setLastLocationContactAssetPath(draw.assetPath());
+        String contactNote = " Rumor another-world " + draw.deckKey() + "/" + draw.contactId() + ".";
+        String boardSpace = locationService.findById(agent.getLocation())
+                .map(Location::getSpace)
+                .map(EhLogic::normalizeContactSpace)
+                .orElse("");
+        Optional<SearchContactDefinition> rule = locationContactRuleService.findRule(
+                draw.deckKey(), draw.contactId(), boardLoc, boardSpace);
+        if (rule.isEmpty()) {
+            rumorLog.add("rumor:another:no_rule");
+            return false;
+        }
+        String processId = process.getMythosCardId();
+        pendingRumorMythosProcess = process;
+        pendingRumorProcess = process;
+        pendingRumorLog = rumorLog;
+        boolean advance = applyContactSkillRule(
+                agent,
+                boardLoc,
+                null,
+                contactNote,
+                rule.get(),
+                draw.deckKey(),
+                draw.contactId(),
+                "rumor_another");
+        rumorLog.add("rumor:another:contact:" + draw.contactId());
+        if (pendingRumorChoice != null || hasPendingContactChoiceFor(agent)) {
+            return true;
+        }
+        if (!advance) {
+            return true;
+        }
+        if (pendingRumorMythosProcess != null
+                && pendingRumorMythosProcess.getMythosCardId().equals(processId)) {
+            pendingRumorMythosProcess = null;
+        }
+        pendingRumorProcess = null;
+        pendingRumorLog = null;
+        return false;
+    }
+
+    private boolean beginRumorEncounter(
+            GamePlayer agent, EhState.ActiveMythosProcess process, List<String> rumorLog) {
+        pendingRumorProcess = process;
+        pendingRumorLog = rumorLog != null ? rumorLog : new ArrayList<>();
+        rumorContactSelectResolved = false;
+        rumorTestPassed = null;
+        return advanceRumorEncounter(agent);
+    }
+
+    private boolean advanceRumorEncounter(GamePlayer agent) {
+        EhState.ActiveMythosProcess process = pendingRumorProcess;
+        if (process == null || agent == null) {
+            return false;
+        }
+        List<String> log = pendingRumorLog != null ? pendingRumorLog : new ArrayList<>();
+        MythosRumorResolver.Ops ops = createMythosRumorOps();
+
+        String contact = process.getContactSpec();
+        if (contact != null
+                && MythosRumorResolver.isSelectExpr(contact)
+                && !rumorContactSelectResolved) {
+            pendingRumorChoice = RumorPendingChoice.select(
+                    agent.getId(), MythosRumorResolver.parseSelectOptions(contact));
+            return true;
+        }
+
+        if (rumorTestPassed == null) {
+            String test = process.getTestSkill();
+            if (test != null && !test.isBlank()) {
+                int successes = ops.runSkillTest(agent, test.trim());
+                log.add("rumor:test:" + test + "=" + successes);
+                rumorTestPassed = successes > 0;
+                if (!rumorTestPassed) {
+                    clearRumorEncounterState();
+                    return false;
+                }
+            } else {
+                rumorTestPassed = true;
+            }
+        }
+
+        return offerRumorOnSuccessChoice(agent, process, ops, log);
+    }
+
+    private boolean offerRumorOnSuccessChoice(
+            GamePlayer agent,
+            EhState.ActiveMythosProcess process,
+            MythosRumorResolver.Ops ops,
+            List<String> log) {
+        String onSuccess = process.getOnSuccess();
+        if (onSuccess == null || onSuccess.isBlank()) {
+            clearRumorEncounterState();
+            return false;
+        }
+        Optional<String> optionalInner = MythosRumorResolver.parseOptionalInner(onSuccess);
+        if (optionalInner.isPresent()) {
+            pendingRumorChoice = RumorPendingChoice.optional(agent.getId(), optionalInner.get());
+            return true;
+        }
+        if (MythosRumorResolver.isSelectExpr(onSuccess)) {
+            pendingRumorChoice = RumorPendingChoice.select(
+                    agent.getId(), MythosRumorResolver.parseSelectOptions(onSuccess));
+            return true;
+        }
+        if (MythosRumorResolver.applySpendToken(onSuccess.trim(), process, ops, log)) {
+            ops.solveProcess(process, log);
+        }
+        clearRumorEncounterState();
+        return false;
+    }
+
+    private boolean beginRumorClueOrCloseGateChoice(GamePlayer agent, StringBuilder notes) {
+        pendingRumorChoice = RumorPendingChoice.clueOrCloseGate(agent.getId());
+        if (pendingRumorProcess == null) {
+            pendingRumorProcess = pendingRumorMythosProcess;
+        }
+        notes.append(" Выберите: закрыть врата (снять слух) или взять улику.");
+        return true;
+    }
+
+    private void handleRumorChoice(GamePlayer agent, String choice) {
+        if (pendingRumorChoice == null || !pendingRumorChoice.agentId().equals(agent.getId())) {
+            return;
+        }
+        RumorPendingChoice pending = pendingRumorChoice;
+        EhState.ActiveMythosProcess process =
+                pendingRumorProcess != null ? pendingRumorProcess : pendingRumorMythosProcess;
+        List<String> log = pendingRumorLog != null ? pendingRumorLog : new ArrayList<>();
+        MythosRumorResolver.Ops ops = createMythosRumorOps();
+
+        if (CANCEL.equalsIgnoreCase(choice)) {
+            pendingRumorChoice = null;
+            pendingRumorMythosProcess = null;
+            clearRumorEncounterState();
+            state.setLastPrompt("Rumor choice cancelled.");
+            state.setLastSelectedAction("CANCEL");
+            advanceEncounterQueue();
+            return;
+        }
+
+        boolean solved = false;
+        switch (pending.kind()) {
+            case OPTIONAL -> {
+                if (RUMOR_OPTIONAL_ACCEPT.equalsIgnoreCase(choice)) {
+                    if (!canAffordRumorSpendToken(pending.innerExpr(), process)) {
+                        state.setLastPrompt("interaction.contact.invalidChoice");
+                        state.setLastSelectedAction("INVALID");
+                        return;
+                    }
+                    if (MythosRumorResolver.applySpendToken(pending.innerExpr(), process, ops, log)) {
+                        ops.solveProcess(process, log);
+                        solved = true;
+                        log.add("optional:accepted");
+                    } else {
+                        log.add("optional:cannot_afford");
+                    }
+                } else if (RUMOR_OPTIONAL_DECLINE.equalsIgnoreCase(choice)) {
+                    log.add("optional:declined");
+                } else {
+                    state.setLastPrompt("interaction.contact.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+            }
+            case SELECT -> {
+                if (!choice.startsWith(RUMOR_SELECT_PREFIX)) {
+                    state.setLastPrompt("interaction.contact.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                String opt = choice.substring(RUMOR_SELECT_PREFIX.length()).trim();
+                if (!canAffordRumorSpendToken(opt, process)) {
+                    state.setLastPrompt("interaction.contact.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                if (MythosRumorResolver.applySpendToken(opt, process, ops, log)) {
+                    ops.solveProcess(process, log);
+                    solved = true;
+                    log.add("select:" + opt);
+                }
+                if (process != null
+                        && process.getContactSpec() != null
+                        && MythosRumorResolver.isSelectExpr(process.getContactSpec())) {
+                    rumorContactSelectResolved = true;
+                }
+            }
+            case CLUE_OR_CLOSE_GATE -> {
+                StringBuilder notes = new StringBuilder();
+                if (RUMOR_CLOSE_GATE.equalsIgnoreCase(choice)) {
+                    if (closeGateAtBoardLocation(agent.getLocation())) {
+                        notes.append(" Врата закрыты.");
+                        EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess;
+                        if (rumor != null) {
+                            ops.solveProcess(rumor, log);
+                            solved = true;
+                        }
+                    }
+                } else if (RUMOR_GAIN_CLUE.equalsIgnoreCase(choice)) {
+                    applyGrantInvestigatorClue(agent, "random", notes);
+                    log.add("rumor:clue_instead_of_gate");
+                } else {
+                    state.setLastPrompt("interaction.contact.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                pendingRumorMythosProcess = null;
+                state.setLastPrompt(state.getLastPrompt() + notes);
+            }
+            default -> {
+            }
+        }
+
+        pendingRumorChoice = null;
+        state.setLastSelectedAction(choice);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+
+        if (pending.kind() == RumorChoiceKind.CLUE_OR_CLOSE_GATE) {
+            finishRumorEncounter(agent, process, log, solved);
+            advanceEncounterQueue();
+            return;
+        }
+
+        if (pending.kind() == RumorChoiceKind.OPTIONAL || pending.kind() == RumorChoiceKind.SELECT) {
+            finishRumorEncounter(agent, process, log, solved);
+            advanceEncounterQueue();
+        }
+    }
+
+    private void finishRumorEncounter(
+            GamePlayer agent,
+            EhState.ActiveMythosProcess process,
+            List<String> log,
+            boolean solved) {
+        String id = process != null ? process.getMythosCardId() : "?";
+        String loc = agent != null ? agent.getLocation() : "?";
+        if (solved) {
+            state.setLastPrompt("Rumor solved at " + loc + ": " + id + " (" + String.join(", ", log) + ").");
+        } else {
+            state.setLastPrompt("Rumor encounter at " + loc + " failed or declined: " + id
+                    + " (" + String.join(", ", log) + ").");
+        }
+        clearRumorEncounterState();
+    }
+
+    private void clearRumorEncounterState() {
+        pendingRumorChoice = null;
+        pendingRumorProcess = null;
+        pendingRumorLog = null;
+        rumorContactSelectResolved = false;
+        rumorTestPassed = null;
+    }
+
+    private boolean canAffordRumorSpendToken(String token, EhState.ActiveMythosProcess process) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        String key = token.trim();
+        if ("spend_half_IC_clues_then_discard".equalsIgnoreCase(key)) {
+            return canGroupSpendHalfInvestigatorClues();
+        }
+        if ("spend_half_IC_clues_minus_health_tokens_then_discard".equalsIgnoreCase(key)) {
+            int health = process != null ? process.getHealthTokens() : 0;
+            int need = Math.max(0, (investigatorCount() + 1) / 2 - Math.max(0, health));
+            if (need == 0) {
+                return true;
+            }
+            int total = 0;
+            if (agents != null) {
+                for (GamePlayer agent : agents) {
+                    if (agent != null && agent.getClues() != null) {
+                        total += agent.getClues().size();
+                    }
+                }
+            }
+            return total >= need;
+        }
+        return false;
+    }
+
+    private EhDecision buildRumorChoiceDecision(GamePlayer chooser) {
+        EhState.ActiveMythosProcess process =
+                pendingRumorProcess != null ? pendingRumorProcess : pendingRumorMythosProcess;
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "rumor_choice");
+        ctx.put("rumorMythosCardId", process != null ? process.getMythosCardId() : null);
+        ctx.put("choiceKind", pendingRumorChoice.kind().name());
+        putInvestigatorConsoleSnapshot(chooser, ctx);
+        List<String> options = buildRumorChoiceOptions(chooser, process);
+        Interraction interraction = new Interraction(
+                "interaction.rumor.title",
+                "interaction.rumor.choose",
+                options,
+                ctx);
+        state.setActiveAgentId(chooser.getId());
+        state.setLastPrompt(interraction.getPrompt());
+        return EhDecision.waitForInput(chooser.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private List<String> buildRumorChoiceOptions(GamePlayer chooser, EhState.ActiveMythosProcess process) {
+        if (pendingRumorChoice == null) {
+            return List.of(CANCEL);
+        }
+        return switch (pendingRumorChoice.kind()) {
+            case OPTIONAL -> List.of(RUMOR_OPTIONAL_DECLINE, RUMOR_OPTIONAL_ACCEPT);
+            case SELECT -> buildRumorSelectOptions(pendingRumorChoice.selectOptions(), process);
+            case CLUE_OR_CLOSE_GATE -> List.of(CANCEL, RUMOR_CLOSE_GATE, RUMOR_GAIN_CLUE);
+        };
+    }
+
+    private List<String> buildRumorSelectOptions(List<String> dslOptions, EhState.ActiveMythosProcess process) {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        if (dslOptions != null) {
+            for (String opt : dslOptions) {
+                if (canAffordRumorSpendToken(opt, process)) {
+                    out.add(RUMOR_SELECT_PREFIX + opt);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void autoApplyPendingRumorChoice(GamePlayer agent) {
+        if (pendingRumorChoice == null) {
+            return;
+        }
+        EhState.ActiveMythosProcess process =
+                pendingRumorProcess != null ? pendingRumorProcess : pendingRumorMythosProcess;
+        String auto = switch (pendingRumorChoice.kind()) {
+            case OPTIONAL -> canAffordRumorSpendToken(pendingRumorChoice.innerExpr(), process)
+                    ? RUMOR_OPTIONAL_ACCEPT
+                    : RUMOR_OPTIONAL_DECLINE;
+            case SELECT -> {
+                List<String> opts = buildRumorSelectOptions(pendingRumorChoice.selectOptions(), process);
+                yield opts.stream().filter(o -> !CANCEL.equals(o)).findFirst().orElse(CANCEL);
+            }
+            case CLUE_OR_CLOSE_GATE -> hasGateAtLocation(agent.getLocation())
+                    ? RUMOR_CLOSE_GATE
+                    : RUMOR_GAIN_CLUE;
+        };
+        handleRumorChoice(agent, auto);
+    }
+
+    private String resolveBoardLocationId(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return "";
+        }
+        return locationService != null
+                ? locationService.resolveBoardLocationId(locationId)
+                : locationId.trim();
+    }
+
+    private void notifyMonsterDefeatedForMythos(GamePlayer agent, BoardMonster monster) {
+        if (monster == null) {
+            return;
+        }
+        String epicName = resolveMonsterEpicName(monster.getDefinitionId());
+        if (epicName != null) {
+            for (EhState.ActiveMythosProcess process : new ArrayList<>(state.getActiveMythosProcesses())) {
+                if (MythosRumorResolver.epicDefeatSolvesProcess(epicName, process)) {
+                    solveActiveMythosProcess(process, null);
+                    return;
+                }
+            }
+        }
+        if (agent == null) {
+            return;
+        }
+        String monsterLoc = resolveBoardLocationId(monster.getLocationId());
+        for (EhState.ActiveMythosProcess process : new ArrayList<>(state.getActiveMythosProcesses())) {
+            if (process.getOnDefeatMonster() == null || process.getOnDefeatMonster().isBlank()) {
+                continue;
+            }
+            String rumorLoc = process.getRumorLocationId();
+            if (rumorLoc == null || !monsterLoc.equals(resolveBoardLocationId(rumorLoc))) {
+                continue;
+            }
+            if (!agentMatchesRumorContact(agent, process)) {
+                continue;
+            }
+            List<String> log = new ArrayList<>();
+            MythosRumorResolver.handleOnDefeatMonster(agent, monster, process, createOnDefeatMonsterOps(), log);
+            if (!log.isEmpty()) {
+                logger.info("Mythos ondefeatmonster {}: {}", process.getMythosCardId(), log);
+            }
+            return;
+        }
+    }
+
+    private MythosRumorResolver.OnDefeatMonsterOps createOnDefeatMonsterOps() {
+        return new MythosRumorResolver.OnDefeatMonsterOps() {
+            @Override
+            public boolean spendOneClue(GamePlayer agent) {
+                return EhLogic.this.spendOneClueFromInvestigator(agent);
+            }
+
+            @Override
+            public int monsterToughness(String definitionId) {
+                return EhLogic.this.resolveMonsterToughness(definitionId);
+            }
+
+            @Override
+            public int investigatorCount() {
+                return EhLogic.this.investigatorCount();
+            }
+
+            @Override
+            public void addMonsterTokenToProcess(EhState.ActiveMythosProcess process, int toughness) {
+                if (process != null) {
+                    process.addStackedMonsterToughness(toughness);
+                }
+            }
+
+            @Override
+            public int stackedToughnessOnProcess(EhState.ActiveMythosProcess process) {
+                return process != null ? process.getStackedMonsterToughness() : 0;
+            }
+
+            @Override
+            public void solveProcess(EhState.ActiveMythosProcess process, List<String> log) {
+                EhLogic.this.solveActiveMythosProcess(process, log);
+            }
+        };
+    }
+
+    private boolean spendOneClueFromInvestigator(GamePlayer agent) {
+        if (agent == null || agent.getClues() == null || agent.getClues().isEmpty()) {
+            return false;
+        }
+        agent.getClues().remove(agent.getClues().size() - 1);
+        return true;
+    }
+
+    private int resolveMonsterToughness(String definitionId) {
+        if (definitionId == null || definitionId.isBlank() || monsterService == null) {
+            return 0;
+        }
+        int players = investigatorCount();
+        Optional<Monster> normal = monsterService.getNormalMonsters().stream()
+                .filter(m -> definitionId.equals(m.getId()))
+                .findFirst();
+        if (normal.isPresent()) {
+            return normal.get().calculateToughness(players);
+        }
+        return monsterService.getEpicMonsters().stream()
+                .filter(m -> definitionId.equals(m.getId()))
+                .findFirst()
+                .map(m -> m.calculateToughness(players))
+                .orElse(0);
+    }
+
+    private String resolveMonsterEpicName(String definitionId) {
+        if (definitionId == null || definitionId.isBlank() || monsterService == null) {
+            return null;
+        }
+        return monsterService.getEpicMonsters().stream()
+                .filter(m -> definitionId.equals(m.getId()))
+                .map(Monster::getName)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private int investigatorCount() {
+        return agents != null ? agents.size() : 1;
+    }
+
+    private List<String> allGateLocationIds() {
+        List<String> out = new ArrayList<>();
+        for (Portal portal : state.getVisiblePortals()) {
+            if (portal != null && portal.getCityId() != null && !portal.getCityId().isBlank()) {
+                out.add(portal.getCityId().trim());
+            }
+        }
+        return out;
+    }
+
+    private void handleMythosPhaseChoice(GamePlayer agent, String choice) {
+        if (pendingMythosChoice == null) {
+            return;
+        }
+        MythosPendingChoice pending = pendingMythosChoice;
+        MythosTextExecutor executor = mythosTextExecutor != null
+                ? mythosTextExecutor
+                : new MythosTextExecutor();
+        MythosGameOps ops = createMythosGameOps();
+        List<String> log = pendingMythosAppliedLog != null ? pendingMythosAppliedLog : new ArrayList<>();
+
+        if (CANCEL.equalsIgnoreCase(choice)) {
+            pendingMythosChoice = null;
+            state.setLastPrompt("Mythos choice cancelled.");
+            state.setLastSelectedAction("CANCEL");
+            completeMythosPhaseAfterChoice();
+            return;
+        }
+
+        switch (pending.kind()) {
+            case OPTIONAL -> {
+                if (MYTHOS_OPTIONAL_ACCEPT.equalsIgnoreCase(choice)) {
+                    executor.applyInlineExpr(pending.innerExpr(), agent, ops, log);
+                    log.add("optional:accepted");
+                } else {
+                    log.add("optional:declined");
+                }
+            }
+            case SELECT -> {
+                if (!choice.startsWith(MYTHOS_SELECT_PREFIX)) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                String opt = choice.substring(MYTHOS_SELECT_PREFIX.length()).trim();
+                if ("group_spend_half_IC_clues".equalsIgnoreCase(opt)) {
+                    if (!ops.tryGroupSpendHalfInvestigatorClues()) {
+                        state.setLastPrompt("interaction.mythos.invalidChoice");
+                        state.setLastSelectedAction("INVALID");
+                        return;
+                    }
+                    log.add("select:group_spend_half_IC_clues");
+                } else {
+                    executor.applyInlineExpr(opt, agent, ops, log);
+                    log.add("select:" + opt);
+                }
+            }
+            case PICK_GATE -> {
+                if (!choice.startsWith(MYTHOS_PICK_GATE_PREFIX)) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                String loc = choice.substring(MYTHOS_PICK_GATE_PREFIX.length()).trim();
+                ops.discardGateAt(loc);
+                log.add("group_select_discard_gate:" + loc);
+            }
+            case PICK_MONSTER -> {
+                if (!choice.startsWith(MYTHOS_PICK_MONSTER_PREFIX)) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                String instanceId = choice.substring(MYTHOS_PICK_MONSTER_PREFIX.length()).trim();
+                BoardMonster target = findBoardMonster(instanceId);
+                if (target == null) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                int tough = target.getRemainingToughness();
+                ops.discardBoardMonster(instanceId);
+                log.add("select_discard_monster:" + instanceId);
+                if (pending.afterPickInlineExpr() != null && !pending.afterPickInlineExpr().isBlank()) {
+                    if ("lose_health:discarded_monster_toughness".equalsIgnoreCase(pending.afterPickInlineExpr())) {
+                        ops.loseHealth(agent, tough);
+                        log.add("lose_health:discarded_monster_toughness:" + tough);
+                    } else {
+                        executor.applyInlineExpr(pending.afterPickInlineExpr(), agent, ops, log);
+                    }
+                }
+            }
+            case PICK_INVESTIGATOR -> {
+                if (!choice.startsWith(MYTHOS_PICK_INVESTIGATOR_PREFIX)) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                String pickId = choice.substring(MYTHOS_PICK_INVESTIGATOR_PREFIX.length()).trim();
+                GamePlayer picked = findAgentById(pickId);
+                if (picked == null) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                ops.applyDelayed(picked);
+                log.add("delayed:" + picked.getId());
+            }
+            default -> {
+            }
+        }
+
+        pendingMythosChoice = null;
+        state.setLastSelectedAction(choice);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        completeMythosPhaseAfterChoice();
+    }
+
+    private void autoApplyPendingMythosChoice(GamePlayer agent) {
+        if (pendingMythosChoice == null) {
+            return;
+        }
+        String auto = switch (pendingMythosChoice.kind()) {
+            case OPTIONAL -> state.getRumorTokens().isEmpty() ? MYTHOS_OPTIONAL_DECLINE : MYTHOS_OPTIONAL_DECLINE;
+            case SELECT -> {
+                if (canGroupSpendHalfInvestigatorClues()) {
+                    yield MYTHOS_SELECT_PREFIX + "group_spend_half_IC_clues";
+                }
+                yield MYTHOS_SELECT_PREFIX + "play_reckoning_twice_for_mythos";
+            }
+            case PICK_GATE -> {
+                List<String> gates = allGateLocationIds();
+                yield gates.isEmpty() ? CANCEL : MYTHOS_PICK_GATE_PREFIX + gates.get(0);
+            }
+            case PICK_MONSTER -> {
+                List<BoardMonster> monsters = listActiveBoardMonsters();
+                yield monsters.isEmpty() ? CANCEL : MYTHOS_PICK_MONSTER_PREFIX + monsters.get(0).getInstanceId();
+            }
+            case PICK_INVESTIGATOR -> {
+                GamePlayer pick = headlessPickInvestigatorForDelayed(agent);
+                yield pick == null ? CANCEL : MYTHOS_PICK_INVESTIGATOR_PREFIX + pick.getId();
+            }
+        };
+        handleMythosPhaseChoice(agent, auto);
+    }
+
+    private GamePlayer headlessPickInvestigatorForDelayed(GamePlayer lead) {
+        if (agents == null || agents.isEmpty()) {
+            return null;
+        }
+        if (agents.size() == 1) {
+            return agents.get(0);
+        }
+        int leadIdx = leadInvestigatorIndex();
+        return agents.get((leadIdx + 1) % agents.size());
+    }
+
     private EhDecision buildContactPhaseDecision(GamePlayer current) {
+        if (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(current.getId())) {
+            return buildRumorChoiceDecision(current);
+        }
         if (pendingSpellChoice != null && pendingSpellChoice.agentId().equals(current.getId())) {
             List<String> optionIds = pendingSpellChoice.candidateSpellIds().stream()
                     .map(id -> GAIN_SPELL_CHOICE_PREFIX + id)
@@ -2046,6 +4728,14 @@ public class EhLogic {
         } else {
             optionIds.add(CONTACT_LOCATION);
             contactMeta.add(contactOptionMeta(CONTACT_LOCATION, "Location encounter (city / wilderness deck — stub)"));
+            activeRumorProcessForAgent(current).ifPresent(process -> {
+                optionIds.add(CONTACT_RUMOR_MYTHOS);
+                String label = "Rumor encounter";
+                if (process.getMythosCardId() != null) {
+                    label = "Rumor: " + process.getMythosCardId();
+                }
+                contactMeta.add(contactOptionMeta(CONTACT_RUMOR_MYTHOS, label));
+            });
             if (hasVisibleClueAtLocation(loc)) {
                 optionIds.add(CONTACT_RESEARCH_CLUE);
                 contactMeta.add(contactOptionMeta(CONTACT_RESEARCH_CLUE, "Clue token — research (observation check)"));
@@ -2078,6 +4768,10 @@ public class EhLogic {
     }
 
     private void handleContactPhaseChoice(GamePlayer agent, String choice) {
+        if (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(agent.getId())) {
+            handleRumorChoice(agent, choice);
+            return;
+        }
         String loc = agent.getLocation();
         boolean monsters = hasMonstersAtLocation(loc);
         boolean clue = hasVisibleClueAtLocation(loc);
@@ -2444,7 +5138,7 @@ public class EhLogic {
                     return;
                 }
                 StringBuilder notes = new StringBuilder();
-                applyDamageToChosenMonster(instanceId, pendingChosenMonsterDamage.damage(), notes);
+                applyDamageToChosenMonster(agent, instanceId, pendingChosenMonsterDamage.damage(), notes);
                 pendingChosenMonsterDamage = null;
                 state.setLastPrompt("Урон монстру по контакту." + notes);
                 state.setLastSelectedAction(choice);
@@ -2599,6 +5293,36 @@ public class EhLogic {
             return;
         }
 
+        if (CONTACT_RUMOR_MYTHOS.equals(choice)) {
+            Optional<EhState.ActiveMythosProcess> processOpt = activeRumorProcessForAgent(agent);
+            if (processOpt.isEmpty()) {
+                state.setLastPrompt("No active rumor encounter at this location.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            EhState.ActiveMythosProcess process = processOpt.get();
+            List<String> rumorLog = new ArrayList<>();
+            boolean paused;
+            if (MythosRumorResolver.isContactAnother(process.getContactSpec())) {
+                paused = resolveRumorAnotherWorldContact(agent, process, rumorLog);
+            } else {
+                paused = beginRumorEncounter(agent, process, rumorLog);
+            }
+            if (paused) {
+                state.setLastSelectedAction(CONTACT_RUMOR_MYTHOS);
+                return;
+            }
+            boolean solved = state.getActiveMythosProcesses().stream()
+                    .noneMatch(p -> process.getMythosCardId().equals(p.getMythosCardId()));
+            finishRumorEncounter(agent, process, rumorLog, solved);
+            state.setLastSelectedAction(CONTACT_RUMOR_MYTHOS);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            advanceEncounterQueue();
+            return;
+        }
+
         if (CONTACT_LOCATION.equals(choice)) {
             final boolean[] advanceEncounter = {true};
             if (contactDeckService != null) {
@@ -2689,6 +5413,7 @@ public class EhLogic {
         }
         String id = agent.getId();
         return (pendingSkillImprove != null && pendingSkillImprove.agentId().equals(id))
+                || (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(id))
                 || (pendingSpellChoice != null && pendingSpellChoice.agentId().equals(id))
                 || (pendingLocationMonsterDamage != null && pendingLocationMonsterDamage.agentId().equals(id))
                 || (pendingChosenMonsterDamage != null && pendingChosenMonsterDamage.agentId().equals(id))
@@ -2883,6 +5608,7 @@ public class EhLogic {
                 logger.info("Location contact pull_chosen_monster_combat combat: {}", line);
             }
             if (result.monsterDefeated()) {
+                notifyMonsterDefeatedForMythos(agent, target);
                 state.getBoardMonsters().remove(target);
                 notes.append(" Бой: ")
                         .append(result.monsterName())
@@ -2908,45 +5634,65 @@ public class EhLogic {
     }
 
     private static boolean isAmbushCombatSkillKey(String skillKey) {
-        if (skillKey == null || skillKey.isBlank()) {
-            return false;
-        }
-        String s = skillKey.trim().toLowerCase(Locale.ROOT);
-        return "spawn_random_monster_combat".equals(s) || "spawn_ambush_combat".equals(s);
+        return isAmbushCombatBaseKey(ambushCombatBaseKey(skillKey));
     }
 
     private static boolean isAmbushCombatEffectType(String effectType) {
-        if (effectType == null || effectType.isBlank()) {
+        return isAmbushCombatBaseKey(ambushCombatBaseKey(effectType));
+    }
+
+    private static boolean isAmbushCombatBaseKey(String baseKey) {
+        if (baseKey == null || baseKey.isBlank()) {
             return false;
         }
-        String s = effectType.trim().toLowerCase(Locale.ROOT);
-        return "spawn_random_monster_combat".equals(s) || "spawn_ambush_combat".equals(s);
+        return "spawn_random_monster_combat".equals(baseKey) || "spawn_ambush_combat".equals(baseKey);
+    }
+
+    private static String ambushCombatBaseKey(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String s = raw.trim().toLowerCase(Locale.ROOT);
+        int colon = s.indexOf(':');
+        return colon < 0 ? s : s.substring(0, colon).trim();
+    }
+
+    private static String resolveAmbushMonsterFilter(String rawKey, ContactEffect effect) {
+        if (effect != null && effect.getClueId() != null && !effect.getClueId().isBlank()) {
+            return effect.getClueId().trim();
+        }
+        if (rawKey != null) {
+            int colon = rawKey.indexOf(':');
+            if (colon >= 0 && colon + 1 < rawKey.length()) {
+                return rawKey.substring(colon + 1).trim();
+            }
+        }
+        return "";
     }
 
     /**
-     * Spawns a random non-epic monster at the investigator's location and resolves one combat round.
+     * Spawns a monster at the investigator's location and resolves ambush combat until one side is defeated.
      *
-     * TODO RULES-GAP GAP-AMBUSH-MONSTER: на картах — именованные твари (Deep One, Star Spawn, Cultist…).
-     * Сейчас: любой non-epic из колоды + {@link #applyPullMonsterCombat} = один раунд боя, не «засада до смерти».
-     * Нужно: spawn_ambush_combat:monsterId или фильтр по name/tag; полный пайплайн боя по правилам EH.
-     *
-     * @return {@code true} if the monster was defeated, {@code false} otherwise
+     * @param monsterFilter monster id, {@link com.eldritch.game.AmbushMonsterSelector#DARK_YOUNG_OR_RANDOM},
+     *                      or name ({@code cultist}, {@code deep_one}, …); empty = random non-epic
+     * @return {@code true} if the monster was defeated and the investigator survived
      */
-    private boolean applyAmbushCombatAtInvestigator(GamePlayer agent, StringBuilder notes) {
+    private boolean applyAmbushCombatAtInvestigator(GamePlayer agent, String monsterFilter, StringBuilder notes) {
         if (monsterService == null || combatEncounterService == null) {
             logger.warn("Ambush combat: MonsterService or CombatEncounterService not wired");
             notes.append(" Засада: бой недоступен.");
             return false;
         }
-        List<Monster> pool = monsterService.getNormalMonsters().stream()
-                .filter(m -> m != null && m.getId() != null && !m.getId().isBlank())
-                .filter(m -> isNonEpicMonsterDefinition(m.getId()))
-                .toList();
-        if (pool.isEmpty()) {
-            notes.append(" Засада: нет обычных монстров.");
+        java.util.Optional<com.eldritch.game.Monster> pickedOpt = com.eldritch.game.AmbushMonsterSelector.pick(
+                monsterService,
+                state.getBoardMonsters(),
+                monsterFilter,
+                new java.security.SecureRandom());
+        if (pickedOpt.isEmpty()) {
+            notes.append(" Засада: нет подходящих монстров.");
             return false;
         }
-        Monster pick = pool.get(new java.security.SecureRandom().nextInt(pool.size()));
+        com.eldritch.game.Monster pick = pickedOpt.get();
         String invLoc = agent.getLocation();
         String boardLoc = locationService != null ? locationService.resolveBoardLocationId(invLoc) : invLoc;
         if (boardLoc == null || boardLoc.isBlank()) {
@@ -2960,13 +5706,55 @@ public class EhLogic {
             return false;
         }
         notes.append(" Засада: ")
+                .append(pick.getName())
+                .append(" (")
                 .append(pick.getId())
-                .append(" в ")
+                .append(") в ")
                 .append(boardLoc)
                 .append(".");
-        applyPullMonsterCombat(agent, spawned.getInstanceId(), notes);
-        BoardMonster after = findBoardMonster(spawned.getInstanceId());
-        return after == null;
+        List<String> conditions = agent.getConditionIds() != null ? List.copyOf(agent.getConditionIds()) : List.of();
+        try {
+            CombatEncounterService.CombatDuelResult duel = combatEncounterService.fightMonsterDefinitionUntilDeath(
+                    resolveInvestigatorKey(agent),
+                    pick.getId(),
+                    agent.getCurrentHealth(),
+                    agent.getCurrentSanity(),
+                    spawned.getRemainingToughness(),
+                    100,
+                    conditions,
+                    agent);
+            for (String line : duel.detailedLog()) {
+                logger.info("Ambush combat: {}", line);
+            }
+            agent.setCurrentHealth(Math.max(0, duel.investigatorHealthLeft()));
+            agent.setCurrentSanity(Math.max(0, duel.investigatorSanityLeft()));
+            if (duel.monsterDefeated()) {
+                notifyMonsterDefeatedForMythos(agent, spawned);
+                state.getBoardMonsters().remove(spawned);
+                notes.append(" Бой: ")
+                        .append(duel.monsterName())
+                        .append(" побеждён (")
+                        .append(duel.roundsPlayed())
+                        .append(" раунд(ов)).");
+            } else {
+                spawned.setRemainingToughness(Math.max(0, duel.monsterHealthLeft()));
+                notes.append(" Бой: ")
+                        .append(duel.monsterName())
+                        .append(" выжил (осталось ")
+                        .append(spawned.getRemainingToughness())
+                        .append(", ")
+                        .append(duel.roundsPlayed())
+                        .append(" раунд(ов)).");
+            }
+            if (duel.investigatorDefeated()) {
+                notes.append(" Следователь повержен в засаде.");
+            }
+            return duel.monsterDefeated() && !duel.investigatorDefeated();
+        } catch (RuntimeException ex) {
+            logger.warn("Ambush combat failed: {}", ex.toString());
+            notes.append(" Ошибка засады: ").append(ex.getMessage());
+            return false;
+        }
     }
 
     private boolean isNonEpicMonsterDefinition(String definitionId) {
@@ -3001,6 +5789,15 @@ public class EhLogic {
      * побеждает порядок обхода графа, не правило EH «ближайшее море» при ничьей.
      */
     private void moveBoardClueToNearestSea(Clue boardClue, String fromLocationId, StringBuilder notes) {
+        moveBoardClueToNearestSpace(boardClue, fromLocationId, "sea", "море", notes);
+    }
+
+    private void moveBoardClueToNearestWild(Clue boardClue, String fromLocationId, StringBuilder notes) {
+        moveBoardClueToNearestSpace(boardClue, fromLocationId, "wild", "глушь", notes);
+    }
+
+    private void moveBoardClueToNearestSpace(
+            Clue boardClue, String fromLocationId, String spaceType, String spaceLabelRu, StringBuilder notes) {
         if (boardClue == null || locationService == null) {
             return;
         }
@@ -3008,17 +5805,31 @@ public class EhLogic {
         if (origin == null || origin.isBlank()) {
             origin = boardClue.getCityId();
         }
-        Optional<String> nearest = locationService.findNearestLocationIdWithSpace(origin, "sea");
+        Optional<String> nearest = locationService.findNearestLocationIdWithSpace(origin, spaceType);
         if (nearest.isEmpty()) {
-            notes.append(" Ближайшее море не найдено — улика остаётся на месте.");
+            notes.append(" Ближайшая ").append(spaceLabelRu).append(" не найдена — улика остаётся на месте.");
             return;
         }
         String dest = nearest.get();
         String prev = boardClue.getCityId();
         boardClue.setCityId(dest);
-        notes.append(" Улика перемещена в ближайшее море: ")
+        notes.append(" Улика перемещена в ближайшую ").append(spaceLabelRu).append(": ")
                 .append(dest)
                 .append(prev != null && !prev.isBlank() ? " (было " + prev + ")." : ".");
+    }
+
+    private void moveInvestigatorToNearestWild(GamePlayer agent, StringBuilder notes) {
+        if (agent == null || locationService == null) {
+            return;
+        }
+        Optional<String> nearest = locationService.findNearestLocationIdWithSpace(agent.getLocation(), "wild");
+        if (nearest.isEmpty()) {
+            notes.append(" Ближайшая глушь не найдена — следователь остаётся на месте.");
+            return;
+        }
+        String dest = nearest.get();
+        agent.setLocation(dest);
+        notes.append(" Переход в ближайшую глушь: ").append(dest).append(".");
     }
 
     private void applyMoveChosenMonsterToLocation(String instanceId, String destLocationRaw, StringBuilder notes) {
@@ -3140,7 +5951,7 @@ public class EhLogic {
         return m.getDefinitionId() + "@" + m.getLocationId() + " hp=" + m.getRemainingToughness();
     }
 
-    private boolean applyDamageToChosenMonster(String instanceId, int damage, StringBuilder notes) {
+    private boolean applyDamageToChosenMonster(GamePlayer agent, String instanceId, int damage, StringBuilder notes) {
         if (instanceId == null || instanceId.isBlank() || damage <= 0) {
             logger.warn("Location contact damage_chosen_monster: invalid instanceId={} damage={}", instanceId, damage);
             return false;
@@ -3173,6 +5984,7 @@ public class EhLogic {
                 Math.max(0, next),
                 target.isDefeated());
         if (target.isDefeated()) {
+            notifyMonsterDefeatedForMythos(agent, target);
             board.remove(target);
             notes.append(" Монстр ")
                     .append(target.getDefinitionId())
@@ -3742,7 +6554,8 @@ public class EhLogic {
                 rule.getSkill() == null || rule.getSkill().isBlank() ? "observation" : rule.getSkill());
         if (isAmbushCombatSkillKey(skillKey)) {
             StringBuilder combatNotes = new StringBuilder();
-            boolean won = applyAmbushCombatAtInvestigator(agent, combatNotes);
+            String ambushFilter = resolveAmbushMonsterFilter(rule.getSkill(), null);
+            boolean won = applyAmbushCombatAtInvestigator(agent, ambushFilter, combatNotes);
             if (rule.hasBranchedAfterFirstRoll()) {
                 ContactCardSection sec = won ? rule.getSectionAfterFirstPass() : rule.getSectionAfterFirstFailure();
                 String branchRu = won ? "секция 2 (после победы в засаде)" : "секция 3 (после провала в засаде)";
@@ -4721,6 +7534,9 @@ public class EhLogic {
         Optional<ContactEffect> clueOrGainRandomSpell = effects.stream()
                 .filter(e -> e != null && "clue_or_gain_random_spell".equalsIgnoreCase(e.getType()))
                 .findFirst();
+        Optional<ContactEffect> clueOrCloseGate = effects.stream()
+                .filter(e -> e != null && "clue_or_close_gate".equalsIgnoreCase(e.getType()))
+                .findFirst();
         Optional<ContactEffect> omenTrackChoice = effects.stream()
                 .filter(e -> e != null && "move_omen_no_doom".equalsIgnoreCase(e.getType()))
                 .findFirst();
@@ -4750,6 +7566,9 @@ public class EhLogic {
                         && !"move_chosen_monster".equalsIgnoreCase(e.getType())
                         && !"clue_or_improve_skill".equalsIgnoreCase(e.getType())
                         && !"clue_or_gain_random_spell".equalsIgnoreCase(e.getType())
+                        && !(pendingRumorMythosProcess != null
+                                && "clue_or_close_gate".equalsIgnoreCase(e.getType())
+                                && hasGateAtLocation(agent.getLocation()))
                         && !"move_to_chosen_adjacent".equalsIgnoreCase(e.getType())
                         && !"discard_chosen_asset".equalsIgnoreCase(e.getType())
                         && !"discard_chosen_condition".equalsIgnoreCase(e.getType())
@@ -4809,6 +7628,14 @@ public class EhLogic {
         }
         if (clueOrGainRandomSpell.isPresent() && phase == SearchContactEffectPhase.RESOLUTION_SUCCESS) {
             if (beginClueOrGainRandomSpellChoice(agent, clueOrGainRandomSpell.get(), notes)) {
+                return true;
+            }
+        }
+        if (clueOrCloseGate.isPresent()
+                && phase == SearchContactEffectPhase.RESOLUTION_SUCCESS
+                && pendingRumorMythosProcess != null
+                && hasGateAtLocation(agent.getLocation())) {
+            if (beginRumorClueOrCloseGateChoice(agent, notes)) {
                 return true;
             }
         }
@@ -5713,7 +8540,8 @@ public class EhLogic {
             }
             String op = e.getType().trim().toLowerCase(Locale.ROOT);
             if (isAmbushCombatEffectType(op)) {
-                boolean won = applyAmbushCombatAtInvestigator(agent, notes);
+                String ambushFilter = resolveAmbushMonsterFilter(e.getType(), e);
+                boolean won = applyAmbushCombatAtInvestigator(agent, ambushFilter, notes);
                 i++;
                 if (won) {
                     List<ContactEffect> winOnly = new ArrayList<>();
@@ -5785,31 +8613,32 @@ public class EhLogic {
                 case "heal_health", "restore_health" -> applyHealthDelta(agent, e.amountOr(1));
                 case "heal_sanity", "restore_sanity" -> applySanityDelta(agent, e.amountOr(1));
                 case "add_investigator_clue" -> {
-                    String rawArg = e.getClueId();
-                    boolean randomPick =
-                            rawArg != null && "random".equalsIgnoreCase(rawArg.trim());
-                    String clueId = rawArg;
-                    if (randomPick) {
-                        clueId = randomClueIdForInvestigator();
+                    applyGrantInvestigatorClue(agent, e.getClueId(), notes);
+                }
+                case "close_gate" -> {
+                    if (closeGateAtBoardLocation(agent.getLocation())) {
+                        notes.append(" Врата закрыты.");
+                        if (pendingRumorMythosProcess != null) {
+                            solveActiveMythosProcess(pendingRumorMythosProcess, null);
+                            pendingRumorMythosProcess = null;
+                            notes.append(" Слух снят.");
+                        }
+                    } else {
+                        notes.append(" Нет врат для закрытия.");
                     }
-                    if (clueId != null && !clueId.isBlank()) {
-                        String tid = clueId.trim();
-                        List<String> hand = agent.getClues();
-                        if (hand != null) {
-                            if (hand.contains(tid)) {
-                                notes.append(" Улика ").append(tid).append(" уже в руке (повтор не добавлен).");
-                            } else {
-                                hand.add(tid);
-                                notes.append(" Улика в руке следователя: ").append(tid);
-                                if (randomPick) {
-                                    notes.append(" (случайная из банка улик).");
-                                } else {
-                                    notes.append(".");
-                                }
+                }
+                case "clue_or_close_gate" -> {
+                    if (hasGateAtLocation(agent.getLocation())) {
+                        if (closeGateAtBoardLocation(agent.getLocation())) {
+                            notes.append(" Врата закрыты.");
+                            if (pendingRumorMythosProcess != null) {
+                                solveActiveMythosProcess(pendingRumorMythosProcess, null);
+                                pendingRumorMythosProcess = null;
+                                notes.append(" Слух снят.");
                             }
                         }
-                    } else if (randomPick) {
-                        notes.append(" Банк улик пуст — улика не получена.");
+                    } else {
+                        applyGrantInvestigatorClue(agent, "random", notes);
                     }
                 }
                 case "move_omen_no_doom" ->
@@ -5934,6 +8763,9 @@ public class EhLogic {
                 }
                 case "move_board_clue_to_nearest_sea" ->
                         moveBoardClueToNearestSea(boardClue, agent.getLocation(), notes);
+                case "move_board_clue_to_nearest_wild" ->
+                        moveBoardClueToNearestWild(boardClue, agent.getLocation(), notes);
+                case "move_to_nearest_wild" -> moveInvestigatorToNearestWild(agent, notes);
                 default -> logger.warn("Unknown search contact effect type: {}", e.getType());
             }
         return notes.toString();
@@ -6156,6 +8988,82 @@ public class EhLogic {
         pickRandomSearchContactCondition(agent, pool, notes);
     }
 
+    private boolean spendInvestigatorCluesTotal(int count) {
+        if (count <= 0 || agents == null) {
+            return true;
+        }
+        int remaining = count;
+        for (GamePlayer agent : agents) {
+            if (agent == null || agent.getClues() == null) {
+                continue;
+            }
+            while (remaining > 0 && !agent.getClues().isEmpty()) {
+                agent.getClues().remove(agent.getClues().size() - 1);
+                remaining--;
+            }
+            if (remaining <= 0) {
+                return true;
+            }
+        }
+        return remaining <= 0;
+    }
+
+    private boolean conditionMatchesClassification(String conditionId, String classification) {
+        if (conditionService == null || conditionId == null) {
+            return false;
+        }
+        return conditionService.getConditions().stream()
+                .filter(c -> conditionId.equals(c.getId()))
+                .map(Condition::getClassification)
+                .filter(Objects::nonNull)
+                .anyMatch(c -> classification.equalsIgnoreCase(c.trim()));
+    }
+
+    private boolean conditionMatchesAlias(String conditionId, String alias) {
+        if (conditionService == null || conditionId == null) {
+            return false;
+        }
+        return conditionService.getConditions().stream()
+                .filter(c -> conditionId.equals(c.getId()))
+                .anyMatch(c -> alias.equalsIgnoreCase(c.getName())
+                        || alias.equalsIgnoreCase(c.getClassification()));
+    }
+
+    private boolean isWeaponAssetId(String assetId) {
+        if (assetId == null || assetId.isBlank() || assetService == null) {
+            return false;
+        }
+        return assetService.getAssets().stream()
+                .filter(a -> assetId.equals(a.getId()))
+                .findFirst()
+                .map(a -> a.getClassification() != null
+                        && a.getClassification().toLowerCase(Locale.ROOT).contains("weapon"))
+                .orElse(false);
+    }
+
+    private static boolean matchesDieRange(int roll, String range) {
+        if (range == null || range.isBlank()) {
+            return false;
+        }
+        if (range.contains("_")) {
+            String[] parts = range.split("_");
+            if (parts.length == 2) {
+                try {
+                    int lo = Integer.parseInt(parts[0].trim());
+                    int hi = Integer.parseInt(parts[1].trim());
+                    return roll >= lo && roll <= hi;
+                } catch (NumberFormatException ignored) {
+                    return false;
+                }
+            }
+        }
+        try {
+            return roll == Integer.parseInt(range.trim());
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     private void shuffleSolvedMysteryBackIntoDeck(StringBuilder notes) {
         // TODO RULES-GAP GAP-SHUFFLE-MYSTERY: всегда последняя решённая тайна, не выбор игрока из стека.
         if (state.getMysteriesSolved() <= 0) {
@@ -6182,6 +9090,36 @@ public class EhLogic {
             }
         }
         notes.append(" Счётчик решённых тайн уменьшен; точная карта в колоду не восстановлена.");
+    }
+
+    private void applyGrantInvestigatorClue(GamePlayer agent, String rawArg, StringBuilder notes) {
+        if (agent == null) {
+            return;
+        }
+        boolean randomPick = rawArg != null && "random".equalsIgnoreCase(rawArg.trim());
+        String clueId = rawArg;
+        if (randomPick) {
+            clueId = randomClueIdForInvestigator();
+        }
+        if (clueId != null && !clueId.isBlank()) {
+            String tid = clueId.trim();
+            List<String> hand = agent.getClues();
+            if (hand != null) {
+                if (hand.contains(tid)) {
+                    notes.append(" Улика ").append(tid).append(" уже в руке (повтор не добавлен).");
+                } else {
+                    hand.add(tid);
+                    notes.append(" Улика в руке следователя: ").append(tid);
+                    if (randomPick) {
+                        notes.append(" (случайная из банка улик).");
+                    } else {
+                        notes.append(".");
+                    }
+                }
+            }
+        } else if (randomPick) {
+            notes.append(" Банк улик пуст — улика не получена.");
+        }
     }
 
     private String randomClueIdForInvestigator() {

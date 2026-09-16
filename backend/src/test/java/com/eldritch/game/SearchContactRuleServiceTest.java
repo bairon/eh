@@ -107,10 +107,71 @@ class SearchContactRuleServiceTest {
     }
 
     @Test
+    void shubContact01_city_discardMonsterAndDoomOnFailure() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("shub", "contact01", "city");
+        assertTrue(def.isPresent());
+        assertTrue(def.get().getOnSuccessEffects().stream()
+                .anyMatch(e -> "discard_chosen_monster".equals(e.getType())));
+        assertTrue(def.get().getOnFailureEffects().stream()
+                .anyMatch(e -> "advance_doom".equals(e.getType())));
+    }
+
+    @Test
+    void shubContact03Wild_optionalDarkPactImprovesStrength() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("shub", "contact03", "wild");
+        assertTrue(def.isPresent());
+        assertTrue(def.get().isSkipSkillCheck());
+        assertTrue(def.get().hasOptionalOffer());
+        assertTrue(def.get().getOptionalAcceptExtra().contains("improve_skill:strength"));
+    }
+
+    @Test
+    void shubContact04_city_usesWillTest() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("shub", "contact04", "city");
+        assertTrue(def.isPresent());
+        assertEquals("will", def.get().getSkill());
+    }
+
+    @Test
+    void parsesMoveBoardClueToNearestWild() {
+        var list = SearchContactRuleService.parseEffectList("move_board_clue_to_nearest_wild");
+        assertEquals(1, list.size());
+        assertEquals("move_board_clue_to_nearest_wild", list.get(0).getType());
+    }
+
+    @Test
+    void yogContact07_city_ambushCombat() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("yog", "contact07", "city");
+        assertTrue(def.isPresent());
+        assertEquals("spawn_random_monster_combat:cultist", def.get().getSkill());
+    }
+
+    @Test
+    void loadsSearchContactDescription() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact01", "city");
+        assertTrue(def.isPresent());
+        assertTrue(def.get().getDescription().contains("склад"));
+    }
+
+    @Test
+    void parsesSpawnAmbushCombatWithMonsterFilter() {
+        var list = SearchContactRuleService.parseEffectList("spawn_ambush_combat:deep_one");
+        assertEquals(1, list.size());
+        assertEquals("spawn_ambush_combat", list.get(0).getType());
+        assertEquals("deep_one", list.get(0).getClueId());
+    }
+
+    @Test
     void yogContact02_city_optionalDeclineAndSeaBranch() {
         SearchContactRuleService svc = new SearchContactRuleService();
         Optional<SearchContactDefinition> city = svc.findRule("yog", "contact02", "city");
         assertTrue(city.isPresent());
+        assertTrue(city.get().isSkipSkillCheck());
         assertTrue(city.get().hasOptionalOffer());
         assertTrue(city.get().hasOptionalDecline());
         assertEquals("remove_board_clue", city.get().getOptionalDecline());

@@ -6,6 +6,7 @@ import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocationContactRuleServiceTest {
@@ -240,6 +241,29 @@ class LocationContactRuleServiceTest {
         LocationContactRuleService svc = new LocationContactRuleService();
         SearchContactDefinition def = svc.findRule("asia", "contact08", "sydney").orElseThrow();
         assertTrue(def.isSkipSkillCheck());
-        assertTrue(def.getOnSuccessEffects().stream().anyMatch(e -> "gain_asset".equalsIgnoreCase(e.getType())));
+        assertNotNull(def.getOptionalOffer());
+        assertTrue(def.getOptionalOffer().contains("gain_random_asset"));
+    }
+
+    @Test
+    void loadsDescriptionFromRuleProperties() {
+        Properties p = new Properties();
+        p.setProperty("rule.contact01.arkham.description", "Текст карты");
+        p.setProperty("rule.contact01.arkham.skill", "lore");
+        LocationContactRuleService svc = new LocationContactRuleService("america_contacts.properties", p);
+        SearchContactDefinition def = svc.findRule("america", "contact01", "arkham").orElseThrow();
+        assertEquals("Текст карты", def.getDescription());
+    }
+
+    @Test
+    void loadsLegacyExpeditionPassDescription() {
+        Properties p = new Properties();
+        p.setProperty("amazon.rule.contact01.amazon.description.pass", "Секция 2");
+        p.setProperty("amazon.rule.contact01.amazon.pass.skill", "lore");
+        p.setProperty("amazon.rule.contact01.amazon.fail.skill", "observation");
+        p.setProperty("amazon.rule.contact01.amazon.skill", "strength");
+        LocationContactRuleService svc = new LocationContactRuleService("expedition_contacts.properties", p);
+        SearchContactDefinition def = svc.findRule("expedition:amazon", "contact01", "amazon").orElseThrow();
+        assertEquals("Секция 2", def.getSectionAfterFirstPass().getDescription());
     }
 }

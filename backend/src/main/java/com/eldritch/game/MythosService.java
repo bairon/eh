@@ -62,6 +62,11 @@ public class MythosService {
                 properties.getProperty(prefix + "id"),
                 color,
                 properties.getProperty(prefix + "name"),
+                properties.getProperty(prefix + "description", ""),
+                properties.getProperty(prefix + "intro"),
+                firstNonBlank(
+                        properties.getProperty(prefix + "effect"),
+                        properties.getProperty(prefix + "effectDescription")),
                 subtype,
                 steps,
                 text,
@@ -73,7 +78,8 @@ public class MythosService {
                 properties.getProperty(prefix + "ontokenends"),
                 properties.getProperty(prefix + "rumor"),
                 properties.getProperty(prefix + "contact"),
-                properties.getProperty(prefix + "discard"));
+                properties.getProperty(prefix + "discard"),
+                properties.getProperty(prefix + "ondefeatmonster"));
     }
 
     private List<MythosStep> loadSteps(Properties properties, String prefix) {

@@ -280,6 +280,100 @@ public class CombatEncounterService {
         );
     }
 
+    /**
+     * Repeats combat rounds against one monster until either side dies or the round cap is reached.
+     */
+    public CombatDuelResult fightMonsterDefinitionUntilDeath(
+            String investigatorId,
+            String monsterDefinitionId,
+            int startingHealth,
+            int startingSanity,
+            int startingMonsterToughness,
+            int maxRounds,
+            List<String> activeConditions,
+            GamePlayer skillBonuses) {
+        int roundsLimit = Math.max(1, maxRounds);
+        List<String> conditions = activeConditions == null ? List.of() : List.copyOf(activeConditions);
+        List<String> log = new ArrayList<>();
+        InvestigatorTemplate investigator = requireInvestigator(investigatorId);
+        Monster monster = requireMonsterDefinition(monsterDefinitionId);
+
+        int investigatorHealth = Math.max(0, startingHealth);
+        int investigatorSanity = Math.max(0, startingSanity);
+        int monsterHp = Math.max(1, startingMonsterToughness);
+
+        log.add("=== Duel start ===");
+        log.add("Investigator=" + investigatorId + " hp=" + investigatorHealth + " sanity=" + investigatorSanity
+                + " conditions=" + conditions);
+        log.add("Monster=" + monster.getName() + " (" + monster.getId() + ") hp=" + monsterHp
+                + " horror=" + nn(monster.getHorror()) + " damage=" + nn(monster.getDamage()));
+
+        int round = 0;
+        while (round < roundsLimit && investigatorHealth > 0 && investigatorSanity > 0 && monsterHp > 0) {
+            round++;
+            log.add("--- Round " + round + " ---");
+            CombatSnapshot snapshot = combatResolver.resolve(
+                    investigatorId,
+                    monster.getId(),
+                    nn(monster.getHorror()),
+                    nn(monster.getDamage()),
+                    monsterHp);
+            log.add("Effective monster stats: horror=" + snapshot.getCurrentHorror()
+                    + ", damage=" + snapshot.getCurrentDamage()
+                    + ", toughness=" + snapshot.getCurrentToughness()
+                    + ", appliedEffects=" + snapshot.getAppliedEffects());
+
+            int willPool = Math.max(1, resolveCombatWill(investigator, investigatorId, skillBonuses)
+                    + nn(monster.getTestWillModifier()));
+            SkillCheckService.SkillCheckResult willCheck = skillCheckService.rollWithRuntime(
+                    investigatorId, "will", willPool, conditions, abilityRuntime, random);
+            int sanityLoss = Math.max(0, snapshot.getCurrentHorror() - willCheck.successes());
+            investigatorSanity = Math.max(0, investigatorSanity - sanityLoss);
+            log.add("Will check: pool=" + willPool + ", rolls=" + willCheck.rolls() + ", successes=" + willCheck.successes()
+                    + ", successFaces=" + willCheck.successFaces()
+                    + ", discardedConditions=" + willCheck.discardedConditions()
+                    + ", sanityLoss=" + sanityLoss + ", remainingSanity=" + investigatorSanity);
+
+            int strengthPool = Math.max(1, resolveCombatStrength(investigator, investigatorId, skillBonuses)
+                    + nn(monster.getTestStrengthModifier()));
+            SkillCheckService.SkillCheckResult strengthCheck = skillCheckService.rollWithRuntime(
+                    investigatorId, "strength", strengthPool, conditions, abilityRuntime, random);
+            int healthLoss = Math.max(0, snapshot.getCurrentDamage() - strengthCheck.successes());
+            int monsterDamage = strengthCheck.successes();
+            investigatorHealth = Math.max(0, investigatorHealth - healthLoss);
+            monsterHp = Math.max(0, monsterHp - monsterDamage);
+            log.add("Strength check: pool=" + strengthPool + ", rolls=" + strengthCheck.rolls() + ", successes=" + strengthCheck.successes()
+                    + ", successFaces=" + strengthCheck.successFaces()
+                    + ", discardedConditions=" + strengthCheck.discardedConditions()
+                    + ", healthLoss=" + healthLoss + ", remainingHealth=" + investigatorHealth
+                    + ", monsterDamage=" + monsterDamage + ", monsterHp=" + monsterHp);
+        }
+
+        boolean duelFinishedByDeath = investigatorHealth <= 0 || investigatorSanity <= 0 || monsterHp <= 0;
+        boolean investigatorDefeated = investigatorHealth <= 0 || investigatorSanity <= 0;
+        boolean monsterDefeated = monsterHp <= 0;
+        if (!duelFinishedByDeath) {
+            log.add("Result: duel stopped by round limit " + roundsLimit + ".");
+        }
+        log.add("Final status: investigator=" + (investigatorDefeated ? "defeated" : "survived")
+                + ", monster=" + (monsterDefeated ? "defeated" : "survived"));
+        log.add("=== Duel end ===");
+
+        return new CombatDuelResult(
+                investigatorId,
+                monster.getId(),
+                monster.getName(),
+                round,
+                investigatorHealth,
+                investigatorSanity,
+                monsterHp,
+                investigatorDefeated,
+                monsterDefeated,
+                duelFinishedByDeath,
+                log
+        );
+    }
+
     private static int nn(Integer value) {
         return value == null ? 0 : value;
     }

@@ -29,6 +29,10 @@ public final class OmenTrack {
         return normalizeTrackIndex(currentIndex + 1);
     }
 
+    public static int recedeIndex(int currentIndex) {
+        return normalizeTrackIndex(currentIndex - 1);
+    }
+
     /**
      * Normalizes omen symbols to {@code green}, {@code blue}, or {@code red}.
      * Aliases: comet→green, stars→blue, eclipse→red.

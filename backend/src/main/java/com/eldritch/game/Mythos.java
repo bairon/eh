@@ -7,13 +7,18 @@ import java.util.List;
  * Mythos card definition loaded from {@code mythos_*.properties}.
  * <p>
  * {@link #steps} — ordered icon row (left-to-right, top-to-bottom on the card).
- * {@link #text} — textual effect (Event or Process per {@link #textSubtype}).
+ * {@link #intro} — flavor text (вступление), as printed on the card.
+ * {@link #effect} — rules text under the subtype (оригинал с карты).
+ * {@link #text} — engine DSL for the textual effect (Event or Process).
  * {@link #processReckoning} — reckoning text on an in-play Process card.
  */
 public class Mythos {
     private final String id;
     private final String color;
     private final String name;
+    private final String description;
+    private final String intro;
+    private final String effect;
     private final MythosTextSubtype textSubtype;
     private final List<MythosStep> steps;
     private final String text;
@@ -36,11 +41,16 @@ public class Mythos {
     private final String contact;
     @Deprecated
     private final String discard;
+    @Deprecated
+    private final String onDefeatMonster;
 
     public Mythos(
             String id,
             String color,
             String name,
+            String description,
+            String intro,
+            String effect,
             MythosTextSubtype textSubtype,
             List<MythosStep> steps,
             String text,
@@ -52,10 +62,14 @@ public class Mythos {
             String onTokenEnds,
             String rumor,
             String contact,
-            String discard) {
+            String discard,
+            String onDefeatMonster) {
         this.id = id;
         this.color = color;
         this.name = name;
+        this.description = description;
+        this.intro = intro;
+        this.effect = effect;
         this.textSubtype = textSubtype != null ? textSubtype : MythosTextSubtype.NONE;
         this.steps = steps != null ? List.copyOf(steps) : List.of();
         this.text = text;
@@ -68,6 +82,7 @@ public class Mythos {
         this.rumor = rumor;
         this.contact = contact;
         this.discard = discard;
+        this.onDefeatMonster = onDefeatMonster;
     }
 
     public String getId() {
@@ -80,6 +95,21 @@ public class Mythos {
 
     public String getName() {
         return name;
+    }
+
+    /** Full card text / editor notes ({@code mythNN.description}). */
+    public String getDescription() {
+        return description;
+    }
+
+    /** Flavor introduction (вступление). */
+    public String getIntro() {
+        return intro;
+    }
+
+    /** Original rules text from the card (human-readable). */
+    public String getEffect() {
+        return effect;
     }
 
     public MythosTextSubtype getTextSubtype() {
@@ -160,6 +190,11 @@ public class Mythos {
     @Deprecated
     public String getDiscard() {
         return discard;
+    }
+
+    @Deprecated
+    public String getOnDefeatMonster() {
+        return onDefeatMonster;
     }
 
     @Override

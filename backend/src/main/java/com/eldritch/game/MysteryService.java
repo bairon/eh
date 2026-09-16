@@ -37,8 +37,8 @@ public class MysteryService {
                 properties.getProperty(prefix + "success"),
                 properties.getProperty(prefix + "ondefeat"),
                 properties.getProperty(prefix + "solved"),
-                properties.getProperty(prefix + "onfinal")
-        );
+                properties.getProperty(prefix + "onfinal"),
+                properties.getProperty(prefix + "description", ""));
     }
 
     public List<Mystery> getMysteriesForAncientOne(String ancientOne) {

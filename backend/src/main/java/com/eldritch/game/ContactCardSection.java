@@ -9,6 +9,7 @@ import java.util.List;
  */
 public class ContactCardSection {
 
+    private String description = "";
     private String skill = "observation";
     private int diceBonus;
     private int successesRequired = 1;
@@ -16,6 +17,14 @@ public class ContactCardSection {
     private List<ContactEffect> preRollEffects = new ArrayList<>();
     private List<ContactEffect> onSuccessEffects = new ArrayList<>();
     private List<ContactEffect> onFailureEffects = new ArrayList<>();
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description != null ? description : "";
+    }
 
     public String getSkill() {
         return skill;

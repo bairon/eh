@@ -29,6 +29,9 @@ public class EhState {
     /** Position 0–3 on the 4-slot wheel: green, blue, red, blue. */
     private int currentOmenTrackIndex;
     private String lastMythosCardId;
+    private String lastMythosName;
+    private String lastMythosIntro;
+    private String lastMythosEffect;
     private String activeMysteryId;
     private int activeMysteryProgress;
     private int activeMysteryGoal;
@@ -42,6 +45,12 @@ public class EhState {
     private int elderSignTokensOnCurrentMythos;
     /** In-play Process mythos cards (text + reckoning). */
     private final List<ActiveMythosProcess> activeMythosProcesses = new ArrayList<>();
+    /** Ongoing mythos restrictions while Process cards are in play. */
+    private boolean mythosRestForbidden;
+    private boolean mythosReserveForbidden;
+    private boolean mythosGatesCloseForbidden;
+    /** When true, reckoning skill tests treat all dice as 1 (myth06, myth08 debt). */
+    private boolean mythosReckoningForceOnes;
     /** Rumor tokens on the board. */
     private final List<RumorPlacement> rumorTokens = new ArrayList<>();
     /** Order mysteries were completed (ids), for returning one to the deck from card effects. */
@@ -63,6 +72,16 @@ public class EhState {
         private final String textEffect;
         private final String reckoningEffect;
         private int elderSignTokens;
+        private int healthTokens;
+        private int stackedMonsterToughness;
+        private final String rumorKey;
+        private final String rumorLocationId;
+        private final String contactSpec;
+        private final String testSkill;
+        private final String onSuccess;
+        private final String onTokenEnds;
+        private final String discardCondition;
+        private final String onDefeatMonster;
 
         public ActiveMythosProcess(
                 String mythosCardId,
@@ -70,11 +89,37 @@ public class EhState {
                 String textEffect,
                 String reckoningEffect,
                 int elderSignTokens) {
+            this(mythosCardId, stageColor, textEffect, reckoningEffect, elderSignTokens,
+                    null, null, null, null, null, null, null, null);
+        }
+
+        public ActiveMythosProcess(
+                String mythosCardId,
+                String stageColor,
+                String textEffect,
+                String reckoningEffect,
+                int elderSignTokens,
+                String rumorKey,
+                String rumorLocationId,
+                String contactSpec,
+                String testSkill,
+                String onSuccess,
+                String onTokenEnds,
+                String discardCondition,
+                String onDefeatMonster) {
             this.mythosCardId = mythosCardId;
             this.stageColor = stageColor;
             this.textEffect = textEffect;
             this.reckoningEffect = reckoningEffect;
             this.elderSignTokens = Math.max(0, elderSignTokens);
+            this.rumorKey = rumorKey;
+            this.rumorLocationId = rumorLocationId;
+            this.contactSpec = contactSpec;
+            this.testSkill = testSkill;
+            this.onSuccess = onSuccess;
+            this.onTokenEnds = onTokenEnds;
+            this.discardCondition = discardCondition;
+            this.onDefeatMonster = onDefeatMonster;
         }
 
         public String getMythosCardId() {
@@ -103,6 +148,60 @@ public class EhState {
 
         public void addElderSignTokens(int delta) {
             this.elderSignTokens = Math.max(0, this.elderSignTokens + delta);
+        }
+
+        public int getHealthTokens() {
+            return healthTokens;
+        }
+
+        public void setHealthTokens(int healthTokens) {
+            this.healthTokens = Math.max(0, healthTokens);
+        }
+
+        public void addHealthTokens(int delta) {
+            this.healthTokens = Math.max(0, this.healthTokens + delta);
+        }
+
+        public int getStackedMonsterToughness() {
+            return stackedMonsterToughness;
+        }
+
+        public void addStackedMonsterToughness(int delta) {
+            if (delta > 0) {
+                this.stackedMonsterToughness += delta;
+            }
+        }
+
+        public String getRumorKey() {
+            return rumorKey;
+        }
+
+        public String getRumorLocationId() {
+            return rumorLocationId;
+        }
+
+        public String getContactSpec() {
+            return contactSpec;
+        }
+
+        public String getTestSkill() {
+            return testSkill;
+        }
+
+        public String getOnSuccess() {
+            return onSuccess;
+        }
+
+        public String getOnTokenEnds() {
+            return onTokenEnds;
+        }
+
+        public String getDiscardCondition() {
+            return discardCondition;
+        }
+
+        public String getOnDefeatMonster() {
+            return onDefeatMonster;
         }
     }
 
@@ -341,6 +440,30 @@ public class EhState {
         this.lastMythosCardId = lastMythosCardId;
     }
 
+    public String getLastMythosName() {
+        return lastMythosName;
+    }
+
+    public void setLastMythosName(String lastMythosName) {
+        this.lastMythosName = lastMythosName;
+    }
+
+    public String getLastMythosIntro() {
+        return lastMythosIntro;
+    }
+
+    public void setLastMythosIntro(String lastMythosIntro) {
+        this.lastMythosIntro = lastMythosIntro;
+    }
+
+    public String getLastMythosEffect() {
+        return lastMythosEffect;
+    }
+
+    public void setLastMythosEffect(String lastMythosEffect) {
+        this.lastMythosEffect = lastMythosEffect;
+    }
+
     public String getActiveMysteryId() {
         return activeMysteryId;
     }
@@ -487,5 +610,37 @@ public class EhState {
 
     public List<RumorPlacement> getRumorTokens() {
         return rumorTokens;
+    }
+
+    public boolean isMythosRestForbidden() {
+        return mythosRestForbidden;
+    }
+
+    public void setMythosRestForbidden(boolean mythosRestForbidden) {
+        this.mythosRestForbidden = mythosRestForbidden;
+    }
+
+    public boolean isMythosReserveForbidden() {
+        return mythosReserveForbidden;
+    }
+
+    public void setMythosReserveForbidden(boolean mythosReserveForbidden) {
+        this.mythosReserveForbidden = mythosReserveForbidden;
+    }
+
+    public boolean isMythosGatesCloseForbidden() {
+        return mythosGatesCloseForbidden;
+    }
+
+    public void setMythosGatesCloseForbidden(boolean mythosGatesCloseForbidden) {
+        this.mythosGatesCloseForbidden = mythosGatesCloseForbidden;
+    }
+
+    public boolean isMythosReckoningForceOnes() {
+        return mythosReckoningForceOnes;
+    }
+
+    public void setMythosReckoningForceOnes(boolean mythosReckoningForceOnes) {
+        this.mythosReckoningForceOnes = mythosReckoningForceOnes;
     }
 }
