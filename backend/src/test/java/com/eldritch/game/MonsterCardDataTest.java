@@ -281,26 +281,29 @@ class MonsterCardDataTest {
     }
 
     /**
-     * The Spinner of Webs prints no Sanity loss (the card shows a dash) and will 2; the Zombie Horde
-     * prints neither a Sanity loss nor a Will modifier; the Tick-Tock Men print no Sanity loss at all.
+     * The Spinner of Webs and the Zombie Horde print no Sanity loss (the card shows a dash), so the
+     * field stays blank rather than becoming a zero. Both still print a Will modifier of 2.
+     *
+     * <p>The Tick-Tock Men are the exception in the other direction: their first row is entirely
+     * blank, so they have neither a Sanity loss nor a Will modifier.
      */
     @Test
     void epicMonstersWithNoSanityLossLeaveHorrorBlank() {
         Properties p = ConfigService.getProperties("monsters_epic.properties");
-        for (String id : List.of("monster02", "monster09", "monster16")) {
+        for (String id : List.of("monster02", "monster09", "monster16", "monster23")) {
             String horror = p.getProperty(id + ".horror", "").trim();
             assertEquals("", horror, id + " prints no Sanity loss, so horror must stay blank");
         }
         assertEquals("2", p.getProperty("monster02.testwillmodifier", "").trim());
-        assertEquals("0", p.getProperty("monster09.testwillmodifier", "").trim());
+        assertEquals("2", p.getProperty("monster09.testwillmodifier", "").trim());
     }
 
-    /** The Wind-Walker prints a dash for Sanity loss, which is an explicit zero, not a missing value. */
+    /** The Tick-Tock Men print a blank first row: no Sanity loss and no Will-test modifier. */
     @Test
-    void windWalkerHorrorIsExplicitZero() {
+    void tickTockMenHaveNeitherHorrorNorWillModifier() {
         Properties p = ConfigService.getProperties("monsters_epic.properties");
-        assertEquals("0", p.getProperty("monster23.horror", "").trim());
-        assertEquals("2", p.getProperty("monster23.testwillmodifier", "").trim());
+        assertEquals("", p.getProperty("monster16.horror", "").trim());
+        assertEquals("", p.getProperty("monster16.testwillmodifier", "").trim());
     }
 
     /** Cthylla and Nug name the real subject of their Reckoning instead of a dead token. */
@@ -311,6 +314,19 @@ class MonsterCardDataTest {
                 "Cthylla's Reckoning sends a Deep One to ambush, it does not ambush by itself");
         assertEquals("place_clue_at_monster_location", p.getProperty("monster22.reckoning"),
                 "Nug's Reckoning places a Clue, it does not spawn a Ghoul");
+    }
+
+    /**
+     * The Zombie Horde is the one epic monster whose Toughness is a plain number in the corner box
+     * rather than a "Toughness equals icon + N" line, so it must not be derived from the Ancient One.
+     */
+    @Test
+    void zombieHordeToughnessIsFlatFive() {
+        Properties p = ConfigService.getProperties("monsters_epic.properties");
+        assertEquals("5", p.getProperty("monster09.toughnessbase", "").trim(),
+                "the Zombie Horde prints a flat 5 in the corner");
+        assertEquals("0", p.getProperty("monster09.toughnessmodifier", "").trim(),
+                "a flat Toughness carries no Ancient One modifier");
     }
 
     /**
