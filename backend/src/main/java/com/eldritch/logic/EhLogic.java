@@ -427,7 +427,7 @@ public class EhLogic {
         state.setCurrentExpeditionLocation(null);
         state.setMysteryTokenLocations(new ArrayList<>());
         state.setElderTokensOnCurrentMystery(0);
-        state.setElderSignTokensOnOmen(0);
+        state.setElderTokensOnGreenOmenSpace(0);
         state.setSolvedMysteryIds(new ArrayList<>());
         state.setLastSearchContactDeck(null);
         state.setLastSearchContactId(null);
@@ -8978,17 +8978,28 @@ public class EhLogic {
                             .append(state.getCurrentOmen()).append(".");
                 }
                 case "elder_sign_omen" -> {
-                    // TODO RULES-GAP GAP-ELDER-GREEN: карты требуют «на ЗЕЛЁНОЕ деление» — нет цвета сектора и выбора игрока.
+                    // GAP-ELDER-GREEN (decided 19.09.2026): plain counter, not a per-space model.
+                    // These are Elder tokens («жетоны Древних»), and the cards target the GREEN space
+                    // of the Omen track — the only space any card uses — so one number is lossless and
+                    // the UI just renders it on the green division. Not to be confused with the Omen
+                    // token (which moves) or with Elder Signs (which the rulebook never mentions).
                     int add = e.amountOr(1);
-                    state.setElderSignTokensOnOmen(state.getElderSignTokensOnOmen() + add);
-                    notes.append(" На круг знамений положено ").append(add).append(" жетон(ов) знака старцев.");
+                    state.addElderTokensOnGreenOmenSpace(add);
+                    notes.append(" На зелёное деление круга знамений положено ")
+                            .append(add)
+                            .append(" жетон(ов) Древних (всего: ")
+                            .append(state.getElderTokensOnGreenOmenSpace())
+                            .append(").");
                 }
                 case "discard_elder_sign_omen" -> {
-                    // TODO RULES-GAP GAP-ELDER-GREEN: снятие со счётчика, не с конкретного цветного деления круга.
+                    // GAP-ELDER-GREEN: снятие со счётчика зелёного деления (см. case выше).
                     int rem = e.amountOr(1);
-                    int next = Math.max(0, state.getElderSignTokensOnOmen() - rem);
-                    state.setElderSignTokensOnOmen(next);
-                    notes.append(" Снято ").append(rem).append(" жетон(ов) знака старцев с круга знамений.");
+                    state.addElderTokensOnGreenOmenSpace(-rem);
+                    notes.append(" Снято ")
+                            .append(rem)
+                            .append(" жетон(ов) Древних с круга знамений (осталось: ")
+                            .append(state.getElderTokensOnGreenOmenSpace())
+                            .append(").");
                 }
                 case "spawn_board_clue" -> {
                     spawnOneClueToken();

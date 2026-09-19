@@ -39,8 +39,20 @@ public class EhState {
     private String currentExpeditionLocation;
     private List<String> mysteryTokenLocations = new ArrayList<>();
     private int elderTokensOnCurrentMystery;
-    /** Elder-sign tokens placed on the omen track (minimal model; see search contacts). */
-    private int elderSignTokensOnOmen;
+    /**
+     * Elder tokens («жетоны Древних» — 20 of them in the base box) sitting on the <em>green space</em>
+     * of the Omen track. Azathoth search contacts say «place 1 Elder token on the green space of the
+     * Omen track» / «discard 1 Elder token from the Omen track».
+     *
+     * <p>Deliberately a plain counter, not a per-space model (owner's decision, 19.09.2026): the UI
+     * renders the count on the green division, and the reckoning effects that consume these tokens are
+     * expected to depend only on how many there are. The green space is the only space these cards
+     * ever target, so a single number cannot lose information today.
+     *
+     * <p>Note this is <b>not</b> the Omen token itself ({@link #currentOmenTrackIndex} — «жетон
+     * знамений», the one that moves), and not an Elder Sign (the rulebook never mentions those).
+     */
+    private int elderTokensOnGreenOmenSpace;
     /** Elder-sign tokens on the mythos card currently being resolved (Process cards keep this count). */
     private int elderSignTokensOnCurrentMythos;
     /**
@@ -526,12 +538,33 @@ public class EhState {
         this.elderTokensOnCurrentMystery = elderTokensOnCurrentMystery;
     }
 
-    public int getElderSignTokensOnOmen() {
-        return elderSignTokensOnOmen;
+    /** Elder tokens on the green space of the Omen track; see the field for the modelling rationale. */
+    public int getElderTokensOnGreenOmenSpace() {
+        return elderTokensOnGreenOmenSpace;
     }
 
+    public void setElderTokensOnGreenOmenSpace(int elderTokensOnGreenOmenSpace) {
+        this.elderTokensOnGreenOmenSpace = Math.max(0, elderTokensOnGreenOmenSpace);
+    }
+
+    /** Adds {@code delta} Elder tokens to the green space, clamped at zero (discards cannot go negative). */
+    public void addElderTokensOnGreenOmenSpace(int delta) {
+        this.elderTokensOnGreenOmenSpace = Math.max(0, this.elderTokensOnGreenOmenSpace + delta);
+    }
+
+    /**
+     * @deprecated misnamed: these are Elder tokens, not Elder Signs, and they sit on the green space
+     *             specifically. Use {@link #getElderTokensOnGreenOmenSpace()}.
+     */
+    @Deprecated
+    public int getElderSignTokensOnOmen() {
+        return getElderTokensOnGreenOmenSpace();
+    }
+
+    /** @deprecated see {@link #getElderSignTokensOnOmen()} */
+    @Deprecated
     public void setElderSignTokensOnOmen(int elderSignTokensOnOmen) {
-        this.elderSignTokensOnOmen = elderSignTokensOnOmen;
+        setElderTokensOnGreenOmenSpace(elderSignTokensOnOmen);
     }
 
     public List<String> getSolvedMysteryIds() {

@@ -2,6 +2,8 @@ package com.eldritch.game;
 
 import org.junit.jupiter.api.Test;
 
+import com.eldritch.logic.EhState;
+
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li><b>GAP-AMBUSH-MONSTER</b> — {@code spawn_monster} places without combat, {@code spawn_*_combat} ambushes.</li>
  *   <li><b>GAP-ARTIFACT-ASSET</b> — {@code gain_asset:artifactNN} must be an artifact deck draw.</li>
  *   <li><b>GAP-OPTIONAL-FALLBACK</b> — {@code azathoth.contact05.sea} is a pure yes/no, no skill check.</li>
+ *   <li><b>GAP-ELDER-GREEN</b> — {@code elder_sign_omen} is a plain counter of Elder tokens on the
+ *       green space of the Omen track (owner's decision, 19.09.2026).</li>
  * </ul>
  */
 class Wave3RuleFixesTest {
@@ -111,5 +115,100 @@ class Wave3RuleFixesTest {
         SearchContactDefinition wild = svc.findRule("azathoth", "contact05", "wild").orElseThrow();
         assertEquals("lore", wild.getSkill(), "wild branch really tests lore");
         assertFalse(wild.isSkipSkillCheck());
+    }
+
+    /**
+     * GAP-ELDER-GREEN: the counter is a plain number of Elder tokens and clamps at zero, so a discard
+     * on an empty space cannot drive it negative.
+     */
+    @Test
+    void elderTokenOmenCounterClampsAtZero() {
+        EhState state = new EhState();
+        assertEquals(0, state.getElderTokensOnGreenOmenSpace(), "counter starts empty");
+
+        state.addElderTokensOnGreenOmenSpace(2);
+        assertEquals(2, state.getElderTokensOnGreenOmenSpace());
+
+        state.addElderTokensOnGreenOmenSpace(-1);
+        assertEquals(1, state.getElderTokensOnGreenOmenSpace());
+
+        state.addElderTokensOnGreenOmenSpace(-5);
+        assertEquals(0, state.getElderTokensOnGreenOmenSpace(), "discarding more than present floors at 0");
+
+        // The setter guards too, not just the adder.
+        state.setElderTokensOnGreenOmenSpace(-3);
+        assertEquals(0, state.getElderTokensOnGreenOmenSpace());
+    }
+
+    /** The deprecated alias must still agree with the renamed accessor (old JSON key kept working). */
+    @Test
+    void deprecatedElderSignAliasAgreesWithRenamedAccessor() {
+        EhState state = new EhState();
+        state.addElderTokensOnGreenOmenSpace(3);
+        assertEquals(3, state.getElderSignTokensOnOmen(),
+                "legacy getter must read the same counter so elderSignTokensOnOmen payload stays valid");
+    }
+
+    /**
+     * The four azathoth cards are the whole reason this counter exists. Pin them: two place a token on
+     * the green space, two discard one from the track, and no other search card touches the counter.
+     */
+    @Test
+    void onlyAzathothCardsTouchTheGreenOmenSpace() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+
+        assertTrue(
+                hasEffect(svc, "azathoth", "contact02", "city", "onFailure", "elder_sign_omen"),
+                "contact02.city places an Elder token on failure");
+        assertTrue(
+                hasEffect(svc, "azathoth", "contact04", "sea", "onSuccess", "elder_sign_omen"),
+                "contact04.sea places an Elder token on success");
+        assertTrue(
+                hasEffect(svc, "azathoth", "contact03", "wild", "onSuccess", "discard_elder_sign_omen"),
+                "contact03.wild discards an Elder token on success");
+        assertTrue(
+                hasEffect(svc, "azathoth", "contact05", "wild", "onSuccess", "discard_elder_sign_omen"),
+                "contact05.wild discards an Elder token on success");
+
+        // Every contact rule that mentions the counter must belong to azathoth.
+        for (String ancient : List.of("cthulhu", "yog", "shub")) {
+            for (int i = 1; i <= 8; i++) {
+                String contact = String.format("contact%02d", i);
+                for (String space : List.of("city", "wild", "sea")) {
+                    assertFalse(
+                            svc.findRule(ancient, contact, space)
+                                    .map(Wave3RuleFixesTest::mentionsElderOmen)
+                                    .orElse(false),
+                            ancient + "." + contact + "." + space
+                                    + " must not touch the Omen-track Elder tokens");
+                }
+            }
+        }
+    }
+
+    private static boolean hasEffect(
+            SearchContactRuleService svc,
+            String ancient,
+            String contact,
+            String space,
+            String branch,
+            String effectType) {
+        SearchContactDefinition def = svc.findRule(ancient, contact, space).orElseThrow();
+        List<ContactEffect> effects = "onSuccess".equals(branch)
+                ? def.getOnSuccessEffects()
+                : def.getOnFailureEffects();
+        return effects != null && effects.stream().anyMatch(e -> effectType.equalsIgnoreCase(e.getType()));
+    }
+
+    private static boolean mentionsElderOmen(SearchContactDefinition def) {
+        List<ContactEffect> success = def.getOnSuccessEffects();
+        List<ContactEffect> failure = def.getOnFailureEffects();
+        return (success != null && success.stream().anyMatch(Wave3RuleFixesTest::isElderOmenEffect))
+                || (failure != null && failure.stream().anyMatch(Wave3RuleFixesTest::isElderOmenEffect));
+    }
+
+    private static boolean isElderOmenEffect(ContactEffect e) {
+        return "elder_sign_omen".equalsIgnoreCase(e.getType())
+                || "discard_elder_sign_omen".equalsIgnoreCase(e.getType());
     }
 }

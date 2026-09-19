@@ -236,7 +236,9 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
-        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        // Elder tokens on the green division of the Omen track — the UI draws this count there.
+        payload.put("elderTokensOnGreenOmenSpace", state.getElderTokensOnGreenOmenSpace());
+        payload.put("elderSignTokensOnOmen", state.getElderTokensOnGreenOmenSpace());
         payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
         payload.put("lastSearchContactId", state.getLastSearchContactId());
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
@@ -297,7 +299,8 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
-        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        payload.put("elderTokensOnGreenOmenSpace", state.getElderTokensOnGreenOmenSpace());
+        payload.put("elderSignTokensOnOmen", state.getElderTokensOnGreenOmenSpace());
         payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
         payload.put("lastSearchContactId", state.getLastSearchContactId());
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
@@ -345,7 +348,8 @@ public class EhServer implements InterractionListener {
         payload.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
         payload.put("mysteryTokenLocations", state.getMysteryTokenLocations());
         payload.put("elderTokensOnCurrentMystery", state.getElderTokensOnCurrentMystery());
-        payload.put("elderSignTokensOnOmen", state.getElderSignTokensOnOmen());
+        payload.put("elderTokensOnGreenOmenSpace", state.getElderTokensOnGreenOmenSpace());
+        payload.put("elderSignTokensOnOmen", state.getElderTokensOnGreenOmenSpace());
         payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
         payload.put("lastSearchContactId", state.getLastSearchContactId());
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
