@@ -73,6 +73,31 @@ class MythosTextExecutorTest {
     }
 
     @Test
+    void devouredInvestigatorTokenIsDispatched() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        // Tokens need an investigator prefix to supply the target, as in real contact/mythos data.
+        new MythosTextExecutor().apply("lead_investigator:devoured_investigator", MythosTextPhase.EVENT, ops, log);
+        assertEquals(1, ops.devoured.size(), "token must reach MythosGameOps.devourInvestigator, log=" + log);
+        assertEquals("lead", ops.devoured.get(0));
+        assertTrue(log.stream().anyMatch(l -> l.startsWith("devoured_investigator")), "log=" + log);
+    }
+
+    @Test
+    void devouredInvestigatorTokenCombinesWithOtherEffects() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        new MythosTextExecutor().apply(
+                "lead_investigator:devoured_investigator&lead_investigator:gain_bless",
+                MythosTextPhase.EVENT,
+                ops,
+                log);
+        assertEquals(1, ops.devoured.size());
+        assertEquals("bless", ops.lastConditionAlias, "the second effect must still resolve");
+        assertEquals("lead", ops.lastConditionTarget);
+    }
+
+    @Test
     void leadInvestigatorGainBless() {
         RecordingOps ops = new RecordingOps();
         List<String> log = new ArrayList<>();
@@ -145,6 +170,7 @@ class MythosTextExecutorTest {
         String optionalInnerExpr;
         boolean selectRequested;
         List<String> selectOptions = List.of();
+        final List<String> devoured = new ArrayList<>();
 
         @Override
         public int investigatorCount() {
@@ -363,6 +389,16 @@ class MythosTextExecutorTest {
         @Override
         public boolean isInvestigatorDefeated(GamePlayer agent) {
             return false;
+        }
+
+        @Override
+        public void devourInvestigator(GamePlayer agent) {
+            devoured.add(agent != null ? agent.getId() : null);
+        }
+
+        @Override
+        public boolean isInvestigatorDevoured(GamePlayer agent) {
+            return agent != null && devoured.contains(agent.getId());
         }
 
         @Override

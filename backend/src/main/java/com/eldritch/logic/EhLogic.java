@@ -50,8 +50,11 @@ public class EhLogic {
      * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
      * TODO RULES-GAP INDEX (search/location contacts) — упрощения ≠ правила EH.
      * Полный список и привязка к картам: search_contacts.properties (шапка файла).
-     * GAP-ELDER-GREEN, GAP-DELAYED, GAP-OMEN-PLAYER, GAP-OMEN-ROTATE, GAP-AMBUSH-MONSTER,
-     * GAP-NEAREST-SEA, GAP-ARTIFACT-ASSET, GAP-SPELL-NAME, GAP-OPTIONAL-FALLBACK, GAP-SHUFFLE-MYSTERY
+     * GAP-ELDER-GREEN, GAP-OMEN-PLAYER, GAP-DELAYED,
+     * GAP-NEAREST-SEA, GAP-NEAREST-WILD, GAP-SPELL-NAME, GAP-SHUFFLE-MYSTERY
+     * Закрыто: GAP-OMEN-ROTATE (фаза мифа верна), GAP-DEVOURED (devoured_investigator),
+     * GAP-AMBUSH-MONSTER (spawn_monster без боя), GAP-ARTIFACT-ASSET (изъятие из колоды),
+     * GAP-OPTIONAL-FALLBACK (skipCheck), GAP-DARKPACT-DEVOURED.
      * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
      */
 
@@ -1935,6 +1938,16 @@ public class EhLogic {
             }
 
             @Override
+            public void devourInvestigator(GamePlayer agent) {
+                EhLogic.this.applyDevourInvestigator(agent, new StringBuilder());
+            }
+
+            @Override
+            public boolean isInvestigatorDevoured(GamePlayer agent) {
+                return agent != null && state.isInvestigatorDevoured(agent.getId());
+            }
+
+            @Override
             public void spawnMonstersOnExpedition(int count) {
                 String loc = state.getCurrentExpeditionLocation();
                 if (loc == null || loc.isBlank()) {
@@ -2623,6 +2636,43 @@ public class EhLogic {
             }
 
             @Override
+            public String nearestLocationWithClue(BoardMonster monster) {
+                return EhLogic.this.nearestBoardLocationWithClue(monster);
+            }
+
+            @Override
+            public void discardClueAt(String locationId) {
+                EhLogic.this.discardOneClueAt(locationId);
+            }
+
+            @Override
+            public void placeClueAt(String locationId) {
+                EhLogic.this.placeOneClueAt(locationId);
+            }
+
+            @Override
+            public void spawnMonsterAt(String monsterKey, BoardMonster monster) {
+                EhLogic.this.spawnBoardMonsterAtMonster(monsterKey, monster);
+            }
+
+            @Override
+            public void openGateAt(String locationId) {
+                EhLogic.this.openOneGateAt(locationId);
+            }
+
+            @Override
+            public int investigatorCount() {
+                return Math.max(1, EhLogic.this.investigatorCount());
+            }
+
+            @Override
+            public void moveBoardMonster(BoardMonster monster, String locationId) {
+                if (monster != null && locationId != null && !locationId.isBlank()) {
+                    monster.setLocationId(locationId);
+                }
+            }
+
+            @Override
             public void removeBoardMonster(BoardMonster monster) {
                 if (monster != null) {
                     state.getBoardMonsters().remove(monster);
@@ -2654,6 +2704,11 @@ public class EhLogic {
                 if (agent != null) {
                     pickRandomConditionByKey(agent, "detained", new StringBuilder());
                 }
+            }
+
+            @Override
+            public void devourInvestigator(GamePlayer agent) {
+                EhLogic.this.applyDevourInvestigator(agent, new StringBuilder());
             }
 
             @Override
@@ -2833,16 +2888,120 @@ public class EhLogic {
             return;
         }
         int players = agents != null ? agents.size() : 1;
-        int max = monsterService.getNormalMonsters().stream()
+        int max = monsterService.getNormalMonsters(Locale.ENGLISH).stream()
                 .filter(m -> monster.getDefinitionId().equals(m.getId()))
                 .findFirst()
                 .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
-                .orElseGet(() -> monsterService.getEpicMonsters().stream()
+                .orElseGet(() -> monsterService.getEpicMonsters(Locale.ENGLISH).stream()
                         .filter(m -> monster.getDefinitionId().equals(m.getId()))
                         .findFirst()
                         .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
                         .orElse(monster.getRemainingToughness()));
         monster.setRemainingToughness(max);
+    }
+
+    /**
+     * Nearest location holding a Clue, measured by graph distance from {@code monster}'s location.
+     *
+     * <p>The Mi-go's Reckoning sends the monster to the nearest location carrying a Clue and discards
+     * that Clue, so the destination depends on board content rather than on a location type.
+     */
+    private String nearestBoardLocationWithClue(BoardMonster monster) {
+        if (monster == null || locationService == null || state.getVisibleClues() == null) {
+            return null;
+        }
+        Set<String> clueLocations = new HashSet<>();
+        for (Clue clue : state.getVisibleClues()) {
+            if (clue != null && clue.getCityId() != null && !clue.getCityId().isBlank()) {
+                clueLocations.add(clue.getCityId());
+            }
+        }
+        if (clueLocations.isEmpty()) {
+            return null;
+        }
+        return locationService.findNearestLocationIdWhere(monster.getLocationId(),
+                        loc -> loc != null && loc.getId() != null && clueLocations.contains(loc.getId()))
+                .orElse(null);
+    }
+
+    /**
+     * Removes one Clue from {@code locationId}. A Clue is never duplicated on the board, so the first
+     * match is discarded; when the location holds none the call is a no-op.
+     */
+    private void discardOneClueAt(String locationId) {
+        if (locationId == null || locationId.isBlank() || state.getVisibleClues() == null) {
+            return;
+        }
+        Clue found = null;
+        for (Clue clue : state.getVisibleClues()) {
+            if (clue != null && locationId.equalsIgnoreCase(clue.getCityId())) {
+                found = clue;
+                break;
+            }
+        }
+        if (found != null) {
+            state.getVisibleClues().remove(found);
+        }
+    }
+
+    /**
+     * Takes one Clue out of the bank and places it on {@code locationId}.
+     *
+     * <p>The Nug's Reckoning orders the investigators to place a Clue on the monster's location, so
+     * the Clue comes from the pool rather than from a location already on the board. The Clue keeps
+     * its own {@code cityId} field untouched: the token's printed city is irrelevant once it sits on
+     * a location, and only the board placement (derived from {@code locationId}) is authoritative.
+     */
+    private void placeOneClueAt(String locationId) {
+        if (locationId == null || locationId.isBlank() || state.getVisibleClues() == null) {
+            return;
+        }
+        Clue next = depo != null ? depo.acquireClue() : null;
+        if (next == null) {
+            logger.info("Clue bank empty — cannot place clue at {}", locationId);
+            return;
+        }
+        Clue placed = new Clue(next.getId(), locationId.trim(), next.getFaceImage(), next.getBackImage());
+        state.getVisibleClues().add(placed);
+        logger.info("Clue {} placed at location {} by reckoning", placed.getId(), locationId);
+    }
+
+    /**
+     * Spawns one non-epic monster on the board where {@code monster} currently stands.
+     *
+     * <p>Used by monster Reckonings that call for a specific minion (for example the Deep One that
+     * Cthylla's Reckoning sends to ambush the nearest investigator).
+     */
+    /**
+     * Opens one gate on {@code locationId} for a monster Reckoning.
+     *
+     * <p>{@link #openOneGateFromStack()} places a gate on the city printed on the token, which is the
+     * behaviour mythos text needs. The Dunwich Horror's Reckoning instead opens the gate where the
+     * monster stands, so the drawn portal is re-pointed at that location.
+     */
+    private void openOneGateAt(String locationId) {
+        if (locationId == null || locationId.isBlank() || depo == null) {
+            return;
+        }
+        Portal next = depo.acquirePortal();
+        if (next == null) {
+            return;
+        }
+        // A gate is positioned by its cityId, so re-pointing the drawn token is enough.
+        next.setCityId(locationId.trim());
+        state.getVisiblePortals().add(next);
+        logger.info("Gate opened at {} by monster reckoning", locationId);
+    }
+
+    private void spawnBoardMonsterAtMonster(String monsterKey, BoardMonster monster) {
+        if (monsterKey == null || monsterKey.isBlank() || monster == null) {
+            return;
+        }
+        String loc = monster.getLocationId();
+        if (loc == null || loc.isBlank()) {
+            return;
+        }
+        spawnBoardMonster(loc, monsterKey.trim(), Math.max(1, investigatorCount()));
     }
 
     private void spawnEpicMonsterByName(String epicKey, String locationId) {
@@ -3030,9 +3189,25 @@ public class EhLogic {
                     }
                 });
     }
+/**
+     * Reckoning step «имущество» — Spec/0_EH_rules.txt L873–874 places it after Process mythos and
+     * before investigator conditions. Resolves reckoning text of every asset held by any investigator.
+     */
+    private void playAssetReckoningOnly(ReckoningExecutor executor, ReckoningGameOps ops, List<String> log) {
+        if (agents == null) {
+            return;
+        }
+        for (GamePlayer agent : agents) {
+            if (agent == null || agent.getAssets() == null || agent.getAssets().isEmpty()) {
+                continue;
+            }
+            executor.executeAssetReckoning(agent, new ArrayList<>(agent.getAssets()), ops, log);
+        }
+    }
 
     /**
-     * Reckoning order: monsters → Ancient One sheet → Process mythos → assets → conditions.
+     * Reckoning order (Spec/0_EH_rules.txt L873–874):
+     * monsters → Ancient One sheet → Process mythos → <b>assets</b> → investigator conditions.
      */
     private void playMythosReckoning(List<String> log) {
         playMonsterReckoningOnly(log);
@@ -3040,6 +3215,7 @@ public class EhLogic {
         playProcessReckoningOnly(log);
         ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
         ReckoningGameOps ops = createReckoningGameOps();
+        playAssetReckoningOnly(executor, ops, log);
         if (agents != null) {
             for (GamePlayer agent : agents) {
                 if (agent == null || agent.getConditionIds() == null) {
@@ -5554,7 +5730,9 @@ public class EhLogic {
     }
 
     private void applyPullMonsterCombat(GamePlayer agent, String instanceId, StringBuilder notes) {
-        // TODO RULES-GAP GAP-AMBUSH-MONSTER: один раунд боя (fightMonsterDefinition), не полный бой/засада до исхода.
+        // Замечание (не GAP-AMBUSH-MONSTER): «втянуть монстра в бой» — это упрощённый одноразовый
+        // обмен ударами (fightMonsterDefinition), а не полный бой до исхода. Отличать от
+        // spawn_monster (выложить без боя) и spawn_ambush_combat (засада с боем до исхода).
         BoardMonster target = findBoardMonster(instanceId);
         if (target == null || target.isDefeated()) {
             logger.info("Location contact pull_chosen_monster_combat: monster missing instanceId={}", instanceId);
@@ -5635,6 +5813,54 @@ public class EhLogic {
 
     private static boolean isAmbushCombatSkillKey(String skillKey) {
         return isAmbushCombatBaseKey(ambushCombatBaseKey(skillKey));
+    }
+
+    /**
+     * {@code spawn_monster[:filter]} — «выложите монстра в свою локацию» <b>без боя</b>
+     * (Spec L896–903 «Наплыв монстров» и карты вида «выложите 1 монстра в свою локацию»).
+     *
+     * <p>Это отличается от {@code spawn_ambush_combat}, который выкладывает монстра и сразу
+     * начинает бой до исхода (GAP-AMBUSH-MONSTER).
+     */
+    private static boolean isSpawnMonsterOnlyKey(String effectType) {
+        return "spawn_monster".equals(ambushCombatBaseKey(effectType));
+    }
+
+    /**
+     * Spawns a monster at the investigator's location without starting combat.
+     *
+     * @param monsterFilter monster id, name ({@code cultist}, {@code deep_one}, …) or empty = random non-epic
+     */
+    private void applySpawnMonsterOnlyAtInvestigator(GamePlayer agent, String monsterFilter, StringBuilder notes) {
+        if (monsterService == null) {
+            logger.warn("spawn_monster: MonsterService not wired");
+            notes.append(" Выложить монстра не удалось.");
+            return;
+        }
+        java.util.Optional<com.eldritch.game.Monster> pickedOpt = com.eldritch.game.AmbushMonsterSelector.pick(
+                monsterService,
+                state.getBoardMonsters(),
+                monsterFilter,
+                new java.security.SecureRandom());
+        if (pickedOpt.isEmpty()) {
+            notes.append(" Нет подходящих монстров для выставления.");
+            return;
+        }
+        com.eldritch.game.Monster pick = pickedOpt.get();
+        String invLoc = agent.getLocation();
+        String boardLoc = locationService != null ? locationService.resolveBoardLocationId(invLoc) : invLoc;
+        if (boardLoc == null || boardLoc.isBlank()) {
+            boardLoc = invLoc;
+        }
+        int invCount = Math.max(1, agents != null ? agents.size() : 1);
+        spawnBoardMonster(boardLoc, pick.getId(), invCount);
+        notes.append(" Выложен монстр ")
+                .append(pick.getName())
+                .append(" (")
+                .append(pick.getId())
+                .append(") в ")
+                .append(boardLoc)
+                .append(" (без боя).");
     }
 
     private static boolean isAmbushCombatEffectType(String effectType) {
@@ -7088,6 +7314,13 @@ public class EhLogic {
         return true;
     }
 
+    /**
+     * Grants a specific artifact card by id, <b>removing it from the artifact deck</b> so the same
+     * physical card cannot end up in two investigators' hands (GAP-ARTIFACT-ASSET).
+     *
+     * <p>If the card is no longer in the deck it was already taken (someone holds it or it was
+     * discarded), so the grant is refused and logged rather than silently duplicating the card.
+     */
     private void grantSearchContactArtifactById(GamePlayer agent, String artifactId, StringBuilder notes) {
         if (artifactId == null || artifactId.isBlank() || agent.getAssets() == null) {
             return;
@@ -7100,10 +7333,18 @@ public class EhLogic {
             notes.append(" Артефакт ").append(id).append(" не найден в данных.");
             return;
         }
-        if (!agent.getAssets().contains(id)) {
-            agent.getAssets().add(id);
-            notes.append(" Получен артефакт ").append(id).append(".");
+        if (agent.getAssets().contains(id)) {
+            notes.append(" Артефакт ").append(id).append(" уже у сыщика.");
+            return;
         }
+        Artifact taken = depo != null ? depo.acquireArtifactMatching(a -> a != null && id.equals(a.getId())) : null;
+        if (depo != null && taken == null) {
+            logger.info("Artifact {} already taken from the deck; grant refused", id);
+            notes.append(" Артефакт ").append(id).append(" уже взят кем-то другим.");
+            return;
+        }
+        agent.getAssets().add(id);
+        notes.append(" Получен артефакт ").append(id).append(".");
     }
 
     private void grantSearchContactArtifactByName(GamePlayer agent, String artifactName, StringBuilder notes) {
@@ -7118,6 +7359,65 @@ public class EhLogic {
         }
         grantSearchContactArtifactById(agent, idOpt.get(), notes);
     }
+
+    /**
+     * «Сожранный сыщик» — Spec/flash-reference.txt L52–63:
+     * <ol>
+     *   <li>теряет ВСЁ имущество (активы, улики, заклинания, состояния);</li>
+     *   <li>безысходность повышается на 1;</li>
+     *   <li>фишка сыщика перемещается в ближайший город;</li>
+     *   <li>сыщик выбывает из игры навсегда — в конце фазы Мифа игрок может взять нового.</li>
+     * </ol>
+     * Отличие от «побеждён»: побеждённый сыщик может вернуться в игру, сожранный — нет.
+     */
+    private void applyDevourInvestigator(GamePlayer agent, StringBuilder notes) {
+        if (agent == null) {
+            return;
+        }
+        String id = agent.getId();
+        if (state.isInvestigatorDevoured(id)) {
+            notes.append(" Сыщик уже сожран.");
+            return;
+        }
+        if (agent.getAssets() != null) {
+            agent.getAssets().clear();
+        }
+        if (agent.getClues() != null) {
+            agent.getClues().clear();
+        }
+        if (agent.getSpells() != null) {
+            agent.getSpells().clear();
+        }
+        if (agent.getConditionIds() != null) {
+            agent.getConditionIds().clear();
+        }
+        state.addDevouredInvestigatorId(id);
+        state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + 1));
+        moveInvestigatorToNearestCity(agent);
+        notes.append(" Сыщик сожран: имущество сброшено, безысходность +1, фишка в ближайшем городе (")
+                .append(agent.getLocation())
+                .append(").");
+    }
+
+    /** Moves an investigator token to the nearest city space (nearest_city; see «сожран»/«побеждён»). */
+    private void moveInvestigatorToNearestCity(GamePlayer agent) {
+        if (agent == null || locationService == null) {
+            return;
+        }
+        String from = agent.getLocation();
+        if (from == null || from.isBlank()) {
+            return;
+        }
+        Optional<Location> here = locationService.findById(from);
+        if (here.isPresent() && "city".equalsIgnoreCase(here.get().getSpace())) {
+            return;
+        }
+        String nearest = locationService.findNearestLocationIdWithSpace(from, "city").orElse(null);
+        if (nearest != null && !nearest.isBlank()) {
+            agent.setLocation(nearest);
+        }
+    }
+
 
     /** {@code gain_artifact} — верх колоды; {@code gain_artifact:id}; {@code gain_artifact:tome} — книга-артефакт из колоды. */
     private void grantArtifactFromDeck(GamePlayer agent, String artifactIdRaw, StringBuilder notes) {
@@ -8539,6 +8839,13 @@ public class EhLogic {
                 continue;
             }
             String op = e.getType().trim().toLowerCase(Locale.ROOT);
+            if (isSpawnMonsterOnlyKey(op)) {
+                // «Выложите монстра в свою локацию» — выставление БЕЗ боя (GAP-AMBUSH-MONSTER).
+                String spawnFilter = resolveAmbushMonsterFilter(e.getType(), e);
+                applySpawnMonsterOnlyAtInvestigator(agent, spawnFilter, notes);
+                i++;
+                continue;
+            }
             if (isAmbushCombatEffectType(op)) {
                 String ambushFilter = resolveAmbushMonsterFilter(e.getType(), e);
                 boolean won = applyAmbushCombatAtInvestigator(agent, ambushFilter, notes);
@@ -8644,32 +8951,28 @@ public class EhLogic {
                 case "move_omen_no_doom" ->
                         logger.warn("move_omen_no_doom must be resolved via beginOmenTrackChoice, not direct apply");
                 case "delayed" -> {
-                    // TODO RULES-GAP GAP-DELAYED: эффект «задержаны»/detained на карте ≠ случайный obstacle из пула.
-                    // См. ConditionService.getConditionIdsForDelayedSearchContact; предпочтительно gain_random_condition:detained.
-                    List<String> pool = conditionService.getConditionIdsForDelayedSearchContact();
-                    if (pool.isEmpty()) {
-                        notes.append(" Задержаны (нет подходящих карт состояний в данных).");
-                        break;
-                    }
-                    String pick = pool.get(new java.security.SecureRandom().nextInt(pool.size()));
-                    List<String> conds = agent.getConditionIds();
-                    if (conds != null && !conds.contains(pick)) {
-                        conds.add(pick);
-                        notes.append(" Задержаны: карта состояния ").append(pick).append(".");
-                    }
+                    // GAP-DELAYED: на картах контактов «задержаны»/«вы задержаны» — это состояние
+                    // «Заключение» (detained). Пула obstacle здесь нет: берём detained по name=,
+                    // как в ConditionService.getConditionIdsByClassificationOrName("detained").
+                    pickRandomConditionByKey(agent, "detained", notes);
                 }
                 case "gain_condition" -> applySearchContactGainCondition(agent, e.getClueId(), notes);
                 case "gain_asset" -> {
-                    // TODO RULES-GAP GAP-ARTIFACT-ASSET: artifactNN кладётся в assets по id, минуя колоду/сброс артеfactов.
+                    // GAP-ARTIFACT-ASSET (closed): artifactNN — это карта из колоды артефактов,
+                    // а не вещь по id. Раньше id клался в руку напрямую, из-за чего одна и та же
+                    // карта могла оказаться у двух сыщиков.
                     String aid = e.getClueId();
-                    if (aid != null && !aid.isBlank() && agent.getAssets() != null) {
+                    if (aid != null && !aid.isBlank() && isKnownArtifactId(aid.trim())) {
+                        grantArtifactFromDeck(agent, aid.trim(), notes);
+                    } else if (aid != null && !aid.isBlank() && agent.getAssets() != null) {
                         agent.getAssets().add(aid.trim());
                         notes.append(" Актив: ").append(aid.trim()).append(".");
                     }
                 }
                 case "gain_artifact" -> grantArtifactFromDeck(agent, e.getClueId(), notes);
                 case "rotate_omen_forward" -> {
-                    // TODO RULES-GAP GAP-OMEN-ROTATE: сдвиг без роста безысходности; на столе может отличаться от мифа.
+                    // GAP-OMEN-ROTATE: закрыт — сдвиг жетона БЕЗ роста безысходности здесь намеренный
+                    // (фаза мифа применяет doom отдельно, см. applyAdvanceOmenAndDoom).
                     rotateOmen();
                     notes.append(" Жетон знамений сдвинут на 1 (без роста безысходности) → ")
                             .append(state.getCurrentOmen()).append(".");
@@ -8707,6 +9010,11 @@ public class EhLogic {
                         String pick = pickLowestEffectiveSkillForImproveAny(agent);
                         applySkillImprove(agent, pick, 1, notes);
                     }
+                }
+                case "devoured_investigator", "devoured" -> {
+                    // GAP-DEVOURED (closed): «Вы сожраны» — сброс имущества, безысходность +1,
+                    // фишка в ближайший город; сыщик выбывает из игры навсегда (Spec L52–63).
+                    applyDevourInvestigator(agent, notes);
                 }
                 case "advance_doom", "increase_doom" -> {
                     int add = e.amountOr(1);
@@ -8844,8 +9152,17 @@ public class EhLogic {
      * Случайное заклинание из колоды, не в руке. Фильтр — подстрока {@code classification}
      * ({@code incantation} = чары, {@code ritual} = ритуал); алиасы {@code charm|charms} → incantation.
      */
-    /** {@code gain_spell} — верхняя карта колоды ({@link Depo#acquireSpell()}); фильтр {@code :incantation|:ritual|:name}.
-     * TODO RULES-GAP GAP-SPELL-NAME: перебор верха колоды до совпадения name, не grant_spell:spell09 и не выбор из колоды. */
+    /**
+     * {@code gain_spell} — draws from the top of the deck ({@link Depo#acquireSpell()}),
+     * discarding cards until one matches the filter {@code :incantation|:ritual|:name}.
+     *
+     * <p>A filter naming a spell that is <em>also</em> the first card drawn must still be able to
+     * satisfy itself: the matching card is inspected once, and if its own name matches it is taken.
+     * Previously the first drawn card was skipped unconditionally, so
+     * {@code gain_spell:clairvoyance} (and {@code mists_of_rlyeh}, the first card of its
+     * classification) could never be granted — the loop burned 64 draws, returned all of them and
+     * reported the deck as exhausted.
+     */
     private void grantTopSpellFromDeck(GamePlayer agent, String filterRaw, StringBuilder notes) {
         if (depo == null) {
             return;
@@ -8855,26 +9172,28 @@ public class EhLogic {
             return;
         }
         String f = normalizeSpellClassificationFilter(filterRaw);
-        Spell spell;
+        Spell spell = null;
+        List<Spell> skipped = new ArrayList<>();
         if (f.isEmpty() && (filterRaw == null || filterRaw.isBlank())) {
             spell = depo.acquireSpell();
         } else {
-            spell = null;
-            List<Spell> skipped = new ArrayList<>();
-            for (int guard = 0; guard < 64; guard++) {
+            int drawn = 0;
+            while (drawn < SPELL_SEARCH_LIMIT) {
                 Spell s = depo.acquireSpell();
                 if (s == null) {
                     break;
                 }
+                drawn++;
                 if (matchesSpellFilter(s, filterRaw)) {
+                    // The first card drawn is a legitimate candidate, so check before skipping.
                     spell = s;
                     break;
                 }
                 skipped.add(s);
             }
-            for (Spell s : skipped) {
-                depo.returnSpell(s);
-            }
+        }
+        for (Spell s : skipped) {
+            depo.returnSpell(s);
         }
         if (spell == null || spell.getId() == null || spell.getId().isBlank()) {
             notes.append(" Колода заклинаний пуста")
@@ -8913,6 +9232,12 @@ public class EhLogic {
         notes.append(" Заклинание: ").append(pickId).append(".");
     }
 
+    /**
+     * How many cards {@code gain_spell:<filter>} may draw while looking for a match, so a filter
+     * matching nothing cannot cycle the whole deck indefinitely.
+     */
+    private static final int SPELL_SEARCH_LIMIT = 64;
+
     private static String normalizeSpellClassificationFilter(String raw) {
         if (raw == null || raw.isBlank()) {
             return "";
@@ -8924,6 +9249,16 @@ public class EhLogic {
         return f;
     }
 
+    /**
+     * Whether a drawn spell satisfies the filter.
+     *
+     * <p>The name comparison is match-the-first: a spell whose {@code name} matches is taken as
+     * soon as it is drawn. Several names in {@code spells.properties} are declared by two
+     * {@code spellNN.id} rows ({@code clairvoyance}, {@code wither}, {@code shriveling},
+     * {@code conjuration}, {@code mists_of_rlyeh}, {@code instill_bravery}) — those are the
+     * alternate-printing variants of one card, so either version answers to the name and the
+     * earlier slot simply comes out of the deck first.
+     */
     private static boolean matchesSpellFilter(Spell spell, String filterRaw) {
         if (filterRaw == null || filterRaw.isBlank()) {
             return true;

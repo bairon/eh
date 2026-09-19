@@ -103,7 +103,13 @@ class SearchContactRuleServiceTest {
         assertTrue(def.isPresent());
         assertTrue(def.get().hasOptionalOffer());
         assertEquals("?acquire(dark_pact&&ttka_halot)", def.get().getOptionalOffer());
-        assertFalse(def.get().isSkipSkillCheck());
+        // GAP-OPTIONAL-FALLBACK (closed): the card text is a plain yes/no offer ("Можете взять
+        // состояние Тёмная сделка, чтобы получить эту улику…"), so there is no skill check.
+        // Previously skipCheck was unset, which left a lore fallback that could silently
+        // auto-succeed the card — the very thing this test's name guards against.
+        assertTrue(def.get().isSkipSkillCheck(), "optional-only card must not run a skill check");
+        assertTrue(def.get().getOnSuccessEffects().isEmpty(), "no auto-success effects");
+        assertTrue(def.get().getOnFailureEffects().isEmpty(), "no fallback failure effects");
     }
 
     @Test
@@ -151,11 +157,32 @@ class SearchContactRuleServiceTest {
     }
 
     @Test
-    void loadsSearchContactDescription() {
+    void loadsSearchContactDescriptionAsLocalizationKey() {
+        // Rule decks are language-neutral: the description holds a key, not prose.
         SearchContactRuleService svc = new SearchContactRuleService();
         Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact01", "city");
         assertTrue(def.isPresent());
-        assertTrue(def.get().getDescription().contains("склад"));
+
+        String description = def.get().getDescription();
+        assertTrue(description.startsWith("card.search."),
+                "expected a localization key, got: " + description);
+        assertEquals("card.search.azathoth.contact01.city", description);
+    }
+
+    @Test
+    void resolvesSearchContactDescriptionToRussianText() {
+        // With a resolver injected, the key resolves to the card's actual Russian text.
+        SearchContactRuleService svc = new SearchContactRuleService(
+                new com.eldritch.staticdata.MessageResolver());
+        svc.setLocale(new java.util.Locale("ru"));
+
+        Optional<SearchContactDefinition> def = svc.findRule("azathoth", "contact01", "city");
+        assertTrue(def.isPresent());
+
+        String description = def.get().getDescription();
+        assertFalse(description.startsWith("card."), "key was not resolved: " + description);
+        assertTrue(description.contains("склад"),
+                "expected the warehouse card text, got: " + description);
     }
 
     @Test

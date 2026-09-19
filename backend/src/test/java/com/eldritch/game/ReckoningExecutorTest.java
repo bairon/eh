@@ -22,6 +22,127 @@ class ReckoningExecutorTest {
     }
 
     @Test
+    void miGoReckoningMovesMonsterToClueLocationAndDiscardsIt() {
+        RecordingOps ops = new RecordingOps();
+        ops.nearestClueLocation = "london";
+        List<String> log = new ArrayList<>();
+        BoardMonster miGo = new BoardMonster("m1@arkham#0", "monster27", "arkham", 3);
+
+        new ReckoningExecutor().executeMonsterReckoning(
+                miGo,
+                "move_to_nearest_location_with_clue_and_discard_clue",
+                ops,
+                log);
+
+        assertEquals("london", miGo.getLocationId(), "the monster must move to the Clue");
+        assertEquals("london", ops.discardedClueLocation, "that Clue must be discarded");
+        assertTrue(log.stream().anyMatch(s -> s.contains("move_to_clue")),
+                "the movement must be logged");
+    }
+
+    /** With no Clue anywhere the Reckoning is a no-op rather than a move to nowhere. */
+    @Test
+    void miGoReckoningWithoutAnyClueDoesNothing() {
+        RecordingOps ops = new RecordingOps();
+        ops.nearestClueLocation = null;
+        List<String> log = new ArrayList<>();
+        BoardMonster miGo = new BoardMonster("m1@arkham#0", "monster27", "arkham", 3);
+
+        new ReckoningExecutor().executeMonsterReckoning(
+                miGo,
+                "move_to_nearest_location_with_clue_and_discard_clue",
+                ops,
+                log);
+
+        assertEquals("arkham", miGo.getLocationId(), "the monster must stay put");
+        assertNull(ops.discardedClueLocation, "no Clue may be discarded");
+        assertTrue(log.stream().anyMatch(s -> s.contains("no_clue_location")));
+    }
+
+    /** The Shoggoth restores its own Health; both spellings of the token must reach that handler. */
+    @Test
+    void shoggothReckoningHealsTheMonsterNotTheInvestigator() {
+        for (String token : List.of("monster_recover_health", "recover_health")) {
+            RecordingOps ops = new RecordingOps();
+            List<String> log = new ArrayList<>();
+            BoardMonster shoggoth = new BoardMonster("m1@arkham#0", "monster32", "arkham", 4);
+
+            new ReckoningExecutor().executeMonsterReckoning(shoggoth, token, ops, log);
+
+            assertTrue(ops.monsterHealed, "the monster must be healed for token " + token);
+            assertTrue(log.stream().anyMatch(s -> s.contains("recover_health")),
+                    "the heal must be logged for token " + token);
+        }
+    }
+
+    /**
+     * Cthylla (monster08): the Reckoning reads «Глубоководный нападает из засады на ближайшего
+     * сыщика», so a Deep One is spawned where Cthylla stands. Before this token was implemented the
+     * entry was logged as {@code unsupported} and nothing happened at all.
+     */
+    @Test
+    void cthyllaReckoningSpawnsADeepOneAtItsOwnLocation() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        BoardMonster cthylla = new BoardMonster("m1@innsmouth#0", "monster08", "innsmouth", 4);
+
+        new ReckoningExecutor().executeMonsterReckoning(
+                cthylla, "ambush_nearest:deepwater", ops, log);
+
+        assertEquals("monster13", ops.spawnedMonsterKey, "the Deep One is monster13");
+        assertEquals("innsmouth", ops.spawnedAtLocation, "it spawns where Cthylla is");
+        assertTrue(log.stream().noneMatch(s -> s.contains("unsupported")),
+                "the token must be supported, not silently ignored");
+    }
+
+    /**
+     * Nug (monster22): the Reckoning reads «Выложите 1 улику в эту локацию» — a Clue is placed on the
+     * monster's location rather than the Ghoul that the entry used to spawn.
+     */
+    @Test
+    void nugReckoningPlacesAClueOnItsOwnLocation() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        BoardMonster nug = new BoardMonster("m1@dunwich#0", "monster22", "dunwich", 4);
+
+        new ReckoningExecutor().executeMonsterReckoning(
+                nug, "place_clue_at_monster_location", ops, log);
+
+        // The double reports its monster location as "loc", so the Clue must land exactly there.
+        assertEquals("loc", ops.placedClueLocation, "the Clue goes on Nug's location");
+        assertNull(ops.spawnedMonsterKey, "no monster may be spawned by this Reckoning");
+        assertTrue(log.stream().anyMatch(s -> s.contains("place_clue")),
+                "the placement must be logged");
+    }
+
+    /**
+     * Dunwich Horror (monster15): «Бросьте 1 кубик. Если результат меньше или равен [число сыщиков],
+     * откройте 1 врата». With 4 investigators a roll of 4 opens a gate and a roll of 5 does not.
+     */
+    @Test
+    void dunwichHorrorOpensAGateWhenTheRollDoesNotExceedInvestigators() {
+        // Roll 4 against 4 investigators: 4 <= 4, so a gate opens.
+        RecordingOps hit = new RecordingOps();
+        hit.nextRoll = 4;
+        hit.investigatorCount = 4;
+        List<String> hitLog = new ArrayList<>();
+        new ReckoningExecutor().executeMonsterReckoning(
+                new BoardMonster("m1@dunwich#0", "monster15", "dunwich", 4),
+                "test_die_le_investigators_count_then_open_gate", hit, hitLog);
+        assertEquals("loc", hit.openedGateLocation, "a gate must open on a tie");
+        assertTrue(hitLog.stream().noneMatch(s -> s.contains("unsupported")));
+
+        // Roll 5 against 4 investigators: 5 > 4, so nothing happens.
+        RecordingOps miss = new RecordingOps();
+        miss.nextRoll = 5;
+        miss.investigatorCount = 4;
+        new ReckoningExecutor().executeMonsterReckoning(
+                new BoardMonster("m1@dunwich#0", "monster15", "dunwich", 4),
+                "test_die_le_investigators_count_then_open_gate", miss, new ArrayList<>());
+        assertNull(miss.openedGateLocation, "no gate may open above the threshold");
+    }
+
+    @Test
     void monsterTestDie12IncreasesDoom() {
         RecordingOps ops = new RecordingOps();
         ops.nextRoll = 2;
@@ -62,6 +183,78 @@ class ReckoningExecutorTest {
         assertEquals(2, ops.sanityLost);
     }
 
+    /**
+     * Regression: a bare choice separator ({@code "|"}) used to make
+     * {@code executeConditionToken} recurse on itself until {@link StackOverflowError}, because
+     * {@code firstChoice("|")} returns {@code "|"} (no progress).
+     */
+    @Test
+    void bareChoiceSeparatorDoesNotRecurseForever() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        new ReckoningExecutor().executeConditionReckoning(
+                ops.agent, choiceCondition("condition99", "|"), ops, log);
+        // Reaching this line is the assertion: no StackOverflowError. The separator resolves to
+        // nothing, so no effect is applied.
+        assertEquals(0, ops.sanityLost);
+        assertEquals(0, ops.healthLost);
+        assertFalse(ops.cluesDiscarded);
+    }
+
+    /** Both a leading and a trailing separator must be tolerated, and the inner token still runs. */
+    @Test
+    void leadingAndTrailingSeparatorsAreTolerated() {
+        RecordingOps ops = new RecordingOps();
+        new ReckoningExecutor().executeConditionReckoning(
+                ops.agent, choiceCondition("condition98", "discard_all_clues|"), ops, new ArrayList<>());
+        assertTrue(ops.cluesDiscarded, "the token before the trailing separator must resolve");
+    }
+
+    /**
+     * Builds a condition whose only reckoning text is {@code reckoningchoice}.
+     * Constructor order: id, name, action, basetest, basesuccess, basefailure, reckoningtest,
+     * reckoningsuccess, reckoningfailure, reckoningfinal, debuff, buff, contact, reckoningchoice,
+     * classification, description.
+     */
+    private static Condition choiceCondition(String id, String reckoningChoice) {
+        return new Condition(
+                id, "separator", null, null, null, null, null, null, null, null,
+                null, null, null, reckoningChoice, "obstacle", "");
+    }
+
+    /** condition21 (Тёмная сделка) reckoningfailure=devoured must devour the investigator. */
+    @Test
+    void darkPactDevouredReckoningDevoursInvestigator() {
+        RecordingOps ops = new RecordingOps();
+        ops.testSuccesses = 0;
+        Condition darkPact = new Condition(
+                "condition21", "dark_pact", null, null, null, null,
+                "die_2_3_4_5_6", null, "devoured", null,
+                null, null, null, null, "pact", "");
+        new ReckoningExecutor().executeConditionReckoning(ops.agent, darkPact, ops, new ArrayList<>());
+        assertEquals(1, ops.devoured.size(), "dark pact failure must devour, not silently no-op");
+        assertEquals("p1", ops.devoured.get(0));
+    }
+
+    /**
+     * The «имущество» reckoning step (Spec/0_EH_rules.txt L873–874) must run without side effects while
+     * {@code assets.properties} declares no {@code reckoning=} text, and must not throw.
+     */
+    @Test
+    void assetReckoningStepIsSafeAndNoOpWithoutAssetReckoningText() {
+        RecordingOps ops = new RecordingOps();
+        List<String> log = new ArrayList<>();
+        new ReckoningExecutor().executeAssetReckoning(
+                ops.agent, List.of("asset01", "artifact02"), ops, log);
+        assertTrue(log.isEmpty(), "no asset reckoning text in data yet, so nothing is logged");
+        // Null / empty inputs must be tolerated.
+        new ReckoningExecutor().executeAssetReckoning(ops.agent, List.of(), ops, log);
+        new ReckoningExecutor().executeAssetReckoning(ops.agent, null, ops, log);
+        new ReckoningExecutor().executeAssetReckoning(null, List.of("asset01"), ops, log);
+        assertTrue(log.isEmpty());
+    }
+
+
     @Test
     void processReckoningDiscardsAndFillsReserve() {
         RecordingOps ops = new RecordingOps();
@@ -86,6 +279,17 @@ class ReckoningExecutorTest {
         int testSuccesses = 1;
         int doomIncreased;
         int sanityLost;
+        int healthLost;
+        boolean monsterHealed;
+        String nearestClueLocation;
+        String discardedClueLocation;
+        String placedClueLocation;
+        String spawnedMonsterKey;
+        String spawnedAtLocation;
+        String openedGateLocation;
+        int investigatorCount;
+        boolean cluesDiscarded;
+        final List<String> devoured = new ArrayList<>();
         boolean processDiscarded;
         int reserveFilled;
         final GamePlayer agent = new StubAgent("p1");
@@ -122,6 +326,7 @@ class ReckoningExecutorTest {
 
         @Override
         public void loseHealth(GamePlayer agent, int amount) {
+            healthLost += amount;
         }
 
         @Override
@@ -155,6 +360,7 @@ class ReckoningExecutorTest {
 
         @Override
         public void discardAllClues(GamePlayer agent) {
+            cluesDiscarded = true;
         }
 
         @Override
@@ -171,6 +377,45 @@ class ReckoningExecutorTest {
 
         @Override
         public void healMonsterToFull(BoardMonster monster) {
+            monsterHealed = true;
+        }
+
+        @Override
+        public String nearestLocationWithClue(BoardMonster monster) {
+            return nearestClueLocation;
+        }
+
+        @Override
+        public void discardClueAt(String locationId) {
+            discardedClueLocation = locationId;
+        }
+
+        @Override
+        public void placeClueAt(String locationId) {
+            placedClueLocation = locationId;
+        }
+
+        @Override
+        public void spawnMonsterAt(String monsterKey, BoardMonster monster) {
+            spawnedMonsterKey = monsterKey;
+            spawnedAtLocation = monster != null ? monster.getLocationId() : null;
+        }
+
+        @Override
+        public void openGateAt(String locationId) {
+            openedGateLocation = locationId;
+        }
+
+        @Override
+        public int investigatorCount() {
+            return investigatorCount;
+        }
+
+        @Override
+        public void moveBoardMonster(BoardMonster monster, String locationId) {
+            if (monster != null) {
+                monster.setLocationId(locationId);
+            }
         }
 
         @Override
@@ -198,6 +443,11 @@ class ReckoningExecutorTest {
 
         @Override
         public void applyDelayed(GamePlayer agent) {
+        }
+
+        @Override
+        public void devourInvestigator(GamePlayer agent) {
+            devoured.add(agent != null ? agent.getId() : null);
         }
 
         @Override

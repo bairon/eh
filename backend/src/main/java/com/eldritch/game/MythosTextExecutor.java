@@ -606,6 +606,13 @@ public class MythosTextExecutor {
                     }
                 }
             }
+            case "devoured_investigator" -> {
+                // GAP-DEVOURED (closed): «Вы сожраны» — сыщик выбывает из игры навсегда.
+                if (agent != null) {
+                    ops.devourInvestigator(agent);
+                    log.add("devoured_investigator:" + agent.getId());
+                }
+            }
             case "discard_defeated_investigators_possessions" -> {
                 ops.discardDefeatedInvestigatorsPossessions();
                 log.add("discard_defeated_investigators_possessions");

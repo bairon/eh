@@ -18,8 +18,16 @@ public class SpellService {
 
         for (int i = 1; i <= SPELLS_SIZE; i++) {
             String prefix = "spell" + String.format("%02d", i) + ".";
+            String id = props.getProperty(prefix + "id");
+            // spells.properties declares 12 of 20 slots. The missing ones must not become
+            // Spell objects with id=null: those phantoms count as valid pool entries
+            // ("Нет доступных заклинаний" never fires) and turn up as a nameless, id-less
+            // card in "gain a spell of your choice" option lists.
+            if (id == null || id.isBlank()) {
+                continue;
+            }
             Spell spell = new Spell(
-                    props.getProperty(prefix + "id"),
+                    id,
                     props.getProperty(prefix + "name"),
                     props.getProperty(prefix + "test"),
                     parseEffects(props.getProperty(prefix + "success")),

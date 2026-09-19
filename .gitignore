@@ -48,3 +48,7 @@ Thumbs.db
 node_modules/
 dist/
 coverage/
+
+# Python helper scripts
+__pycache__/
+*.pyc

@@ -31,7 +31,26 @@ public class LocationContactRuleService {
 
     private final ConcurrentHashMap<String, Properties> fileCache = new ConcurrentHashMap<>();
 
+    /**
+     * Resolves {@code *.description} values that hold a localization key instead of literal prose.
+     * Injected by Spring; may be {@code null} in unit tests that supply raw properties.
+     */
+    private com.eldritch.staticdata.MessageResolver messageResolver;
+
+    /**
+     * Locale used when resolving localization keys. Populated per request by the caller; when
+     * {@code null} the resolver falls back to English.
+     */
+    private volatile Locale locale;
+
     public LocationContactRuleService() {
+    }
+
+    /** Spring constructor: resolves localization keys in descriptions. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public LocationContactRuleService(com.eldritch.staticdata.MessageResolver messageResolver) {
+        this();
+        this.messageResolver = messageResolver;
     }
 
     /** Тесты: явно передать свойства файла региона/экспедиции. */
@@ -40,6 +59,28 @@ public class LocationContactRuleService {
         if (classpathFile != null && merged != null) {
             fileCache.put(classpathFile, merged);
         }
+    }
+
+    /** Sets the locale used to resolve localization keys for subsequent lookups. */
+    public void setLocale(Locale locale) {
+        this.locale = locale;
+    }
+
+    /**
+     * Resolves a raw {@code description} value: localization key to text when possible, otherwise
+     * the literal value unchanged.
+     */
+    private String resolveDescription(String raw) {
+        return resolveWith(messageResolver, locale, raw);
+    }
+
+    /** Static helper so it is callable from static loaders while staying instance-injected. */
+    private static String resolveWith(
+            com.eldritch.staticdata.MessageResolver resolver, Locale locale, String raw) {
+        if (resolver == null || raw == null || raw.isBlank()) {
+            return raw;
+        }
+        return resolver.resolve(raw, locale);
     }
 
     public Optional<SearchContactDefinition> findRule(String deckKey, String contactId, String boardLocationId) {
@@ -147,7 +188,7 @@ public class LocationContactRuleService {
         SearchContactDefinition def = new SearchContactDefinition();
         String req = mergedString(p, prefix, "requiredSpace", branch);
         def.setRequiredSpace(req != null && !req.isBlank() ? req.trim() : branch);
-        def.setDescription(mergedString(p, prefix, "description", ""));
+        def.setDescription(resolveDescription(mergedString(p, prefix, "description", "")));
         def.setSkill(mergedString(p, prefix, "skill", "observation"));
         def.setDiceBonus(mergedInt(p, prefix, "diceBonus", 0));
         def.setSuccessesRequired(mergedInt(p, prefix, "successesRequired", 1));
@@ -169,12 +210,12 @@ public class LocationContactRuleService {
         return def;
     }
 
-    private static ContactCardSection loadContactSection(Properties p, String sectionPrefix) {
+    private ContactCardSection loadContactSection(Properties p, String sectionPrefix) {
         if (!hasKeyPrefix(p, sectionPrefix)) {
             return null;
         }
         ContactCardSection s = new ContactCardSection();
-        s.setDescription(sectionDescription(p, sectionPrefix));
+        s.setDescription(resolveDescription(sectionDescription(p, sectionPrefix)));
         s.setSkill(mergedString(p, sectionPrefix, "skill", "observation"));
         s.setDiceBonus(mergedInt(p, sectionPrefix, "diceBonus", 0));
         s.setSuccessesRequired(mergedInt(p, sectionPrefix, "successesRequired", 1));

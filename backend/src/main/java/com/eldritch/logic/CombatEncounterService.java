@@ -65,10 +65,25 @@ public class CombatEncounterService {
                 investigator,
                 investigatorId,
                 monster,
-                monster.calculateToughness(1),
+                effectiveToughness(monster, 1),
                 skillBonuses,
                 List.of(),
                 log);
+    }
+
+    /**
+     * Effective toughness of a monster at the given investigator count.
+     *
+     * <p>A card whose statistics are derived (Cultist) has no {@code toughnessbase} of its own, so its
+     * toughness comes from the resolved profile rather than from {@link Monster#calculateToughness},
+     * which would otherwise report 0 and make the monster die on the first hit.
+     */
+    private int effectiveToughness(Monster monster, int investigatorCount) {
+        Monster.DerivedProfile derived = monster.resolveDerived(null);
+        if (derived != null) {
+            return derived.toughness();
+        }
+        return monster.calculateToughness(investigatorCount);
     }
 
     /**
@@ -206,13 +221,17 @@ public class CombatEncounterService {
 
         int investigatorHealth = investigator.getMaxHealth();
         int investigatorSanity = investigator.getMaxSanity();
-        int monsterHp = monster.calculateToughness(1);
+        Monster.DerivedProfile derived = monster.resolveDerived(null);
+        int cardHorror = derived != null ? derived.horror() : nn(monster.getHorror());
+        int cardDamage = derived != null ? derived.damage() : nn(monster.getDamage());
+        int monsterHp = effectiveToughness(monster, 1);
 
         log.add("=== Duel start ===");
         log.add("Investigator=" + investigatorId + " hp=" + investigatorHealth + " sanity=" + investigatorSanity
                 + " conditions=" + conditions);
         log.add("Monster=" + monster.getName() + " (" + monster.getId() + ") hp=" + monsterHp
-                + " horror=" + nn(monster.getHorror()) + " damage=" + nn(monster.getDamage()));
+                + " horror=" + cardHorror + " damage=" + cardDamage
+                + (derived != null ? " [derived profile]" : ""));
 
         int round = 0;
         while (round < roundsLimit && investigatorHealth > 0 && investigatorSanity > 0 && monsterHp > 0) {
@@ -221,9 +240,9 @@ public class CombatEncounterService {
             CombatSnapshot snapshot = combatResolver.resolve(
                     investigatorId,
                     monster.getId(),
-                    nn(monster.getHorror()),
-                    nn(monster.getDamage()),
-                    monster.calculateToughness(1));
+                    cardHorror,
+                    cardDamage,
+                    effectiveToughness(monster, 1));
             log.add("Effective monster stats: horror=" + snapshot.getCurrentHorror()
                     + ", damage=" + snapshot.getCurrentDamage()
                     + ", toughness=" + snapshot.getCurrentToughness()

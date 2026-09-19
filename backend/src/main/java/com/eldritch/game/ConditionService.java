@@ -138,45 +138,21 @@ public class ConditionService {
     }
 
     /**
-     * Ids of condition cards used for «задержаны» on search contacts: {@code obstacle} / {@code detained} backs, or any
-     * reckoning/base text containing the {@code delayed} mechanic token in {@code conditions.properties}.
+     * Ids of condition cards that model «задержан» / «Заключение» (detained): {@code obstacle}
+     * classified backs, plus any card whose {@code name=} is {@code detained} or whose text mentions
+     * the {@code delayed} mechanic token.
      *
-     * TODO RULES-GAP GAP-DELAYED: «задержаны»/«Заключение» на картах контактов ≠ случайный obstacle из этого пула.
-     * На картах azathoth/cthulhu предпочтительнее {@code gain_random_condition:detained} (см. search_contacts.properties).
+     * <p>GAP-DELAYED: search contacts use {@code delayed} for «задержаны»; condition reckoning
+     * (condition12/34/35) also uses it. Both now resolve through this detained-backed set.
      */
     public List<String> getConditionIdsForDelayedSearchContact() {
         List<String> out = new ArrayList<>();
-        for (String id : getConditionIdsByClassification("obstacle")) {
+        for (String id : getConditionIdsByClassificationOrName("detained")) {
             if (id != null && !id.isBlank() && !out.contains(id)) {
                 out.add(id);
             }
         }
-        for (Condition c : getConditions()) {
-            if (c.getId() == null || c.getId().isBlank() || out.contains(c.getId())) {
-                continue;
-            }
-            if (isDetainedConditionName(c.getName()) || mechanicsMentionsDelayed(c)) {
-                out.add(c.getId());
-            }
-        }
         return out;
-    }
-
-    private static boolean isDetainedConditionName(String name) {
-        return name != null && "detained".equalsIgnoreCase(name.trim());
-    }
-
-    private static boolean mechanicsMentionsDelayed(Condition c) {
-        String blob = String.join(
-                "\n",
-                nz(c.getReckoningfailure()),
-                nz(c.getReckoningtest()),
-                nz(c.getReckoningsuccess()),
-                nz(c.getBasefailure()),
-                nz(c.getBasesuccess()),
-                nz(c.getBasetest())
-        );
-        return blob.toLowerCase(Locale.ROOT).contains("delayed");
     }
 
     private static String nz(String s) {

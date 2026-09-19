@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.Predicate;
 
 @Service
 public class LocationService {
@@ -105,7 +106,23 @@ public class LocationService {
      * не правило EH для ничьей. Используется {@code move_board_clue_to_nearest_sea} на контактах Cthulhu.
      */
     public Optional<String> findNearestLocationIdWithSpace(String fromLocationId, String spaceType) {
-        if (fromLocationId == null || fromLocationId.isBlank() || spaceType == null || spaceType.isBlank()) {
+        if (spaceType == null || spaceType.isBlank()) {
+            return Optional.empty();
+        }
+        String targetSpace = spaceType.trim();
+        return findNearestLocationIdWhere(fromLocationId,
+                loc -> targetSpace.equalsIgnoreCase(loc.getSpace()));
+    }
+
+    /**
+     * BFS over train/ship/uncharted connections: nearest location satisfying {@code match}. Returns the
+     * start location if it already matches, and {@link Optional#empty()} when nothing is reachable.
+     *
+     * <p>Used for both space lookups ({@code findNearestLocationIdWithSpace}) and content lookups such
+     * as the Mi-go's Reckoning, which moves the monster to the nearest location holding a Clue.
+     */
+    public Optional<String> findNearestLocationIdWhere(String fromLocationId, Predicate<Location> match) {
+        if (fromLocationId == null || fromLocationId.isBlank() || match == null) {
             return Optional.empty();
         }
         String start = resolveBoardLocationId(fromLocationId.trim());
@@ -123,8 +140,7 @@ public class LocationService {
         if (startLoc == null) {
             return Optional.empty();
         }
-        String targetSpace = spaceType.trim();
-        if (targetSpace.equalsIgnoreCase(startLoc.getSpace())) {
+        if (match.test(startLoc)) {
             return Optional.of(startLoc.getId());
         }
         Queue<String> queue = new ArrayDeque<>();
@@ -150,7 +166,7 @@ public class LocationService {
                 if (neighbor == null) {
                     continue;
                 }
-                if (targetSpace.equalsIgnoreCase(neighbor.getSpace())) {
+                if (match.test(neighbor)) {
                     return Optional.of(neighbor.getId());
                 }
                 queue.add(conn);

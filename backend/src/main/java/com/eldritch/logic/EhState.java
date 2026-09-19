@@ -43,6 +43,12 @@ public class EhState {
     private int elderSignTokensOnOmen;
     /** Elder-sign tokens on the mythos card currently being resolved (Process cards keep this count). */
     private int elderSignTokensOnCurrentMythos;
+    /**
+     * Investigators devoured this game (ids, in the order they were devoured).
+     * «Сожранный сыщик» — removed from play permanently: possessions discarded, token to the nearest
+     * city, doom +1; the seat stays and the player may take a new investigator (Spec/flash-reference.txt L52–63).
+     */
+    private List<String> devouredInvestigatorIds = new ArrayList<>();
     /** In-play Process mythos cards (text + reckoning). */
     private final List<ActiveMythosProcess> activeMythosProcesses = new ArrayList<>();
     /** Ongoing mythos restrictions while Process cards are in play. */
@@ -534,6 +540,30 @@ public class EhState {
 
     public void setSolvedMysteryIds(List<String> solvedMysteryIds) {
         this.solvedMysteryIds = solvedMysteryIds != null ? solvedMysteryIds : new ArrayList<>();
+    }
+
+    /** Investigator ids devoured this game (in order); see {@code devoured_investigator}. */
+    public List<String> getDevouredInvestigatorIds() {
+        return devouredInvestigatorIds;
+    }
+
+    public void setDevouredInvestigatorIds(List<String> devouredInvestigatorIds) {
+        this.devouredInvestigatorIds =
+                devouredInvestigatorIds != null ? devouredInvestigatorIds : new ArrayList<>();
+    }
+
+    /** Records a devoured investigator id if not already present. */
+    public void addDevouredInvestigatorId(String investigatorId) {
+        if (investigatorId != null
+                && !investigatorId.isBlank()
+                && !devouredInvestigatorIds.contains(investigatorId)) {
+            devouredInvestigatorIds.add(investigatorId);
+        }
+    }
+
+    /** True when the investigator with this id was devoured («сожран») this game. */
+    public boolean isInvestigatorDevoured(String investigatorId) {
+        return investigatorId != null && devouredInvestigatorIds.contains(investigatorId);
     }
 
     public String getLastSearchContactDeck() {

@@ -106,6 +106,15 @@ public interface MythosGameOps {
     boolean isInvestigatorDefeated(GamePlayer agent);
 
     /**
+     * «Сожранный сыщик» (Spec/flash-reference.txt L52–63): discard all possessions, raise doom by 1 and
+     * move the investigator's token to the nearest city; the investigator is out of play for good.
+     * The seat stays, so the player may take a new investigator at the end of the Mythos phase.
+     */
+    void devourInvestigator(GamePlayer agent);
+
+    boolean isInvestigatorDevoured(GamePlayer agent);
+
+    /**
      * @return {@code true} if mythos text resolution paused for a player choice
      */
     boolean requestOptional(GamePlayer agent, String innerExpr, List<String> remainingSegments);

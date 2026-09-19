@@ -54,6 +54,40 @@ public class ReckoningExecutor {
         }
         applyConditionFinal(agent, condition, ops, log);
     }
+    /**
+     * Reckoning step «имущество» — Spec/0_EH_rules.txt L873–874 requires the order
+     * monsters → Ancient One sheet → Process mythos → <b>assets</b> → conditions.
+     *
+     * <p>Assets in {@code assets.properties} currently carry no {@code reckoning=} field, so no card
+     * text is resolved here yet; the step is invoked to keep the rule's order intact and logs whether
+     * any asset text was actually found. Once assets gain a {@code reckoning=} field, resolve it in
+     * {@link #executeAssetReckoningText} instead of changing the call order again.
+     */
+    public void executeAssetReckoning(GamePlayer agent, List<String> assetIds, ReckoningGameOps ops, List<String> log) {
+        if (agent == null || assetIds == null || assetIds.isEmpty() || ops == null || log == null) {
+            return;
+        }
+        for (String assetId : assetIds) {
+            String text = executeAssetReckoningText(assetId);
+            if (text == null || text.isBlank()) {
+                continue;
+            }
+            for (String part : MythosTextExecutor.splitTopLevel(text.trim(), '&')) {
+                executeConditionToken(agent, part.trim(), ops, log);
+            }
+            log.add("reckoning:asset:" + assetId);
+        }
+    }
+
+    /**
+     * Reckoning text of an asset card. Returns {@code null} while {@code assets.properties} has no
+     * {@code *.reckoning=} field — the «имущество» step then legitimately resolves nothing.
+     */
+    private String executeAssetReckoningText(String assetId) {
+        return null;
+    }
+
+
 
     public void executeAncientOneReckoning(String rawText, ReckoningGameOps ops, List<String> log) {
         if (rawText == null || rawText.isBlank() || ops == null || log == null) {
@@ -301,9 +335,40 @@ public class ReckoningExecutor {
             log.add("reckoning:monster:discard:" + monster.getDefinitionId());
             return;
         }
-        if ("recover_health".equalsIgnoreCase(token)) {
+        // "recover_health" restores the investigator's Health when it appears in mythos text; on a
+        // monster it means the monster heals itself. Both spellings are accepted, and the explicit
+        // monster_ prefix is preferred in monster decks so the subject is never in doubt.
+        if ("monster_recover_health".equalsIgnoreCase(token) || "recover_health".equalsIgnoreCase(token)) {
             ops.healMonsterToFull(monster);
             log.add("reckoning:monster:recover_health:" + monster.getDefinitionId());
+            return;
+        }
+        if ("move_to_nearest_location_with_clue_and_discard_clue".equalsIgnoreCase(token)) {
+            String target = ops.nearestLocationWithClue(monster);
+            if (target == null) {
+                log.add("reckoning:monster:move_to_clue:no_clue_location");
+                return;
+            }
+            ops.moveBoardMonster(monster, target);
+            ops.discardClueAt(target);
+            log.add("reckoning:monster:move_to_clue:"
+                    + monster.getDefinitionId() + ":" + target);
+            return;
+        }
+        // Cthylla (monster08): «Глубоководный нападает из засады на ближайшего сыщика» — a Deep One
+        // is spawned on the monster's own location, from where it ambushes whoever is closest.
+        if ("ambush_nearest:deepwater".equalsIgnoreCase(token)
+                || "ambush_nearest:deep_one".equalsIgnoreCase(token)) {
+            ops.spawnMonsterAt("monster13", monster);
+            log.add("reckoning:monster:ambush_nearest:deepwater:"
+                    + ops.monsterLocation(monster));
+            return;
+        }
+        // Nug (monster22): «Выложите 1 улику в эту локацию» — a Clue is placed where the monster is.
+        if ("place_clue_at_monster_location".equalsIgnoreCase(token)) {
+            String here = ops.monsterLocation(monster);
+            ops.placeClueAt(here);
+            log.add("reckoning:monster:place_clue:" + here);
             return;
         }
         if (token.startsWith("spawn:")) {
@@ -314,6 +379,10 @@ public class ReckoningExecutor {
         }
         if (token.startsWith("test_die_1_2_")) {
             executeTestDie12Monster(monster, token.substring("test_die_1_2_".length()), ops, log);
+            return;
+        }
+        if ("test_die_le_investigators_count_then_open_gate".equalsIgnoreCase(token)) {
+            executeTestDieLEInvestigatorsOpenGate(monster, ops, log);
             return;
         }
         if (token.startsWith("all_current_investigators_lose_sanity_")) {
@@ -369,7 +438,7 @@ public class ReckoningExecutor {
             log.add("reckoning:monster:increase_doom:1");
             return;
         }
-        if ("nearest_investigator_move_closer_by_1".equals(suffix)) {
+        if ("test_die_1_2_nearest_investigator_move_closer_by_1".equals(suffix)) {
             log.add("reckoning:monster:move_closer:stub");
             return;
         }
@@ -385,6 +454,24 @@ public class ReckoningExecutor {
         log.add("reckoning:monster:test_die:unsupported:" + suffix);
     }
 
+    /**
+     * Dunwich Horror (monster15): «Бросьте 1 кубик. Если результат меньше или равен [число сыщиков],
+     * откройте 1 врата» — the threshold is the investigator count, so this is a die test of its own
+     * rather than the fixed 1–2 of {@link #executeTestDie12Monster}.
+     */
+    private void executeTestDieLEInvestigatorsOpenGate(
+            BoardMonster monster,
+            ReckoningGameOps ops,
+            List<String> log) {
+        int roll = ops.rollDie();
+        int investigators = Math.max(1, ops.investigatorCount());
+        log.add("reckoning:monster:test_die:" + roll);
+        if (roll <= investigators) {
+            ops.openGateAt(ops.monsterLocation(monster));
+            log.add("reckoning:monster:open_gate:" + (monster != null ? monster.getDefinitionId() : "?"));
+        }
+    }
+
     private void executeConditionTokens(GamePlayer agent, String raw, ReckoningGameOps ops, List<String> log) {
         for (String part : MythosTextExecutor.splitTopLevel(raw, '&')) {
             executeConditionToken(agent, part.trim(), ops, log);
@@ -392,14 +479,25 @@ public class ReckoningExecutor {
     }
 
     private void executeConditionToken(GamePlayer agent, String token, ReckoningGameOps ops, List<String> log) {
-        if (token.isEmpty() || agent == null) {
+        if (token == null || token.isEmpty() || agent == null) {
             return;
         }
         if (token.contains("|")) {
-            executeConditionToken(agent, firstChoice(token), ops, log);
+            String first = firstChoice(token);
+            // Guard against non-progress: a bare separator (or a leading '|') must not recurse forever.
+            if (first.equals(token)) {
+                return;
+            }
+            executeConditionToken(agent, first, ops, log);
             return;
         }
-        if ("discard".equalsIgnoreCase(token)) {
+        if (token.isBlank() || "discard".equalsIgnoreCase(token)) {
+            return;
+        }
+        if ("devoured".equalsIgnoreCase(token) || "devoured_investigator".equalsIgnoreCase(token)) {
+            // condition21 (Тёмная сделка) reckoningfailure=devoured — сыщик сожран (Spec L52–63).
+            ops.devourInvestigator(agent);
+            log.add("reckoning:devoured:" + agent.getId());
             return;
         }
         if ("move_to_nearest_city".equalsIgnoreCase(token)) {

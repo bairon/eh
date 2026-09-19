@@ -38,6 +38,13 @@ public class SearchContactRuleService {
         this.properties = properties != null ? properties : new Properties();
     }
 
+    /** Spring constructor: resolves localization keys in descriptions. */
+    @org.springframework.beans.factory.annotation.Autowired
+    public SearchContactRuleService(com.eldritch.staticdata.MessageResolver messageResolver) {
+        this(loadFromClasspath());
+        this.messageResolver = messageResolver;
+    }
+
     private static Properties loadFromClasspath() {
         try {
             return ConfigService.getProperties("search_contacts.properties");
@@ -45,6 +52,31 @@ public class SearchContactRuleService {
             logger.warn("search_contacts.properties not loaded: {}", e.getMessage());
             return new Properties();
         }
+    }
+
+    /**
+     * Resolves {@code *.description} values that hold a localization key instead of literal prose.
+     * Injected by Spring; may be {@code null} in unit tests that supply raw properties.
+     */
+    private com.eldritch.staticdata.MessageResolver messageResolver;
+
+    /** Locale used when resolving localization keys; {@code null} falls back to English. */
+    private volatile Locale locale;
+
+    /** Sets the locale used to resolve localization keys for subsequent lookups. */
+    public void setLocale(Locale locale) {
+        this.locale = locale;
+    }
+
+    /**
+     * Resolves a raw {@code description} value: localization key to text when possible, otherwise
+     * the literal value unchanged.
+     */
+    private String resolveDescription(String raw) {
+        if (messageResolver == null || raw == null || raw.isBlank()) {
+            return raw;
+        }
+        return messageResolver.resolve(raw, locale);
     }
 
     /**
@@ -131,7 +163,7 @@ public class SearchContactRuleService {
     private SearchContactDefinition buildMerged(String deck, String contactId) {
         SearchContactDefinition def = new SearchContactDefinition();
         def.setRequiredSpace(mergedString(deck, contactId, "requiredSpace", "any"));
-        def.setDescription(mergedString(deck, contactId, "description", ""));
+        def.setDescription(resolveDescription(mergedString(deck, contactId, "description", "")));
         def.setSkill(mergedString(deck, contactId, "skill", "observation"));
         def.setDiceBonus(mergedInt(deck, contactId, "diceBonus", 0));
         def.setSuccessesRequired(mergedInt(deck, contactId, "successesRequired", 1));
@@ -148,7 +180,7 @@ public class SearchContactRuleService {
     private SearchContactDefinition buildTerrainMerged(String deck, String contactId, String terrain) {
         SearchContactDefinition def = new SearchContactDefinition();
         def.setRequiredSpace(terrain);
-        def.setDescription(mergedTerrainString(deck, contactId, terrain, "description", ""));
+        def.setDescription(resolveDescription(mergedTerrainString(deck, contactId, terrain, "description", "")));
         def.setSkill(mergedTerrainString(deck, contactId, terrain, "skill", "observation"));
         def.setDiceBonus(mergedTerrainInt(deck, contactId, terrain, "diceBonus", 0));
         def.setSuccessesRequired(mergedTerrainInt(deck, contactId, terrain, "successesRequired", 1));
@@ -358,6 +390,11 @@ public class SearchContactRuleService {
             return e;
         }
         if ("spawn_ambush_combat".equals(t) || "spawn_random_monster_combat".equals(t)) {
+            e.setClueId(arg);
+            return e;
+        }
+        if ("spawn_monster".equals(t)) {
+            // GAP-AMBUSH-MONSTER: place without combat; keeps its optional monster filter.
             e.setClueId(arg);
             return e;
         }
