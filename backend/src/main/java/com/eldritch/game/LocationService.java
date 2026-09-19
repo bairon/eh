@@ -4,16 +4,15 @@ import com.eldritch.staticdata.ConfigService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.Queue;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -99,11 +98,13 @@ public class LocationService {
     }
 
     /**
-     * BFS over train/ship/uncharted connections: nearest location whose {@code space} matches {@code spaceType}
-     * (e.g. {@code sea}). Returns the start location if it already has that space.
+     * BFS over train/ship/uncharted connections: nearest location whose {@code space} matches
+     * {@code spaceType} (e.g. {@code sea}). Returns the start location if it already has that space.
      *
-     * TODO RULES-GAP GAP-NEAREST-SEA: при равной дистанции до нескольких sea — детерминированный порядок обхода,
-     * не правило EH для ничьей. Используется {@code move_board_clue_to_nearest_sea} на контактах Cthulhu.
+     * <p>GAP-NEAREST-SEA / GAP-NEAREST-WILD (closed 19.09.2026): when several locations are equally
+     * near, {@link #findNearestLocationIdWhere} picks the alphabetically first id. The rulebook has no
+     * tie-break rule, but ties are the common case on this board — 11 of 18 cities have two or more
+     * equally-near seas, and 9 of 18 the same for wilds — so the choice cannot be left to data order.
      */
     public Optional<String> findNearestLocationIdWithSpace(String fromLocationId, String spaceType) {
         if (spaceType == null || spaceType.isBlank()) {
@@ -120,6 +121,13 @@ public class LocationService {
      *
      * <p>Used for both space lookups ({@code findNearestLocationIdWithSpace}) and content lookups such
      * as the Mi-go's Reckoning, which moves the monster to the nearest location holding a Clue.
+     *
+     * <p><b>Tie-break (GAP-NEAREST-*).</b> The whole distance level is scanned before any match is
+     * accepted, so the result is always a true nearest location, and among equally-near ones the
+     * alphabetically smallest id wins. Returning the first match found during traversal, as this method
+     * used to, made the result depend on the order of {@code train}/{@code ship}/{@code uncharted} in
+     * {@code locations.properties}: reordering the data would silently retarget every
+     * {@code move_board_clue_to_nearest_sea} / {@code _wild} card.
      */
     public Optional<String> findNearestLocationIdWhere(String fromLocationId, Predicate<Location> match) {
         if (fromLocationId == null || fromLocationId.isBlank() || match == null) {
@@ -129,9 +137,8 @@ public class LocationService {
         if (start == null || start.isBlank()) {
             return Optional.empty();
         }
-        List<Location> all = getLocations();
         Map<String, Location> byId = new HashMap<>();
-        for (Location loc : all) {
+        for (Location loc : getLocations()) {
             if (loc.getId() != null) {
                 byId.put(loc.getId(), loc);
             }
@@ -143,34 +150,42 @@ public class LocationService {
         if (match.test(startLoc)) {
             return Optional.of(startLoc.getId());
         }
-        Queue<String> queue = new ArrayDeque<>();
+        // Level-by-level: `frontier` is every location at the current distance.
         Set<String> visited = new HashSet<>();
-        queue.add(start);
         visited.add(start);
-        while (!queue.isEmpty()) {
-            String current = queue.poll();
-            Location loc = byId.get(current);
-            if (loc == null || loc.getConnections() == null) {
-                continue;
+        List<String> frontier = new ArrayList<>();
+        frontier.add(start);
+        while (!frontier.isEmpty()) {
+            List<String> nextFrontier = new ArrayList<>();
+            List<String> matches = new ArrayList<>();
+            for (String current : frontier) {
+                Location loc = byId.get(current);
+                if (loc == null || loc.getConnections() == null) {
+                    continue;
+                }
+                for (String connRaw : loc.getConnections()) {
+                    if (connRaw == null || connRaw.isBlank()) {
+                        continue;
+                    }
+                    String conn = resolveBoardLocationId(connRaw.trim());
+                    if (conn == null || conn.isBlank() || !visited.add(conn)) {
+                        continue;
+                    }
+                    Location neighbor = byId.get(conn);
+                    if (neighbor == null) {
+                        continue;
+                    }
+                    if (match.test(neighbor)) {
+                        matches.add(neighbor.getId());
+                    }
+                    nextFrontier.add(conn);
+                }
             }
-            for (String connRaw : loc.getConnections()) {
-                if (connRaw == null || connRaw.isBlank()) {
-                    continue;
-                }
-                String conn = resolveBoardLocationId(connRaw.trim());
-                if (conn == null || conn.isBlank() || visited.contains(conn)) {
-                    continue;
-                }
-                visited.add(conn);
-                Location neighbor = byId.get(conn);
-                if (neighbor == null) {
-                    continue;
-                }
-                if (match.test(neighbor)) {
-                    return Optional.of(neighbor.getId());
-                }
-                queue.add(conn);
+            if (!matches.isEmpty()) {
+                // Deterministic tie-break among equally-near candidates: smallest id wins.
+                return Optional.of(Collections.min(matches));
             }
+            frontier = nextFrontier;
         }
         return Optional.empty();
     }
