@@ -103,6 +103,8 @@ public class EhLogic {
     public static final String GAIN_SPELL_CHOICE_PREFIX = "GAIN_SPELL_CHOICE_";
     public static final String PICK_LOCATION_MONSTER_DAMAGE_PREFIX = "PICK_LOC:";
     public static final String PICK_CHOSEN_MONSTER_DAMAGE_PREFIX = "PICK_MON:";
+    /** GAP-DISCARD-GATE: «сбросить 1 врата на свой выбор» on a search contact (yog.contact07.sea). */
+    public static final String PICK_CHOSEN_GATE_PREFIX = "PICK_GATE:";
     /** Успех контакта: улика или улучшение навыка — {@code CLUE_OR_IMPROVE:clue} / {@code CLUE_OR_IMPROVE:skill}. */
     public static final String CLUE_OR_IMPROVE_PREFIX = "CLUE_OR_IMPROVE:";
     /** Успех контакта: случайная улика или случайное заклинание — {@code CLUE_OR_SPELL:clue} / {@code CLUE_OR_SPELL:spell}. */
@@ -254,6 +256,8 @@ public class EhLogic {
     private PendingChosenMonsterDamage pendingChosenMonsterDamage;
     private PendingPullMonsterCombat pendingPullMonsterCombat;
     private PendingDiscardChosenMonster pendingDiscardChosenMonster;
+    /** GAP-DISCARD-GATE: waiting for the investigator to pick which gate to discard. */
+    private PendingDiscardChosenGate pendingDiscardChosenGate;
     private PendingMoveChosenMonster pendingMoveChosenMonster;
     private PendingClueOrImproveSkill pendingClueOrImproveSkill;
     private PendingClueOrRandomSpell pendingClueOrRandomSpell;
@@ -277,6 +281,9 @@ public class EhLogic {
     private record PendingPullMonsterCombat(String agentId) {}
 
     private record PendingDiscardChosenMonster(String agentId) {}
+
+    /** GAP-DISCARD-GATE: whose turn it is to pick a gate to discard; candidates are re-read live. */
+    private record PendingDiscardChosenGate(String agentId) {}
 
     /** {@code chosenInstanceId} null/blank — выбор монстра; иначе — выбор локации назначения. */
     private record PendingMoveChosenMonster(String agentId, String chosenInstanceId) {}
@@ -360,6 +367,7 @@ public class EhLogic {
         this.pendingChosenMonsterDamage = null;
         this.pendingPullMonsterCombat = null;
         this.pendingDiscardChosenMonster = null;
+        this.pendingDiscardChosenGate = null;
         this.pendingMoveChosenMonster = null;
         this.pendingClueOrImproveSkill = null;
         this.pendingClueOrRandomSpell = null;
@@ -593,6 +601,10 @@ public class EhLogic {
                             && pendingDiscardChosenMonster.agentId().equals(agent.getId())) {
                         pendingDiscardChosenMonster = null;
                         state.setLastPrompt("interaction.contact.discardChosenMonsterTimeout");
+                    } else if (pendingDiscardChosenGate != null
+                            && pendingDiscardChosenGate.agentId().equals(agent.getId())) {
+                        pendingDiscardChosenGate = null;
+                        state.setLastPrompt("interaction.contact.discardChosenGateTimeout");
                     } else if (pendingMoveChosenMonster != null
                             && pendingMoveChosenMonster.agentId().equals(agent.getId())) {
                         pendingMoveChosenMonster = null;
@@ -4789,6 +4801,27 @@ public class EhLogic {
             state.setLastPrompt(interraction.getPrompt());
             return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
         }
+        if (pendingDiscardChosenGate != null
+                && pendingDiscardChosenGate.agentId().equals(current.getId())) {
+            List<String> gates = allGateLocationIds();
+            Map<String, Object> ctx = new HashMap<>();
+            ctx.put("phase", "discard_chosen_gate");
+            ctx.put("gateOptions", List.copyOf(gates));
+            ctx.put("currentLocation", current.getLocation());
+            putInvestigatorConsoleSnapshot(current, ctx);
+            logger.info(
+                    "Location contact discard_chosen_gate pending: agent={} candidates={}",
+                    current.getId(),
+                    gates.size());
+            Interraction interraction = new Interraction(
+                    "interaction.contact.discardChosenGate.title",
+                    "interaction.contact.discardChosenGate.choose",
+                    buildDiscardChosenGateOptions(gates),
+                    ctx);
+            state.setActiveAgentId(current.getId());
+            state.setLastPrompt(interraction.getPrompt());
+            return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+        }
         if (pendingPullMonsterCombat != null
                 && pendingPullMonsterCombat.agentId().equals(current.getId())) {
             List<BoardMonster> targets = listNonEpicBoardMonsters();
@@ -5276,6 +5309,31 @@ public class EhLogic {
             return;
         }
 
+        if (pendingDiscardChosenGate != null && pendingDiscardChosenGate.agentId().equals(agent.getId())) {
+            if (CANCEL.equalsIgnoreCase(choice != null ? choice.trim() : "")) {
+                pendingDiscardChosenGate = null;
+                state.setLastPrompt("Сброс врат отменён.");
+                state.setLastSelectedAction("CANCEL");
+            } else {
+                String locationId = gateLocationIdFromPickChoice(choice);
+                if (locationId == null) {
+                    state.setLastPrompt("interaction.contact.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                StringBuilder notes = new StringBuilder();
+                applyDiscardChosenGate(locationId, notes);
+                pendingDiscardChosenGate = null;
+                state.setLastPrompt("Врата сброшены по контакту." + notes);
+                state.setLastSelectedAction(choice);
+            }
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            advanceEncounterQueue();
+            return;
+        }
+
         if (pendingPullMonsterCombat != null && pendingPullMonsterCombat.agentId().equals(agent.getId())) {
             if (CANCEL.equalsIgnoreCase(choice != null ? choice.trim() : "")) {
                 pendingPullMonsterCombat = null;
@@ -5595,6 +5653,7 @@ public class EhLogic {
                 || (pendingChosenMonsterDamage != null && pendingChosenMonsterDamage.agentId().equals(id))
                 || (pendingPullMonsterCombat != null && pendingPullMonsterCombat.agentId().equals(id))
                 || (pendingDiscardChosenMonster != null && pendingDiscardChosenMonster.agentId().equals(id))
+                || (pendingDiscardChosenGate != null && pendingDiscardChosenGate.agentId().equals(id))
                 || (pendingMoveChosenMonster != null && pendingMoveChosenMonster.agentId().equals(id))
                 || (pendingClueOrImproveSkill != null && pendingClueOrImproveSkill.agentId().equals(id))
                 || (pendingClueOrRandomSpell != null && pendingClueOrRandomSpell.agentId().equals(id))
@@ -6150,6 +6209,46 @@ public class EhLogic {
         return true;
     }
 
+    /**
+     * GAP-DISCARD-GATE: «сбросьте 1 заклинание, чтобы сбросить 1 врата на свой выбор»
+     * ({@code yog.contact07.sea}). Candidate gates are re-read from the live portal list at prompt time,
+     * so a gate that closed in between simply disappears from the options.
+     */
+    private boolean beginDiscardChosenGateChoice(GamePlayer agent, StringBuilder notes) {
+        List<String> gates = allGateLocationIds();
+        logger.info(
+                "Location contact discard_chosen_gate: begin agent={} gates={}",
+                agent.getId(),
+                gates.size());
+        if (gates.isEmpty()) {
+            notes.append(" На поле нет открытых врат для сброса.");
+            return false;
+        }
+        pendingDiscardChosenGate = new PendingDiscardChosenGate(agent.getId());
+        notes.append(" Выберите врата для сброса: ")
+                .append(String.join(", ", gates))
+                .append(".");
+        return true;
+    }
+
+    /**
+     * Removes the portal at {@code locationId}, reusing {@link #closeGateAtBoardLocation} so the gate
+     * card goes back to the gate stack and the 「forbidden to close gates」mythos restriction still applies.
+     */
+    private void applyDiscardChosenGate(String locationId, StringBuilder notes) {
+        if (locationId == null || locationId.isBlank()) {
+            notes.append(" Локация врат не указана.");
+            return;
+        }
+        if (!closeGateAtBoardLocation(locationId)) {
+            logger.info("Location contact discard_chosen_gate: gate missing locationId={}", locationId);
+            notes.append(" Врата в этой локации не найдены или закрывать их сейчас нельзя.");
+            return;
+        }
+        logger.info("Location contact discard_chosen_gate: discarded gate at {}", locationId);
+        notes.append(" Сброшены врата в локации ").append(locationId).append(".");
+    }
+
     private boolean beginPullMonsterCombatChoice(GamePlayer agent, StringBuilder notes) {
         List<BoardMonster> targets = listNonEpicBoardMonsters();
         logger.info(
@@ -6267,6 +6366,32 @@ public class EhLogic {
             return null;
         }
         String prefix = PICK_CHOSEN_MONSTER_DAMAGE_PREFIX;
+        if (!choice.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            return null;
+        }
+        String id = choice.substring(prefix.length()).trim();
+        return id.isEmpty() ? null : id;
+    }
+
+    /** GAP-DISCARD-GATE: build the gate-pick option list ({@code CANCEL} first, then one per open gate). */
+    private List<String> buildDiscardChosenGateOptions(List<String> gateLocationIds) {
+        List<String> out = new ArrayList<>();
+        out.add(CANCEL);
+        if (gateLocationIds != null) {
+            for (String loc : gateLocationIds) {
+                if (loc != null && !loc.isBlank()) {
+                    out.add(PICK_CHOSEN_GATE_PREFIX + loc.trim());
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String gateLocationIdFromPickChoice(String choice) {
+        if (choice == null || choice.isBlank()) {
+            return null;
+        }
+        String prefix = PICK_CHOSEN_GATE_PREFIX;
         if (!choice.regionMatches(true, 0, prefix, 0, prefix.length())) {
             return null;
         }
@@ -6636,6 +6761,34 @@ public class EhLogic {
                                 + preNotes
                                 + contactNote
                                 + investigatorCluesFootnote(agent)
+                                + searchContactResolutionSuffix(
+                                        agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                return false;
+            }
+            Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> spendSpell =
+                    SearchContactOptionalOfferParser.parseSpendSpell(offer);
+            if (spendSpell.isPresent()) {
+                this.pendingSearchOffer = new PendingSearchOffer(
+                        agent.getId(),
+                        locationId,
+                        "",
+                        offer,
+                        rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
+                        rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
+                logger.info(
+                        "{} optional spend-spell offer pending: boardLocation={} {}",
+                        stem,
+                        locationId,
+                        searchContactRuleKeyPrefix(rule));
+                state.setLastPrompt(
+                        "По желанию: сбросить "
+                                + spendSpell.get().spellsToSpend()
+                                + " заклинание(й)"
+                                + ", затем "
+                                + SearchContactOptionalOfferParser.spendSpellOfferSummaryRu(spendSpell.get())
+                                + ". Согласиться или отказаться."
+                                + preNotes
+                                + contactNote
                                 + searchContactResolutionSuffix(
                                         agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
                 return false;
@@ -7035,6 +7188,12 @@ public class EhLogic {
             resolvePendingSpendClueOffer(agent, accept, spendClue.get());
             return;
         }
+        Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> spendSpell =
+                SearchContactOptionalOfferParser.parseSpendSpell(offerRaw);
+        if (spendSpell.isPresent()) {
+            resolvePendingSpendSpellOffer(agent, accept, spendSpell.get());
+            return;
+        }
         Optional<SearchContactOptionalOfferParser.ParsedImproveSkillOffer> improveSkill =
                 SearchContactOptionalOfferParser.parseImproveSkill(offerRaw);
         if (improveSkill.isPresent()) {
@@ -7310,6 +7469,77 @@ public class EhLogic {
         for (int i = 0; i < count; i++) {
             String removed = hand.remove(rng.nextInt(hand.size()));
             notes.append(" Потрачена улика в руке: ").append(removed).append(".");
+        }
+        return true;
+    }
+
+    /**
+     * GAP-DISCARD-GATE: resolve the {@code ?spend_spell(...)} contact offer — discard
+     * {@code spellsToSpend} spell(s) from hand, then apply the paid effects.
+     *
+     * <p>Mirrors {@link #resolvePendingSpendClueOffer}. The card phrases the cost conditionally
+     * («можете сбросить 1 заклинание, чтобы…»), so a player with an empty hand keeps the Clue from
+     * the success branch and simply cannot buy the extra effect — that is the decline path, not an error.
+     */
+    private void resolvePendingSpendSpellOffer(
+            GamePlayer agent, boolean accept, SearchContactOptionalOfferParser.ParsedSpendSpellOffer offer) {
+        if (accept) {
+            StringBuilder notes = new StringBuilder();
+            if (!spendInvestigatorSpells(agent, offer.spellsToSpend(), notes)) {
+                state.setLastPrompt(
+                        "Недостаточно заклинаний в руке (нужно " + offer.spellsToSpend() + ").");
+                return;
+            }
+            boolean needsChoice = applyContactResolutionEffects(
+                    agent,
+                    null,
+                    offer.payEffects(),
+                    SearchContactEffectPhase.RESOLUTION_SUCCESS,
+                    notes);
+            String extraRaw = pendingSearchOffer.optionalAcceptExtraRaw();
+            if (extraRaw != null && !extraRaw.isBlank()) {
+                notes.append(
+                        applySearchContactEffects(
+                                agent,
+                                null,
+                                SearchContactRuleService.parseEffectList(extraRaw),
+                                SearchContactEffectPhase.RESOLUTION_SUCCESS));
+            }
+            state.setLastPrompt("Вы сбросили заклинание по контакту." + notes);
+            if (needsChoice) {
+                return;
+            }
+        } else {
+            String declineRaw = pendingSearchOffer.optionalDeclineRaw();
+            if (declineRaw != null && !declineRaw.isBlank()) {
+                String extra = applySearchContactEffects(
+                        agent,
+                        null,
+                        SearchContactRuleService.parseEffectList(declineRaw),
+                        SearchContactEffectPhase.PRE_ROLL);
+                state.setLastPrompt("Вы отказались от дополнительного эффекта контакта." + extra);
+            } else {
+                state.setLastPrompt("Вы отказались сбросить заклинание; контакт завершён без сброса врат.");
+            }
+        }
+    }
+
+    /**
+     * Discards {@code count} spell(s) from the investigator's hand.
+     *
+     * <p>The card lets the player pick which spell to discard, but there is no spell-pick prompt for
+     * contact costs yet (the same simplification {@code spendInvestigatorClues} makes for clues), so
+     * the first spell in hand is dropped and logged by name. Raising a real pick prompt later only
+     * needs this method to take an id instead of an index.
+     */
+    private boolean spendInvestigatorSpells(GamePlayer agent, int count, StringBuilder notes) {
+        List<String> hand = agent.getSpells();
+        if (hand == null || hand.size() < count) {
+            return false;
+        }
+        for (int i = 0; i < count; i++) {
+            String removed = hand.remove(0);
+            notes.append(" Сброшено заклинание из руки: ").append(removed).append(".");
         }
         return true;
     }
@@ -7825,6 +8055,9 @@ public class EhLogic {
         Optional<ContactEffect> discardChosenMonster = effects.stream()
                 .filter(e -> e != null && "discard_chosen_monster".equalsIgnoreCase(e.getType()))
                 .findFirst();
+        Optional<ContactEffect> discardChosenGate = effects.stream()
+                .filter(e -> e != null && "discard_chosen_gate".equalsIgnoreCase(e.getType()))
+                .findFirst();
         Optional<ContactEffect> moveChosenMonster = effects.stream()
                 .filter(e -> e != null && "move_chosen_monster".equalsIgnoreCase(e.getType()))
                 .findFirst();
@@ -7863,6 +8096,7 @@ public class EhLogic {
                         && !"damage_chosen_monster".equalsIgnoreCase(e.getType())
                         && !"pull_chosen_monster_combat".equalsIgnoreCase(e.getType())
                         && !"discard_chosen_monster".equalsIgnoreCase(e.getType())
+                        && !"discard_chosen_gate".equalsIgnoreCase(e.getType())
                         && !"move_chosen_monster".equalsIgnoreCase(e.getType())
                         && !"clue_or_improve_skill".equalsIgnoreCase(e.getType())
                         && !"clue_or_gain_random_spell".equalsIgnoreCase(e.getType())
@@ -7913,6 +8147,11 @@ public class EhLogic {
         }
         if (discardChosenMonster.isPresent() && phase == SearchContactEffectPhase.RESOLUTION_SUCCESS) {
             if (beginDiscardChosenMonsterChoice(agent, notes)) {
+                return true;
+            }
+        }
+        if (discardChosenGate.isPresent() && phase == SearchContactEffectPhase.RESOLUTION_SUCCESS) {
+            if (beginDiscardChosenGateChoice(agent, notes)) {
                 return true;
             }
         }
@@ -8102,6 +8341,9 @@ public class EhLogic {
         }
         if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
             return "сбросить выбранного монстра в любой локации";
+        }
+        if ("discard_chosen_gate".equalsIgnoreCase(e.getType())) {
+            return "сбросить 1 врата на свой выбор";
         }
         if ("damage_monsters_in_chosen_location".equalsIgnoreCase(e.getType())) {
             return "каждый монстр в выбранной локации −" + Math.max(1, e.amountOr(2)) + " здоровья";

@@ -64,6 +64,48 @@ class SearchContactOptionalOfferParserTest {
         assertEquals(2, p.get().cluesToSpend());
     }
 
+    /** GAP-DISCARD-GATE: the yog.contact07.sea offer must parse into a spell cost plus a gate discard. */
+    @Test
+    void spendSpell_discardChosenGate() {
+        Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> p =
+                SearchContactOptionalOfferParser.parseSpendSpell("?spend_spell(discard_chosen_gate)");
+        assertTrue(p.isPresent(), "?spend_spell(discard_chosen_gate) must parse");
+        assertEquals(1, p.get().spellsToSpend());
+        assertEquals(1, p.get().payEffects().size());
+        assertEquals("discard_chosen_gate", p.get().payEffects().get(0).getType());
+        assertTrue(
+                SearchContactOptionalOfferParser.spendSpellOfferSummaryRu(p.get()).contains("врата"),
+                "prompt summary must name the gate");
+    }
+
+    @Test
+    void spendSpell_countParsed() {
+        Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> p =
+                SearchContactOptionalOfferParser.parseSpendSpell("?spend_spell:2(discard_chosen_gate)");
+        assertTrue(p.isPresent());
+        assertEquals(2, p.get().spellsToSpend());
+    }
+
+    /** The two cost families must not swallow each other's syntax. */
+    @Test
+    void spendSpellAndSpendClueDoNotOverlap() {
+        assertTrue(
+                SearchContactOptionalOfferParser.parseSpendClue("?spend_spell(discard_chosen_gate)")
+                        .isEmpty(),
+                "?spend_spell must not be accepted as a clue cost");
+        assertTrue(
+                SearchContactOptionalOfferParser.parseSpendSpell("?spend_clue(improve_skill:lore)")
+                        .isEmpty(),
+                "?spend_clue must not be accepted as a spell cost");
+    }
+
+    @Test
+    void spendSpell_rejectsEmptyEffects() {
+        assertTrue(SearchContactOptionalOfferParser.parseSpendSpell("?spend_spell()").isEmpty());
+        assertTrue(SearchContactOptionalOfferParser.parseSpendSpell("?spend_spell").isEmpty());
+        assertTrue(SearchContactOptionalOfferParser.parseSpendSpell("").isEmpty());
+    }
+
     @Test
     void delay_improveSkillChoice() {
         Optional<SearchContactOptionalOfferParser.ParsedDelayOffer> p =

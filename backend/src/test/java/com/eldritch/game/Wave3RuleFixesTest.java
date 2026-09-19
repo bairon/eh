@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li><b>GAP-OPTIONAL-FALLBACK</b> — {@code azathoth.contact05.sea} is a pure yes/no, no skill check.</li>
  *   <li><b>GAP-ELDER-GREEN</b> — {@code elder_sign_omen} is a plain counter of Elder tokens on the
  *       green space of the Omen track (owner's decision, 19.09.2026).</li>
+ *   <li><b>GAP-DISCARD-GATE</b> — {@code yog.contact07.sea} pays a spell to discard a chosen gate.</li>
  * </ul>
  */
 class Wave3RuleFixesTest {
@@ -210,5 +212,52 @@ class Wave3RuleFixesTest {
     private static boolean isElderOmenEffect(ContactEffect e) {
         return "elder_sign_omen".equalsIgnoreCase(e.getType())
                 || "discard_elder_sign_omen".equalsIgnoreCase(e.getType());
+    }
+
+    /**
+     * GAP-DISCARD-GATE: {@code yog.contact07.sea} says «при успехе получите эту улику и можете сбросить
+     * 1 заклинание, чтобы сбросить 1 врата на свой выбор». The clue is the success branch; the gate
+     * discard is an optional spell cost, so it must live in {@code optionalOffer}, not {@code onSuccess}.
+     */
+    @Test
+    void yogContact07SeaTradesASpellForAChosenGate() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        SearchContactDefinition sea = svc.findRule("yog", "contact07", "sea").orElseThrow();
+
+        assertTrue(
+                sea.getOnSuccessEffects().stream()
+                        .anyMatch(e -> "remove_board_clue".equalsIgnoreCase(e.getType())),
+                "success still grants the clue");
+
+        assertTrue(sea.hasOptionalOffer(), "the spell cost must be optional, not forced");
+        String offer = sea.getOptionalOffer();
+        assertNotNull(offer, "optionalOffer must be set");
+        assertTrue(offer.contains("spend_spell"), "cost is a spell from hand, was: " + offer);
+        assertTrue(offer.contains("discard_chosen_gate"), "reward is a chosen gate, was: " + offer);
+
+        SearchContactOptionalOfferParser.ParsedSpendSpellOffer parsed =
+                SearchContactOptionalOfferParser.parseSpendSpell(offer).orElseThrow();
+        assertEquals(1, parsed.spellsToSpend(), "the card costs exactly one spell");
+        assertEquals(
+                "discard_chosen_gate",
+                parsed.payEffects().get(0).getType(),
+                "the paid effect is the gate discard");
+
+        // Declining is the default when the investigator has no spell — no extra effect is forced on failure.
+        assertTrue(
+                sea.getOptionalDecline() == null || sea.getOptionalDecline().isBlank(),
+                "declining must not add a penalty; the card only says «можете»");
+    }
+
+    /** The sibling branches of the same card must not have picked up the spell cost. */
+    @Test
+    void yogContact07OtherBranchesHaveNoSpellCost() {
+        SearchContactRuleService svc = new SearchContactRuleService();
+        for (String branch : List.of("city", "wild")) {
+            SearchContactDefinition def = svc.findRule("yog", "contact07", branch).orElseThrow();
+            assertFalse(
+                    def.hasOptionalOffer(),
+                    "yog.contact07." + branch + " must not offer the sea branch's spell cost");
+        }
     }
 }

@@ -33,6 +33,11 @@ public final class SearchContactOptionalOfferParser {
             "^\\?\\s*spend_clue(?:\\s*:\\s*(\\d+))?\\s*\\(\\s*(.+)\\s*\\)\\s*$",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
+    /** Sibling of {@link #SPEND_CLUE}: pay spell(s) from hand instead of clue(s). */
+    private static final Pattern SPEND_SPELL = Pattern.compile(
+            "^\\?\\s*spend_spell(?:\\s*:\\s*(\\d+))?\\s*\\(\\s*(.+)\\s*\\)\\s*$",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
     private static final Pattern DELAY = Pattern.compile(
             "^\\?\\s*delay\\s*\\(\\s*(.+)\\s*\\)\\s*$",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
@@ -73,7 +78,14 @@ public final class SearchContactOptionalOfferParser {
             String sourceRaw,
             ContactEffect improveEffect,
             String followUpSkill,
-            List<ContactEffect> followUpFailureEffects) {}
+            List<ContactEffect> followUpFailureEffects) { }
+
+    /**
+     * Optional: discard {@code spellsToSpend} spell(s) from hand, then apply comma-separated contact
+     * effects. Sibling of {@link ParsedSpendClueOffer} — {@code yog.contact07.sea} says «вы можете
+     * сбросить 1 заклинание, чтобы сбросить 1 врата на свой выбор» (GAP-DISCARD-GATE).
+     */
+    public record ParsedSpendSpellOffer(String sourceRaw, int spellsToSpend, List<ContactEffect> payEffects) { }
 
     private SearchContactOptionalOfferParser() {
     }
@@ -103,6 +115,37 @@ public final class SearchContactOptionalOfferParser {
             return Optional.empty();
         }
         return Optional.of(new ParsedSpendClueOffer(raw.trim(), count, List.copyOf(effects)));
+    }
+
+    /**
+     * Parses {@code ?spend_spell(...)} / {@code ?spend_spell:N(...)} — discard N spell(s) from hand,
+     * then apply the comma-separated effects. Mirrors {@link #parseSpendClue(String)}.
+     */
+    public static Optional<ParsedSpendSpellOffer> parseSpendSpell(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        var m = SPEND_SPELL.matcher(raw.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        int count = 1;
+        if (m.group(1) != null && !m.group(1).isBlank()) {
+            try {
+                count = Math.max(1, Integer.parseInt(m.group(1).trim()));
+            } catch (NumberFormatException ignored) {
+                count = 1;
+            }
+        }
+        String inner = m.group(2).trim();
+        if (inner.isEmpty()) {
+            return Optional.empty();
+        }
+        List<ContactEffect> effects = SearchContactRuleService.parseEffectList(inner);
+        if (effects.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new ParsedSpendSpellOffer(raw.trim(), count, List.copyOf(effects)));
     }
 
     public static Optional<ParsedDelayOffer> parseDelay(String raw) {
@@ -195,11 +238,43 @@ public final class SearchContactOptionalOfferParser {
                 }
             } else if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
                 s.append("сбросить выбранного монстра в любой локации");
+            } else if ("discard_chosen_gate".equalsIgnoreCase(e.getType())) {
+                s.append("сбросить 1 врата на свой выбор");
             } else if ("gain_artifact".equalsIgnoreCase(e.getType())) {
                 s.append("взять артефакт из колоды");
             } else if ("heal_sanity_or_discard_madness".equalsIgnoreCase(e.getType())) {
                 int heal = Math.max(1, e.amountOr(3));
                 s.append("восстановить ").append(heal).append(" рассудка или сбросить безумие");
+            } else {
+                s.append(e.getType());
+            }
+        }
+        return s.toString();
+    }
+
+    /**
+     * GAP-DISCARD-GATE: human-readable summary of {@code ?spend_spell(...)} for the prompt, sibling of
+     * {@link #spendClueOfferSummaryRu}. Costs are phrased as spells, not clues.
+     */
+    public static String spendSpellOfferSummaryRu(ParsedSpendSpellOffer offer) {
+        StringBuilder s = new StringBuilder("сбросить ")
+                .append(offer.spellsToSpend())
+                .append(offer.spellsToSpend() == 1 ? " заклинание" : " заклинания")
+                .append(" из руки → ");
+        boolean first = true;
+        for (ContactEffect e : offer.payEffects()) {
+            if (!first) {
+                s.append(", ");
+            }
+            first = false;
+            if ("discard_chosen_gate".equalsIgnoreCase(e.getType())) {
+                s.append("сбросить 1 врата на свой выбор");
+            } else if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
+                s.append("сбросить выбранного монстра в любой локации");
+            } else if ("improve_skill".equalsIgnoreCase(e.getType()) && e.getClueId() != null) {
+                s.append("улучшить ").append(e.getClueId());
+            } else if ("gain_artifact".equalsIgnoreCase(e.getType())) {
+                s.append("взять артефакт из колоды");
             } else {
                 s.append(e.getType());
             }

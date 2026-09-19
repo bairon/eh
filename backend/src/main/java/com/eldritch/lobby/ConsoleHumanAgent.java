@@ -250,6 +250,12 @@ public class ConsoleHumanAgent extends EhAgent {
                         "Выберите монстра для сброса с поля: "
                                 + opts
                                 + " — PICK_MON:<instanceId> или CANCEL:");
+            } else if ("discard_chosen_gate".equals(phase)) {
+                Object opts = ctx.get("gateOptions");
+                System.out.println(
+                        "Выберите врата для сброса: "
+                                + opts
+                                + " — PICK_GATE:<locationId> или CANCEL:");
             } else if ("move_chosen_monster_pick".equals(phase)) {
                 Object opts = ctx.get("monsterOptions");
                 System.out.println(
