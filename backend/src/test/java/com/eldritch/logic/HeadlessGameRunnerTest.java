@@ -75,6 +75,21 @@ class HeadlessGameRunnerTest {
         assertTrue(summary.gameResult().equals("victory") || summary.gameResult().equals("defeat"));
     }
 
+    @Test
+    void botVsBotCanStartWithEachAncientOneCardId() {
+        HeadlessGameRunner runner = createRunner();
+        for (String ancientId : List.of("azathoth", "cthulhu", "shub", "yog")) {
+            HeadlessGameRunner.SimulationSummary summary = runner.runSimulation(
+                    HeadlessGameRunner.Mode.BOT_VS_BOT,
+                    30,
+                    false,
+                    ancientId);
+            assertTrue(summary.stepsPlayed() > 0 && summary.stepsPlayed() <= 30,
+                    "ancient=" + ancientId + " must run cleanly: " + summary);
+            assertNotNull(summary.status());
+        }
+    }
+
     private static HeadlessGameRunner createRunner() {
         EffectRegistry registry = new EffectRegistry();
         registry.register(List.of(

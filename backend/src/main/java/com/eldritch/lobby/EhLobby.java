@@ -15,6 +15,7 @@ public class EhLobby {
     private final EhServer server;
     private EhAgent lastJoined;
     private String ancientId;
+    private boolean allowDuplicateInvestigators;
 
     public EhLobby(SimpMessagingTemplate messagingTemplate, EhServerFactory ehServerFactory, String gameName) {
         this.id = UUID.randomUUID().toString();  // Generate ID in constructor
@@ -50,6 +51,10 @@ public class EhLobby {
         return agents.isEmpty();
     }
 
+    public boolean hasHumanAgents() {
+        return agents.values().stream().anyMatch(a -> a instanceof HumanAgent);
+    }
+
     public boolean hasAgent(String id) {
         return agents.containsKey(id);
     }
@@ -58,12 +63,46 @@ public class EhLobby {
         return agents.get(id);
     }
 
+    public String getGameName() {
+        return gameName;
+    }
+
     public String getAncientId() {
         return ancientId;
     }
 
     public void setAncientId(String ancientId) {
         this.ancientId = ancientId;
+    }
+
+    public boolean isAllowDuplicateInvestigators() {
+        return allowDuplicateInvestigators;
+    }
+
+    public void setAllowDuplicateInvestigators(boolean allowDuplicateInvestigators) {
+        this.allowDuplicateInvestigators = allowDuplicateInvestigators;
+    }
+
+    public synchronized void configure(String ancientId, Boolean allowDuplicateInvestigators) {
+        if (ancientId != null && !ancientId.isBlank()) {
+            this.ancientId = ancientId.trim();
+        }
+        if (allowDuplicateInvestigators != null) {
+            this.allowDuplicateInvestigators = allowDuplicateInvestigators;
+        }
+    }
+
+    public synchronized EhAgent addBotAgent(String nickname, String investigatorId) {
+        if (server.isStarted()) {
+            throw new IllegalStateException("Cannot add bot after game has started");
+        }
+        String botId = "bot-" + UUID.randomUUID().toString().substring(0, 8);
+        String effectiveName = (nickname != null && !nickname.isBlank()) ? nickname.trim() : ("Bot " + (agents.size() + 1));
+        BotAgent bot = new BotAgent(botId, effectiveName);
+        if (investigatorId != null && !investigatorId.isBlank()) {
+            bot.setInvestigatorId(investigatorId.trim());
+        }
+        return addAgent(bot);
     }
 
     public LobbyInfo info() {
@@ -100,7 +139,7 @@ public class EhLobby {
     }
 
     public void start() {
-        server.configureGameStart(new GameStartConfig(ancientId, false));
+        server.configureGameStart(new GameStartConfig(ancientId, allowDuplicateInvestigators));
         server.startServer();
     }
 }

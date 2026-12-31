@@ -8,5 +8,6 @@ public enum MythosChoiceKind {
     SELECT,
     PICK_GATE,
     PICK_MONSTER,
-    PICK_INVESTIGATOR
+    PICK_INVESTIGATOR,
+    PICK_OMEN
 }

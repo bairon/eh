@@ -47,7 +47,16 @@ public class InvestigatorController {
 
         // Retrieve the game state from the GameSession
         String userId = (String) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+        }
         EhLobby lobby = lobbyManager.getLobby(lobbyId);
+        if (lobby == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Lobby not found.");
+        }
+        if (lobby.getServer() != null && lobby.getServer().isStarted()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Game already started.");
+        }
         EhAgent agent = lobby.getAgent(userId);
 
         if (agent == null) {
@@ -55,12 +64,20 @@ public class InvestigatorController {
         }
 
         String investigatorId = request.get("id");
-        agent.setInvestigatorId(investigatorId);
+        if (investigatorId == null || investigatorId.isBlank()
+                || investigatorService.getInvestigators().stream().noneMatch(t -> investigatorId.equalsIgnoreCase(t.getId()))) {
+            return ResponseEntity.badRequest().body("Unknown investigator: " + investigatorId);
+        }
+        if (!lobby.isAllowDuplicateInvestigators() && lobby.info().getAgents().stream()
+                .anyMatch(a -> !a.getId().equals(userId) && investigatorId.equalsIgnoreCase(a.getInvestigatorId()))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Investigator already selected by another player.");
+        }
+        agent.setInvestigatorId(investigatorId.trim());
         agentInvestigatorLocationService.applyStartingLocationFromInvestigator(agent);
 
         // Broadcast the updated game state to all clients in the session
         messagingTemplate.convertAndSend("/topic/ehlobby/" + lobbyId, lobby.info());
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(lobby.info());
     }
 }

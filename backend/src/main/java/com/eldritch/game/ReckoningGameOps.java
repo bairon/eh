@@ -123,4 +123,43 @@ public interface ReckoningGameOps {
     boolean tryGroupSpendHalfInvestigatorClues();
 
     GamePlayer leadInvestigator();
+
+    /** Discards up to {@code count} item/possession assets from {@code agent} (default no-op for test doubles). */
+    default void discardItems(GamePlayer agent, int count) {
+    }
+
+    /** Other investigators at {@code agent}'s current location lose {@code amount} health (default no-op). */
+    default void otherInvestigatorsInLocationLoseHealth(GamePlayer agent, int amount) {
+    }
+
+    /** True when {@code agent} is on a sea space (default false). */
+    default boolean isAgentAtSea(GamePlayer agent) {
+        return false;
+    }
+
+    /** Devours a chosen other investigator if present, else {@code agent} (default devours {@code agent}). */
+    default void devourSelectedInvestigator(GamePlayer agent) {
+        devourInvestigator(agent);
+    }
+
+    /** Opens one gate for every spell held by {@code agent} (default no-op). */
+    default void openGateForEverySpell(GamePlayer agent) {
+    }
+
+    /** Discards one non-epic monster from the board if any (default no-op). */
+    default void discardOneBoardMonster() {
+    }
+
+    /** Moves {@code monster} one step closer to its nearest investigator (default no-op). */
+    default void moveMonsterCloserToNearestInvestigator(BoardMonster monster) {
+    }
+
+    /** Heals {@code agent} by {@code health} and {@code sanity} (default no-op). */
+    default void healHealthAndSanity(GamePlayer agent, int health, int sanity) {
+    }
+
+    /** Discards one board monster of choice if present (default calls {@link #discardOneBoardMonster()}). */
+    default void discardAnyMonster() {
+        discardOneBoardMonster();
+    }
 }

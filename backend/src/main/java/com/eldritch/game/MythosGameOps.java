@@ -161,6 +161,21 @@ public interface MythosGameOps {
 
     void leadInvestigatorSetOmen();
 
+    /** Optional hook: pause Mythos text to let the lead investigator choose an omen position. */
+    default boolean requestOmenChoiceForLead() {
+        return false;
+    }
+
+    /** Optional hook: pause Mythos text with remaining segments after the omen choice. */
+    default boolean requestOmenChoiceForLead(List<String> remainingSegments) {
+        return requestOmenChoiceForLead();
+    }
+
+    /** Optional hook: whether the investigators collectively hold enough clues to pay {@code group_spend_half_IC_clues}. */
+    default boolean canGroupSpendHalfInvestigatorClues() {
+        return true;
+    }
+
     void grantRandomAllyToLead();
 
     void eachInvestigatorTestDieBranches(String branchesSpec, List<String> log);

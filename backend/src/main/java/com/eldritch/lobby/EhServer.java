@@ -244,9 +244,61 @@ public class EhServer implements InterractionListener {
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
         String pendingMove = ehLogic.getPendingMoveAgentId();
         payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
+        payload.put("currentPhase", state.getCurrentPhase());
+        payload.put("leadAgentId", state.getLeadAgentId());
+        payload.put("ancientOneAwakened", state.isAncientOneAwakened());
+        payload.put("finalMysteryProgress", state.getFinalMysteryProgress());
+        payload.put("finalMysteryGoal", state.getFinalMysteryGoal());
+        payload.put("finalMysterySolved", state.isFinalMysterySolved());
+        payload.put("awakenedCountdown", state.getAwakenedCountdown());
+        payload.put("elderTokensOnAncientOneSheet", state.getElderTokensOnAncientOneSheet());
+        payload.put("sanityTokensOnAncientOneSheet", state.getSanityTokensOnAncientOneSheet());
+        payload.put("gateTokensOnAncientOneSheet", state.getGateTokensOnAncientOneSheet());
+        payload.put("elderTokensOnBoardLocations", new ArrayList<>(state.getElderTokensOnBoardLocations()));
+        payload.put("lastOutcome", state.getLastOutcome());
+        payload.put("gameLog", new ArrayList<>(state.getGameLog()));
         payload.put("pendingInteraction", state.getPendingInteraction());
+        putBoardEntitiesOnPayload(payload, state);
         putAgentsOnPayload(payload);
         messagingTemplate.convertAndSend("/topic/ehgame/" + lobbyId, payload);
+    }
+
+    private void putBoardEntitiesOnPayload(Map<String, Object> payload, EhState state) {
+        List<Map<String, Object>> monsters = new ArrayList<>();
+        for (com.eldritch.logic.BoardMonster bm : state.getBoardMonsters()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("instanceId", bm.getInstanceId());
+            m.put("definitionId", bm.getDefinitionId());
+            m.put("locationId", bm.getLocationId());
+            m.put("remainingToughness", bm.getRemainingToughness());
+            monsters.add(m);
+        }
+        payload.put("boardMonsters", monsters);
+
+        List<Map<String, Object>> rumors = new ArrayList<>();
+        for (EhState.RumorPlacement rp : state.getRumorTokens()) {
+            Map<String, Object> r = new HashMap<>();
+            r.put("locationId", rp.getLocationId());
+            r.put("rumorKey", rp.getRumorKey());
+            rumors.add(r);
+        }
+        payload.put("rumorTokens", rumors);
+
+        List<Map<String, Object>> processes = new ArrayList<>();
+        for (EhState.ActiveMythosProcess p : state.getActiveMythosProcesses()) {
+            Map<String, Object> pm = new HashMap<>();
+            pm.put("mythosCardId", p.getMythosCardId());
+            pm.put("stageColor", p.getStageColor());
+            pm.put("textEffect", p.getTextEffect());
+            pm.put("reckoningEffect", p.getReckoningEffect());
+            pm.put("elderSignTokens", p.getElderSignTokens());
+            pm.put("healthTokens", p.getHealthTokens());
+            pm.put("rumorKey", p.getRumorKey());
+            pm.put("rumorLocationId", p.getRumorLocationId());
+            processes.add(pm);
+        }
+        payload.put("activeMythosProcesses", processes);
+        payload.put("devouredInvestigatorIds", new ArrayList<>(state.getDevouredInvestigatorIds()));
     }
 
     private void putAgentsOnPayload(Map<String, Object> payload) {
@@ -268,6 +320,11 @@ public class EhServer implements InterractionListener {
             m.put("assets", new ArrayList<>(a.getAssets()));
             m.put("spells", new ArrayList<>(a.getSpells()));
             m.put("conditionIds", new ArrayList<>(a.getConditionIds()));
+            m.put("focusTokens", a.getFocusTokens());
+            m.put("defeated", a.isDefeated());
+            m.put("defeatCause", a.getDefeatCause());
+            m.put("eliminated", a.isEliminated());
+            m.put("delayedToken", a.isDelayedToken());
             out.add(m);
         }
         payload.put("agents", out);
@@ -304,9 +361,23 @@ public class EhServer implements InterractionListener {
         payload.put("lastSearchContactDeck", state.getLastSearchContactDeck());
         payload.put("lastSearchContactId", state.getLastSearchContactId());
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
+        payload.put("currentPhase", state.getCurrentPhase());
+        payload.put("leadAgentId", state.getLeadAgentId());
+        payload.put("ancientOneAwakened", state.isAncientOneAwakened());
+        payload.put("finalMysteryProgress", state.getFinalMysteryProgress());
+        payload.put("finalMysteryGoal", state.getFinalMysteryGoal());
+        payload.put("finalMysterySolved", state.isFinalMysterySolved());
+        payload.put("awakenedCountdown", state.getAwakenedCountdown());
+        payload.put("elderTokensOnAncientOneSheet", state.getElderTokensOnAncientOneSheet());
+        payload.put("sanityTokensOnAncientOneSheet", state.getSanityTokensOnAncientOneSheet());
+        payload.put("gateTokensOnAncientOneSheet", state.getGateTokensOnAncientOneSheet());
+        payload.put("elderTokensOnBoardLocations", new ArrayList<>(state.getElderTokensOnBoardLocations()));
+        payload.put("lastOutcome", state.getLastOutcome());
+        payload.put("gameLog", new ArrayList<>(state.getGameLog()));
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
         payload.put("pendingInteraction", state.getPendingInteraction());
+        putBoardEntitiesOnPayload(payload, state);
         putAgentsOnPayload(payload);
         messagingTemplate.convertAndSend("/topic/ehgame/" + lobbyId, payload);
     }
@@ -355,20 +426,111 @@ public class EhServer implements InterractionListener {
         payload.put("lastSearchContactAssetPath", state.getLastSearchContactAssetPath());
         payload.put("portals", state.getVisiblePortals());
         payload.put("clues", state.getVisibleClues());
+        payload.put("currentPhase", state.getCurrentPhase());
+        payload.put("leadAgentId", state.getLeadAgentId());
+        payload.put("ancientOneAwakened", state.isAncientOneAwakened());
+        payload.put("finalMysteryProgress", state.getFinalMysteryProgress());
+        payload.put("finalMysteryGoal", state.getFinalMysteryGoal());
+        payload.put("finalMysterySolved", state.isFinalMysterySolved());
+        payload.put("awakenedCountdown", state.getAwakenedCountdown());
+        payload.put("elderTokensOnAncientOneSheet", state.getElderTokensOnAncientOneSheet());
+        payload.put("sanityTokensOnAncientOneSheet", state.getSanityTokensOnAncientOneSheet());
+        payload.put("gateTokensOnAncientOneSheet", state.getGateTokensOnAncientOneSheet());
+        payload.put("elderTokensOnBoardLocations", new ArrayList<>(state.getElderTokensOnBoardLocations()));
+        payload.put("lastOutcome", state.getLastOutcome());
+        payload.put("gameLog", new ArrayList<>(state.getGameLog()));
         String pendingMove = ehLogic.getPendingMoveAgentId();
         payload.put("pendingMoveAgentId", pendingMove != null ? pendingMove : "");
         payload.put("pendingInteraction", state.getPendingInteraction());
+        putBoardEntitiesOnPayload(payload, state);
         putAgentsOnPayload(payload);
         return payload;
     }
 
     public void restoreState(Map<String, Object> state) {
-
+        if (state == null || ehLogic == null || ehLogic.getState() == null) {
+            return;
+        }
+        EhState target = ehLogic.getState();
+        if (state.get("ancientOneId") instanceof String s && !s.isBlank()) {
+            target.setAncientOneId(s);
+        }
+        if (state.get("doom") instanceof Number n) {
+            target.setDoom(n.intValue());
+        }
+        if (state.get("maxDoom") instanceof Number n) {
+            target.setMaxDoom(n.intValue());
+        }
+        if (state.get("roundNumber") instanceof Number n) {
+            target.setRoundNumber(n.intValue());
+        }
+        if (state.get("mysteriesSolved") instanceof Number n) {
+            target.setMysteriesSolved(n.intValue());
+        }
+        if (state.get("mysteriesToWin") instanceof Number n) {
+            target.setMysteriesToWin(n.intValue());
+        }
+        if (state.get("currentOmenTrackIndex") instanceof Number n) {
+            target.setCurrentOmenTrackIndex(n.intValue());
+        }
+        if (state.get("ancientOneAwakened") instanceof Boolean b) {
+            target.setAncientOneAwakened(b);
+        }
+        if (state.get("finalMysteryProgress") instanceof Number n) {
+            target.setFinalMysteryProgress(n.intValue());
+        }
+        if (state.get("finalMysteryGoal") instanceof Number n) {
+            target.setFinalMysteryGoal(n.intValue());
+        }
+        if (state.get("finalMysterySolved") instanceof Boolean b) {
+            target.setFinalMysterySolved(b);
+        }
+        if (state.get("awakenedCountdown") instanceof Number n) {
+            target.setAwakenedCountdown(n.intValue());
+        }
+        if (state.get("elderTokensOnAncientOneSheet") instanceof Number n) {
+            target.setElderTokensOnAncientOneSheet(n.intValue());
+        }
+        if (state.get("sanityTokensOnAncientOneSheet") instanceof Number n) {
+            target.setSanityTokensOnAncientOneSheet(n.intValue());
+        }
+        if (state.get("gateTokensOnAncientOneSheet") instanceof Number n) {
+            target.setGateTokensOnAncientOneSheet(n.intValue());
+        }
+        if (state.get("elderTokensOnBoardLocations") instanceof List<?> list) {
+            List<String> locs = new ArrayList<>();
+            for (Object item : list) {
+                if (item != null && !String.valueOf(item).isBlank()) {
+                    locs.add(String.valueOf(item).trim());
+                }
+            }
+            target.setElderTokensOnBoardLocations(locs);
+        }
+        if (state.get("lastPrompt") instanceof String s) {
+            target.setLastPrompt(s);
+        }
+        if (state.get("status") instanceof String s) {
+            try {
+                target.setStatus(EhStatus.valueOf(s));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        target.appendLog("Game state restored from saved snapshot.");
     }
 
     public void stopServer() {
         if (this.serverThread != null) {
             this.serverThread.interrupt();
+        }
+        synchronized (this) {
+            notifyAll();
+        }
+        GamePlayer agent = this.currentAgent;
+        if (agent != null) {
+            agent.onAnswerReceived("", "", null);
+        }
+        if (this.ehLogic != null && this.ehLogic.inProgress()) {
+            this.ehLogic.finishAsStopped();
         }
     }
 
@@ -381,11 +543,11 @@ public class EhServer implements InterractionListener {
     }
 
     public boolean isStarted() {
-        return ehLogic.inProgress();
+        return ehLogic != null && ehLogic.getState() != null && ehLogic.getState().getStatus() != EhStatus.LOBBY;
     }
 
     public EhStatus getStatus() {
-        return ehLogic.getState().getStatus();
+        return ehLogic != null && ehLogic.getState() != null ? ehLogic.getState().getStatus() : EhStatus.LOBBY;
     }
 
     public void setEhLogic(EhLogic ehLogic) {
@@ -396,5 +558,9 @@ public class EhServer implements InterractionListener {
         if (ehLogic != null) {
             ehLogic.setGameStartConfig(config);
         }
+    }
+
+    public com.eldritch.investigator.InvestigatorService getInvestigatorService() {
+        return ehLogic != null ? ehLogic.getInvestigatorService() : null;
     }
 }

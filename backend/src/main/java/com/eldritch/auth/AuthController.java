@@ -32,6 +32,7 @@ public class AuthController {
         SecurityContextHolder.clearContext();
         session.removeAttribute("SPRING_SECURITY_CONTEXT");
         session.removeAttribute("userId");
+        session.removeAttribute("locale");
         session.removeAttribute("language");
 
         Map<String, String> response = new HashMap<>();
@@ -42,7 +43,9 @@ public class AuthController {
 
     @GetMapping("/users")
     public ResponseEntity<?> users(HttpSession session) {
-        List<User> users = userService.getAllUsers();
+        List<UserData> users = userService.getAllUsers().stream()
+                .map(UserData::new)
+                .toList();
         return ResponseEntity.ok(users);
     }
 

@@ -153,6 +153,46 @@ public class AbilityRuleService implements AbilityRuleProvider {
         return new ArrayList<>(rulesById.values());
     }
 
+    @Override
+    public List<AbilityRule> activeRulesFor(String investigatorId, java.util.Collection<String> activeConditions) {
+        List<AbilityRule> out = new ArrayList<>();
+        for (AbilityRule rule : rulesById.values()) {
+            String owner = rule.getOwnerInvestigatorId();
+            if (owner == null || owner.isBlank()) {
+                out.add(rule);
+            } else if ("condition".equalsIgnoreCase(owner)) {
+                if (activeConditions != null && !activeConditions.isEmpty() && ruleMentionsAnyCondition(rule, activeConditions)) {
+                    out.add(rule);
+                }
+            } else if (investigatorId != null && investigatorId.equalsIgnoreCase(owner)) {
+                out.add(rule);
+            }
+        }
+        return out;
+    }
+
+    private static boolean ruleMentionsAnyCondition(AbilityRule rule, java.util.Collection<String> activeConditions) {
+        for (TriggerSpec t : rule.getTriggers()) {
+            Object cid = t.getConditions().get("conditionId");
+            if (cid != null) {
+                for (String active : activeConditions) {
+                    if (active != null && conditionIdsMatch(cid.toString(), active)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean conditionIdsMatch(String a, String b) {
+        if (a.equalsIgnoreCase(b)) {
+            return true;
+        }
+        return ("cond25".equalsIgnoreCase(a) && "condition25".equalsIgnoreCase(b))
+                || ("condition25".equalsIgnoreCase(a) && "cond25".equalsIgnoreCase(b));
+    }
+
     public AbilityRule findById(String abilityId) {
         return rulesById.get(abilityId);
     }

@@ -40,4 +40,12 @@ public class AbilityRuntime {
         stateApplier.apply(context);
         return context;
     }
+
+    public void applySideEffects(ResolutionContext context,
+                                 com.eldritch.logic.EhState state,
+                                 java.util.List<? extends com.eldritch.logic.player.GamePlayer> agents) {
+        if (stateApplier != null && context != null) {
+            stateApplier.apply(context, state, agents);
+        }
+    }
 }

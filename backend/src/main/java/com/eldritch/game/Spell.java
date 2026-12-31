@@ -16,8 +16,16 @@ public class Spell {
     private int aiWeight; // 1-100
     /** e.g. incantation (чары), ritual (ритуал) — from spells.properties classification */
     private String classification;
+    /** Phase when spell may be cast: {@code action}, {@code contact}, {@code combat}, {@code sanity_loss}. */
+    private String phase;
+    /** Raw success effect expression from {@code spells.properties}. */
+    private String rawSuccess;
+    /** Raw flip_effects expression from {@code spells.properties}. */
+    private String rawFlipEffects;
+    /** True when this spell card has been flipped to its reversed (back) side. */
+    private boolean flipped;
 
-    // Constructor
+    // Constructor (backwards-compatible)
     public Spell(String id, String name, String test,
                  Map<String, String> successEffects,
                  Map<String, String> failureEffects,
@@ -26,16 +34,36 @@ public class Spell {
                  String aiPriority,
                  int aiWeight,
                  String classification) {
+        this(id, name, test, successEffects, failureEffects, requiresTarget, validTargetTypes,
+                aiPriority, aiWeight, classification, "action", "", "", false);
+    }
+
+    public Spell(String id, String name, String test,
+                 Map<String, String> successEffects,
+                 Map<String, String> failureEffects,
+                 boolean requiresTarget,
+                 List<String> validTargetTypes,
+                 String aiPriority,
+                 int aiWeight,
+                 String classification,
+                 String phase,
+                 String rawSuccess,
+                 String rawFlipEffects,
+                 boolean flipped) {
         this.id = id;
         this.name = name;
         this.test = test;
-        this.successEffects = successEffects;
-        this.failureEffects = failureEffects;
+        this.successEffects = successEffects != null ? successEffects : new HashMap<>();
+        this.failureEffects = failureEffects != null ? failureEffects : new HashMap<>();
         this.requiresTarget = requiresTarget;
         this.validTargetTypes = validTargetTypes;
         this.aiPriority = aiPriority;
         this.aiWeight = aiWeight;
         this.classification = classification != null ? classification : "";
+        this.phase = phase != null && !phase.isBlank() ? phase.trim().toLowerCase(java.util.Locale.ROOT) : "action";
+        this.rawSuccess = rawSuccess != null ? rawSuccess : "";
+        this.rawFlipEffects = rawFlipEffects != null ? rawFlipEffects : "";
+        this.flipped = flipped;
     }
 
     public String getId() {
@@ -78,11 +106,35 @@ public class Spell {
         return classification;
     }
 
+    public String getPhase() {
+        return phase;
+    }
+
+    public String getRawSuccess() {
+        return rawSuccess;
+    }
+
+    public String getRawFlipEffects() {
+        return rawFlipEffects;
+    }
+
+    public boolean isFlipped() {
+        return flipped;
+    }
+
+    public void setFlipped(boolean flipped) {
+        this.flipped = flipped;
+    }
+
     public int getRequiredSuccesses() {
-        return 0;
+        return 1;
     }
 
     public boolean requiresTarget() {
-        return false;
+        if (requiresTarget) {
+            return true;
+        }
+        String s = rawSuccess != null ? rawSuccess.toLowerCase(java.util.Locale.ROOT) : "";
+        return s.contains("damage_monster") || s.contains("choose_location") || s.contains("gain_asset");
     }
 }

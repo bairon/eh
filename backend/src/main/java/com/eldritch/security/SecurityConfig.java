@@ -37,9 +37,11 @@ public class SecurityConfig {
                         .requestMatchers("/quiz-ws", "/quiz-ws/**", "/topic/quiz", "/app/quiz/**").permitAll() // Allow WebSocket connections
                         .requestMatchers("/eh-ws", "/eh-ws/**", "/topic/ehlobby", "/topic/ehlobby/**", "/topic/ehgame", "/topic/ehgame/**").permitAll() // Allow WebSocket connections
                         .requestMatchers("/api/auth/**").permitAll() // Allow custom login
-                        .requestMatchers("/api/lobby/**").permitAll() // Allow custom login
-                        .requestMatchers("/api/static/**").permitAll() // Allow custom login
-                        .requestMatchers("/api/user").permitAll() // Allow custom login
+                        .requestMatchers("/api/lobby/**").permitAll() // Allow lobby API
+                        .requestMatchers("/api/investigator/**").permitAll() // Allow investigator catalog & selection
+                        .requestMatchers("/api/ancient-one/**").permitAll() // Allow Ancient One catalog & selection
+                        .requestMatchers("/api/static/**").permitAll() // Allow static data
+                        .requestMatchers("/api/user", "/api/user/**").permitAll() // Allow user info & preferences
                         .requestMatchers("/oauth2/authorization/google").permitAll() // Allow Google OAuth2 login
                         .anyRequest().authenticated() // Require authentication for all other endpoints
                 )

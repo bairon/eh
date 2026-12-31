@@ -83,6 +83,41 @@ public class EhState {
     private String lastLocationContactAssetPath;
     /** Monsters on the board (location id + remaining toughness). */
     private final List<BoardMonster> boardMonsters = new ArrayList<>();
+    /** Seat id of the current Lead Investigator (жетон ведущего сыщика). */
+    private String leadAgentId;
+    /** Current turn phase name for API/UI ({@code ACTIONS}, {@code ENCOUNTERS}, {@code MYTHOS}). */
+    private String currentPhase = "ACTIONS";
+    /** True once Doom reached maxDoom and the Ancient One awakened (Spec/0_EH_rules.txt L1573). */
+    private boolean ancientOneAwakened;
+    /** Last Mystery progress after Ancient One awakening (Spec/0_EH_rules.txt L1628–1633). */
+    private int finalMysteryProgress;
+    private int finalMysteryGoal;
+    private boolean finalMysterySolved;
+    /** Turns/reckonings left after Ancient One awakens before the world ends (legacy compat; 0 for card rules). */
+    private int awakenedCountdown;
+    /** Elder tokens placed directly on the Ancient One sheet (e.g. Yog-Sothoth «Ключ и Врата»). */
+    private int elderTokensOnAncientOneSheet;
+    /** Sanity tokens placed on the Ancient One sheet (Cthulhu «Безумие из глубин»). */
+    private int sanityTokensOnAncientOneSheet;
+    /** Gate tokens placed on the Ancient One sheet (Yog-Sothoth «Таящийся у порога»). */
+    private int gateTokensOnAncientOneSheet;
+    /** Board locations holding Elder tokens (e.g. Cthulhu sea reckoning). */
+    private List<String> elderTokensOnBoardLocations = new ArrayList<>();
+    /** Defeated epic monster machine names (for mystery {@code defeated:epic_*} rules). */
+    private final List<String> defeatedEpicMonsterNames = new ArrayList<>();
+    /** Mystery sheet token counters (clue / monster / gate tokens placed on current mystery). */
+    private int clueTokensOnMystery;
+    private int monsterTokensOnMystery;
+    private int gateTokensOnMystery;
+    /** Chronological human-readable game log (capped). */
+    private final List<String> gameLog = new ArrayList<>();
+    /** Last user-visible outcome (action / contact / mythos / mystery / defeat) preserved across prompt transitions. */
+    private String lastOutcome;
+    /** Explicit game-end cause (victory / defeat) preserved across post-resolution summaries (e.g. Mythos rumor loss, Azathoth awakening). */
+    private String gameEndReasonRu;
+    /** Travel ticket bank counts (Spec/0_EH_rules.txt L139–140: 8 train, 12 ship). */
+    private int ticketsBankTrain = 8;
+    private int ticketsBankShip = 12;
 
     public static class ActiveMythosProcess {
         private final String mythosCardId;
@@ -266,8 +301,18 @@ public class EhState {
             this.interactionId = interactionId;
             this.title = title;
             this.prompt = prompt;
-            this.options = options != null ? List.copyOf(options) : List.of();
-            this.context = context != null ? java.util.Map.copyOf(context) : java.util.Map.of();
+            this.options = options != null ? options.stream().filter(java.util.Objects::nonNull).toList() : List.of();
+            if (context != null && !context.isEmpty()) {
+                java.util.Map<String, Object> clean = new java.util.LinkedHashMap<>();
+                for (java.util.Map.Entry<String, Object> e : context.entrySet()) {
+                    if (e.getKey() != null && e.getValue() != null) {
+                        clean.put(e.getKey(), e.getValue());
+                    }
+                }
+                this.context = java.util.Collections.unmodifiableMap(clean);
+            } else {
+                this.context = java.util.Map.of();
+            }
         }
 
         public String getAgentId() {
@@ -667,6 +712,10 @@ public class EhState {
         this.elderSignTokensOnCurrentMythos = Math.max(0, this.elderSignTokensOnCurrentMythos + delta);
     }
 
+    public void addElderTokensOnCurrentMystery(int delta) {
+        this.elderTokensOnCurrentMystery = Math.max(0, this.elderTokensOnCurrentMystery + delta);
+    }
+
     public List<ActiveMythosProcess> getActiveMythosProcesses() {
         return activeMythosProcesses;
     }
@@ -705,5 +754,210 @@ public class EhState {
 
     public void setMythosReckoningForceOnes(boolean mythosReckoningForceOnes) {
         this.mythosReckoningForceOnes = mythosReckoningForceOnes;
+    }
+
+    public String getLeadAgentId() {
+        return leadAgentId;
+    }
+
+    public void setLeadAgentId(String leadAgentId) {
+        this.leadAgentId = leadAgentId;
+    }
+
+    public String getCurrentPhase() {
+        return currentPhase;
+    }
+
+    public void setCurrentPhase(String currentPhase) {
+        this.currentPhase = currentPhase;
+    }
+
+    public boolean isAncientOneAwakened() {
+        return ancientOneAwakened;
+    }
+
+    public void setAncientOneAwakened(boolean ancientOneAwakened) {
+        this.ancientOneAwakened = ancientOneAwakened;
+    }
+
+    public int getFinalMysteryProgress() {
+        return finalMysteryProgress;
+    }
+
+    public void setFinalMysteryProgress(int finalMysteryProgress) {
+        this.finalMysteryProgress = Math.max(0, finalMysteryProgress);
+    }
+
+    public int getFinalMysteryGoal() {
+        return finalMysteryGoal;
+    }
+
+    public void setFinalMysteryGoal(int finalMysteryGoal) {
+        this.finalMysteryGoal = Math.max(0, finalMysteryGoal);
+    }
+
+    public boolean isFinalMysterySolved() {
+        return finalMysterySolved;
+    }
+
+    public void setFinalMysterySolved(boolean finalMysterySolved) {
+        this.finalMysterySolved = finalMysterySolved;
+    }
+
+    public int getAwakenedCountdown() {
+        return awakenedCountdown;
+    }
+
+    public void setAwakenedCountdown(int awakenedCountdown) {
+        this.awakenedCountdown = Math.max(0, awakenedCountdown);
+    }
+
+    public int getElderTokensOnAncientOneSheet() {
+        return elderTokensOnAncientOneSheet;
+    }
+
+    public void setElderTokensOnAncientOneSheet(int elderTokensOnAncientOneSheet) {
+        this.elderTokensOnAncientOneSheet = Math.max(0, elderTokensOnAncientOneSheet);
+    }
+
+    public void addElderTokensOnAncientOneSheet(int delta) {
+        this.elderTokensOnAncientOneSheet = Math.max(0, this.elderTokensOnAncientOneSheet + delta);
+    }
+
+    public int getSanityTokensOnAncientOneSheet() {
+        return sanityTokensOnAncientOneSheet;
+    }
+
+    public void setSanityTokensOnAncientOneSheet(int sanityTokensOnAncientOneSheet) {
+        this.sanityTokensOnAncientOneSheet = Math.max(0, sanityTokensOnAncientOneSheet);
+    }
+
+    public void addSanityTokensOnAncientOneSheet(int delta) {
+        this.sanityTokensOnAncientOneSheet = Math.max(0, this.sanityTokensOnAncientOneSheet + delta);
+    }
+
+    public int getGateTokensOnAncientOneSheet() {
+        return gateTokensOnAncientOneSheet;
+    }
+
+    public void setGateTokensOnAncientOneSheet(int gateTokensOnAncientOneSheet) {
+        this.gateTokensOnAncientOneSheet = Math.max(0, gateTokensOnAncientOneSheet);
+    }
+
+    public void addGateTokensOnAncientOneSheet(int delta) {
+        this.gateTokensOnAncientOneSheet = Math.max(0, this.gateTokensOnAncientOneSheet + delta);
+    }
+
+    public List<String> getElderTokensOnBoardLocations() {
+        if (elderTokensOnBoardLocations == null) {
+            elderTokensOnBoardLocations = new ArrayList<>();
+        }
+        return elderTokensOnBoardLocations;
+    }
+
+    public void setElderTokensOnBoardLocations(List<String> elderTokensOnBoardLocations) {
+        this.elderTokensOnBoardLocations = elderTokensOnBoardLocations != null
+                ? new ArrayList<>(elderTokensOnBoardLocations)
+                : new ArrayList<>();
+    }
+
+    public List<String> getDefeatedEpicMonsterNames() {
+        return defeatedEpicMonsterNames;
+    }
+
+    public void addDefeatedEpicMonsterName(String name) {
+        if (name != null && !name.isBlank() && !isEpicMonsterDefeated(name)) {
+            defeatedEpicMonsterNames.add(name.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    public boolean isEpicMonsterDefeated(String name) {
+        return name != null && defeatedEpicMonsterNames.contains(name.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public int getClueTokensOnMystery() {
+        return clueTokensOnMystery;
+    }
+
+    public void setClueTokensOnMystery(int clueTokensOnMystery) {
+        this.clueTokensOnMystery = Math.max(0, clueTokensOnMystery);
+    }
+
+    public void addClueTokensOnMystery(int delta) {
+        this.clueTokensOnMystery = Math.max(0, this.clueTokensOnMystery + delta);
+    }
+
+    public int getMonsterTokensOnMystery() {
+        return monsterTokensOnMystery;
+    }
+
+    public void setMonsterTokensOnMystery(int monsterTokensOnMystery) {
+        this.monsterTokensOnMystery = Math.max(0, monsterTokensOnMystery);
+    }
+
+    public void addMonsterTokensOnMystery(int delta) {
+        this.monsterTokensOnMystery = Math.max(0, this.monsterTokensOnMystery + delta);
+    }
+
+    public int getGateTokensOnMystery() {
+        return gateTokensOnMystery;
+    }
+
+    public void setGateTokensOnMystery(int gateTokensOnMystery) {
+        this.gateTokensOnMystery = Math.max(0, gateTokensOnMystery);
+    }
+
+    public void addGateTokensOnMystery(int delta) {
+        this.gateTokensOnMystery = Math.max(0, this.gateTokensOnMystery + delta);
+    }
+
+    public List<String> getGameLog() {
+        return gameLog;
+    }
+
+    public String getGameEndReasonRu() {
+        return gameEndReasonRu;
+    }
+
+    public void setGameEndReasonRu(String gameEndReasonRu) {
+        this.gameEndReasonRu = gameEndReasonRu;
+    }
+
+    public void clearGameLog() {
+        gameLog.clear();
+    }
+
+    public void appendLog(String entry) {
+        if (entry == null || entry.isBlank()) {
+            return;
+        }
+        if (gameLog.size() >= 200) {
+            gameLog.remove(0);
+        }
+        gameLog.add(entry.trim());
+    }
+
+    public String getLastOutcome() {
+        return lastOutcome;
+    }
+
+    public void setLastOutcome(String lastOutcome) {
+        this.lastOutcome = lastOutcome;
+    }
+
+    public int getTicketsBankTrain() {
+        return ticketsBankTrain;
+    }
+
+    public void setTicketsBankTrain(int ticketsBankTrain) {
+        this.ticketsBankTrain = Math.max(0, ticketsBankTrain);
+    }
+
+    public int getTicketsBankShip() {
+        return ticketsBankShip;
+    }
+
+    public void setTicketsBankShip(int ticketsBankShip) {
+        this.ticketsBankShip = Math.max(0, ticketsBankShip);
     }
 }

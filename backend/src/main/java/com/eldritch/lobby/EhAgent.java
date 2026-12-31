@@ -59,6 +59,26 @@ public abstract class EhAgent implements GamePlayer {
     protected int bonusStrength;
     protected int bonusWill;
 
+    /** Жетоны фокуса (0..1 на сыщика). */
+    protected int focusTokens;
+    /** Состояние поражения / выбывания. */
+    protected boolean defeated;
+    protected String defeatCause;
+    protected boolean eliminated;
+    /** Фишка задержана (лежит набок). */
+    protected boolean delayedToken;
+    /** Имущество, оставшееся на листе побеждённого для контакта другого сыщика. */
+    protected final List<String> retainedAssets = new ArrayList<>();
+    protected final List<String> retainedSpells = new ArrayList<>();
+    protected final List<String> retainedClues = new ArrayList<>();
+    protected final List<String> retainedTickets = new ArrayList<>();
+    /** Особые действия компонентов, использованные в текущем раунде. */
+    protected final java.util.Set<String> usedComponentActionsThisRound = new java.util.LinkedHashSet<>();
+    /** Артефакты в руке (id из {@code artifacts.properties}). */
+    protected final List<String> artifacts = new ArrayList<>();
+    /** Перевёрнутые заклинания (id из {@code spells.properties}). */
+    protected final List<String> flippedSpellIds = new ArrayList<>();
+
     private boolean skillBasesFromSheetApplied;
 
     @Override
@@ -297,5 +317,95 @@ public abstract class EhAgent implements GamePlayer {
     @Override
     public void resetSkillBonuses() {
         bonusLore = bonusInfluence = bonusObservation = bonusStrength = bonusWill = 0;
+    }
+
+    @Override
+    public int getFocusTokens() {
+        return focusTokens;
+    }
+
+    @Override
+    public void setFocusTokens(int focusTokens) {
+        this.focusTokens = Math.min(1, Math.max(0, focusTokens));
+    }
+
+    @Override
+    public boolean isDefeated() {
+        return defeated;
+    }
+
+    @Override
+    public void setDefeated(boolean defeated) {
+        this.defeated = defeated;
+    }
+
+    @Override
+    public String getDefeatCause() {
+        return defeatCause;
+    }
+
+    @Override
+    public void setDefeatCause(String defeatCause) {
+        this.defeatCause = defeatCause;
+    }
+
+    @Override
+    public boolean isEliminated() {
+        return eliminated;
+    }
+
+    @Override
+    public void setEliminated(boolean eliminated) {
+        this.eliminated = eliminated;
+    }
+
+    @Override
+    public boolean isDelayedToken() {
+        return delayedToken;
+    }
+
+    @Override
+    public void setDelayedToken(boolean delayedToken) {
+        this.delayedToken = delayedToken;
+    }
+
+    @Override
+    public List<String> getRetainedAssets() {
+        return retainedAssets;
+    }
+
+    @Override
+    public List<String> getRetainedSpells() {
+        return retainedSpells;
+    }
+
+    @Override
+    public List<String> getRetainedClues() {
+        return retainedClues;
+    }
+
+    @Override
+    public List<String> getRetainedTickets() {
+        return retainedTickets;
+    }
+
+    @Override
+    public java.util.Set<String> getUsedComponentActionsThisRound() {
+        return usedComponentActionsThisRound;
+    }
+
+    @Override
+    public void resetRoundActionTracking() {
+        usedComponentActionsThisRound.clear();
+    }
+
+    @Override
+    public List<String> getArtifacts() {
+        return artifacts;
+    }
+
+    @Override
+    public List<String> getFlippedSpellIds() {
+        return flippedSpellIds;
     }
 }

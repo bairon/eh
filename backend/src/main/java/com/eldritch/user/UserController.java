@@ -46,7 +46,9 @@ public class UserController {
             return ResponseEntity.ok(userData);
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null) {
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
             String nickname = authentication.getName();
             UserData userData = userService.getUserData(nickname + "@eldritch.com");
             if (userData != null) {

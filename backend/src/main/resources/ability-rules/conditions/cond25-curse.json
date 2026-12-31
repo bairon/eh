@@ -1,4 +1,4 @@
-﻿{
+{
   "abilityId": "condition.curse.cond25",
   "ownerInvestigatorId": "condition",
   "description": "Проклятие: успех только на 6; при 4 или 5 состояние сбрасывается.",
@@ -8,6 +8,12 @@
       "eventType": "check.success_faces.resolve",
       "conditions": {
         "conditionId": "cond25"
+      }
+    },
+    {
+      "eventType": "check.success_faces.resolve",
+      "conditions": {
+        "conditionId": "condition25"
       }
     }
   ],

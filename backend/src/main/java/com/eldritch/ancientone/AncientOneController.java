@@ -1,5 +1,6 @@
 package com.eldritch.ancientone;
 
+import com.eldritch.lobby.EhAgent;
 import com.eldritch.lobby.EhLobby;
 import com.eldritch.lobby.EhLobbyManager;
 import com.eldritch.lobby.LobbyInfo;
@@ -44,14 +45,28 @@ public class AncientOneController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Lobby not found. Please start or join a game.");
         }
 
+        String userId = (String) session.getAttribute("userId");
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+        }
         EhLobby lobby = lobbyManager.getLobby(lobbyId);
 
         if (lobby == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Lobby not found.");
         }
+        EhAgent agent = lobby.getAgent(userId);
+        if (agent == null || !agent.isMaster()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only lobby master can select the Ancient One.");
+        }
+        if (lobby.getServer() != null && lobby.getServer().isStarted()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Game already started.");
+        }
 
         String ancientId = request.get("id");
-        lobby.setAncientId(ancientId);
+        if (ancientId == null || ancientId.isBlank() || ancientOneService.findById(ancientId).isEmpty()) {
+            return ResponseEntity.badRequest().body("Unknown Ancient One: " + ancientId);
+        }
+        lobby.setAncientId(ancientId.trim());
 
         // Broadcast the updated game state to all clients in the session
         LobbyInfo lobbyInfo = lobby.info();

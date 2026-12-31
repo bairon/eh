@@ -147,6 +147,7 @@ function labelForOption(option) {
     const actionKeyMap = {
         MOVE: 'interaction.option.move',
         REST: 'interaction.option.rest',
+        TRADE: 'interaction.option.trade',
         PREPARE_FOR_TRAVEL: 'interaction.option.prepareForTravel',
         ACQUIRE_ASSET: 'interaction.option.acquireAsset'
     };

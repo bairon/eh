@@ -102,4 +102,46 @@ class LocationsDataIntegrityTest {
         assertTrue(nineteen.getConnections().contains("location01"),
                 "location19 must list its ship route to location01");
     }
+
+    /**
+     * Every board path (train, ship, uncharted) in Eldritch Horror is bidirectional. Guarding all three
+     * route types across all 36 locations prevents one-way edges (such as {@code istanbul.train=...,pyramids}
+     * while {@code pyramids.train=} was blank) from ever returning.
+     */
+    @Test
+    void allBoardRoutesAreReciprocalAcrossTrainShipAndUncharted() {
+        LocationService service = new LocationService();
+        List<Location> all = service.getLocations();
+        List<String> oneWay = new ArrayList<>();
+        for (Location src : all) {
+            for (Location dst : all) {
+                if (src.getId().equals(dst.getId())) {
+                    continue;
+                }
+                checkReciprocal(src, dst, "train", src.hasTrainConnectionTo(dst.getId()), dst.hasTrainConnectionTo(src.getId()), oneWay);
+                checkReciprocal(src, dst, "ship", src.hasShipConnectionTo(dst.getId()), dst.hasShipConnectionTo(src.getId()), oneWay);
+                checkReciprocal(src, dst, "uncharted", src.hasUnchartedConnectionTo(dst.getId()), dst.hasUnchartedConnectionTo(src.getId()), oneWay);
+            }
+        }
+        assertEquals(List.of(), oneWay, "every board route must exist in both directions: " + oneWay);
+    }
+
+    private static void checkReciprocal(Location from, Location to, String type, boolean fwd, boolean bwd, List<String> out) {
+        if (fwd && !bwd) {
+            out.add(from.getId() + " -> " + to.getId() + " (" + type + ") missing reverse");
+        } else if (!fwd && bwd) {
+            out.add(to.getId() + " -> " + from.getId() + " (" + type + ") missing reverse");
+        }
+    }
+
+    @Test
+    void pyramidsAndIstanbulAreConnectedBothWaysByTrain() {
+        LocationService service = new LocationService();
+        Location pyramids = service.findById("pyramids").orElseThrow();
+        Location istanbul = service.findById("istanbul").orElseThrow();
+        assertTrue(pyramids.hasTrainConnectionTo("istanbul"), "Pyramids must have a train connection to Istanbul");
+        assertTrue(istanbul.hasTrainConnectionTo("pyramids"), "Istanbul must have a train connection to Pyramids");
+        assertTrue(pyramids.getConnections().contains("istanbul"), "Pyramids adjacency list must include Istanbul");
+        assertTrue(istanbul.getConnections().contains("pyramids"), "Istanbul adjacency list must include Pyramids");
+    }
 }

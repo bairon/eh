@@ -77,16 +77,39 @@ public class EhLogic {
     private static final Pattern STARTING_ITEMS_OR_SPLIT = Pattern.compile("\\|\\||\\|");
     public static final String CANCEL = "CANCEL";
     public static final String ACTION_MOVE = "MOVE";
+    public static final String ACTION_TRADE = "TRADE";
     public static final String ACTION_SPECIAL = "SPECIAL_ACTION";
-    /** Contact with location (city / wilderness deck) — deck not simulated yet. */
+    /** Action phase: voluntarily forfeit remaining actions this turn and advance. */
+    public static final String SKIP_ACTIONS = "SKIP_ACTIONS";
+    /** Contact with location (city / wilderness deck). */
     public static final String CONTACT_LOCATION = "CONTACT_LOCATION";
     /** Contact phase: research a clue token on this space (observation check). */
     public static final String CONTACT_RESEARCH_CLUE = "CONTACT_RESEARCH_CLUE";
+    /** Contact phase: enter an open Gate token (Other World encounter). */
+    public static final String CONTACT_OTHER_WORLD_GATE = "CONTACT_OTHER_WORLD_GATE";
+    /** Contact phase: resolve the current Expedition token if on expedition location. */
+    public static final String CONTACT_EXPEDITION = "CONTACT_EXPEDITION";
+    /** Contact phase: recover a defeated investigator at the same space. */
+    public static final String CONTACT_DEFEATED_INVESTIGATOR_PREFIX = "CONTACT_DEFEATED_INVESTIGATOR:";
     /** Contact phase: resolve an in-play blue mythos rumor on this space. */
     public static final String CONTACT_RUMOR_MYTHOS = "CONTACT_RUMOR_MYTHOS";
+    /** Contact phase: interact with an active mystery / Elder token on this space. */
+    public static final String CONTACT_MYSTERY = "CONTACT_MYSTERY";
+    /** Yog-Sothoth awakened Final Mystery contact («Ключ и Врата», {@code yog2.png}). */
+    public static final String CONTACT_KEY_AND_GATE = "CONTACT_KEY_AND_GATE";
+    /** Contact phase: skip remaining bonus contact after clearing monsters. */
+    public static final String CONTACT_PASS = "CONTACT_PASS";
     /** Optional offer: take Dark Pact to gain artifact T'tka Halot (artifact01). */
     public static final String SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA = "SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA";
     public static final String SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER = "SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER";
+    /** Generic optional search-contact offer accept/decline. */
+    public static final String SEARCH_CONTACT_ACCEPT_OFFER = "SEARCH_CONTACT_ACCEPT_OFFER";
+    public static final String SEARCH_CONTACT_DECLINE_OFFER = "SEARCH_CONTACT_DECLINE_OFFER";
+    /** Mystery token contact optional spend-clue offer (e.g. azathoth_myst01: spend 2 clues after passing observation). */
+    public static final String MYSTERY_SPEND_CLUE_ACCEPT = "MYSTERY_SPEND_CLUE:accept";
+    public static final String MYSTERY_SPEND_CLUE_DECLINE = "MYSTERY_SPEND_CLUE:decline";
+    /** Mythos condition reckoning choice prefix (e.g. Debt: gain_dark_pact vs increase_doom_1). */
+    public static final String RECKONING_CONDITION_PREFIX = "RECKONING_COND:";
     /** После успеха контакта: улучшить выбранный навык (+1 куб). */
     public static final String IMPROVE_SKILL_CHOICE_LORE = "IMPROVE_SKILL_CHOICE_LORE";
     public static final String IMPROVE_SKILL_CHOICE_INFLUENCE = "IMPROVE_SKILL_CHOICE_INFLUENCE";
@@ -118,6 +141,7 @@ public class EhLogic {
     public static final String MYTHOS_PICK_GATE_PREFIX = "MYTHOS_PICK_GATE:";
     public static final String MYTHOS_PICK_MONSTER_PREFIX = "MYTHOS_PICK_MONSTER:";
     public static final String MYTHOS_PICK_INVESTIGATOR_PREFIX = "MYTHOS_PICK_INV:";
+    public static final String MYTHOS_PICK_OMEN_PREFIX = "MYTHOS_PICK_OMEN:";
     public static final String RUMOR_OPTIONAL_ACCEPT = "RUMOR_OPTIONAL:accept";
     public static final String RUMOR_OPTIONAL_DECLINE = "RUMOR_OPTIONAL:decline";
     public static final String RUMOR_SELECT_PREFIX = "RUMOR_SELECT:";
@@ -128,8 +152,43 @@ public class EhLogic {
     public static final String SANITY_OR_DISCARD_MADNESS_PREFIX = "SANITY_OR_DISCARD:";
     public static final String PICK_DISCARD_MADNESS_PREFIX = "PICK_DISCARD_MADNESS:";
     public static final String PICK_DISCARD_CONDITION_PREFIX = "PICK_DISCARD_COND:";
-    /** Placeholder until mandatory monster contacts are wired. */
+    /** Placeholder / alias to initiate mandatory monster combat during Encounter Phase. */
     public static final String CONTACT_COMBAT_PENDING = "CONTACT_COMBAT_PENDING";
+    /** Acquire assets prompt prefixes. */
+    public static final String ACQUIRE_ASSET_CREDIT = "ACQUIRE_ASSET_CREDIT";
+    public static final String ACQUIRE_ASSET_DONE = "ACQUIRE_ASSET_DONE";
+    public static final String ACQUIRE_ASSET_BUY_PREFIX = "ACQUIRE_BUY:";
+    public static final String ACQUIRE_ASSET_DISCARD_PREFIX = "ACQUIRE_DISCARD:";
+    /** Prepare for travel ticket choice prefix. */
+    public static final String PREPARE_TICKET_PREFIX = "PREPARE_TICKET:";
+    /** Trade action prefixes. */
+    public static final String TRADE_PARTNER_PREFIX = "TRADE_PARTNER:";
+    public static final String TRADE_GIVE_PREFIX = "TRADE_GIVE:";
+    public static final String TRADE_TAKE_PREFIX = "TRADE_TAKE:";
+    public static final String TRADE_DONE = "TRADE_DONE";
+    /** Шкатулка с секретом (asset21) optional rest choice during Action Phase. */
+    public static final String PUZZLE_BOX_OPEN = "PUZZLE_BOX_OPEN";
+    public static final String PUZZLE_BOX_SKIP = "PUZZLE_BOX_SKIP";
+    public static final String PUZZLE_BOX_ACCEPT_FAIL = "PUZZLE_BOX_ACCEPT_FAIL";
+    public static final String PUZZLE_BOX_REROLL_CLUE_PREFIX = "PUZZLE_BOX_REROLL_CLUE:";
+    public static final String PUZZLE_BOX_REROLL_FOCUS_PREFIX = "PUZZLE_BOX_REROLL_FOCUS:";
+    /** Interactive clue/focus die reroll on contact skill checks (Spec/0_EH_rules.txt L1298-1301). */
+    public static final String CONTACT_REROLL_CLUE_PREFIX = "CONTACT_REROLL_CLUE:";
+    public static final String CONTACT_REROLL_FOCUS_PREFIX = "CONTACT_REROLL_FOCUS:";
+    public static final String CONTACT_REROLL_ACCEPT_FAIL = "CONTACT_REROLL_ACCEPT_FAIL";
+    /** Condition action during Action Phase. */
+    public static final String CONDITION_ACTION_PREFIX = "CONDITION_ACTION:";
+    /** Cast an action-phase spell or activate a component card during Action Phase. */
+    public static final String CAST_SPELL_PREFIX = "CAST_SPELL:";
+    /** Cast a contact-phase spell (Mists of R'lyeh spell09/10, Clairvoyance spell01/02) during Encounter Phase. */
+    public static final String CAST_CONTACT_SPELL_PREFIX = "CAST_CONTACT_SPELL:";
+    /** Choose a clue location for Clairvoyance (Ясновидение) research encounter. */
+    public static final String CONTACT_CLAIRVOYANCE_PREFIX = "CONTACT_CLAIRVOYANCE:";
+    public static final String COMPONENT_ACTION_PREFIX = "COMPONENT_ACTION:";
+    /** Pass lead token after Mythos Phase / pick replacement investigator. */
+    public static final String PASS_LEAD_PREFIX = "PASS_LEAD:";
+    public static final String KEEP_LEAD = "KEEP_LEAD";
+    public static final String REPLACE_INVESTIGATOR_PREFIX = "REPLACE_INVESTIGATOR:";
 
     @Autowired
     private AncientOneService ancientOneService;
@@ -173,6 +232,14 @@ public class EhLogic {
     /** Last gate discard count/omen during a single mythos text resolution. */
     private int mythTextLastDiscardedGateCount;
     private String mythTextLastDiscardedGateOmen;
+    /** Exact world-destroyed / awakening defeat text produced mid-Mythos so finalizeMythosPhase never drops it. */
+    private String pendingAwakeningDefeatText;
+    /** Exact Russian game-end reason (victory/defeat) produced mid-Mythos or mid-turn so summaries never overwrite it. */
+    private String pendingGameEndReason;
+    /** Tracks Mythos influence test outcomes (e.g. green_myth_17 «Покупка информации») for clean Russian output. */
+    private String lastMythosInfluenceAgentName;
+    private int lastMythosInfluenceSuccesses;
+    private String lastMythosInfluenceSummaryRu;
     private Mythos pendingMythosCard;
     private List<String> pendingMythosAppliedLog;
     private String pendingMythosPromptPrefix;
@@ -186,7 +253,13 @@ public class EhLogic {
     private Boolean rumorTestPassed;
     private MythosTextPhase pendingMythosTextPhase;
     private MythosTextContinuation pendingMythosContinuation;
+    private MythosPendingChoice deferredMythosChoiceAfterReckoning;
+    private MythosTextContinuation deferredMythosContinuationAfterReckoning;
+    private String pendingMythosPreChoiceSummaryRu;
     private String pendingMythosPickedMonsterInstanceId;
+    private final List<String> pendingEventNotes = new ArrayList<>();
+    private final java.util.Deque<PendingConditionReckoningChoice> pendingConditionReckoningChoices = new java.util.ArrayDeque<>();
+    private PendingConditionReckoningChoice activeConditionReckoningChoice;
 
     @Autowired
     private PortalService portalService;
@@ -212,6 +285,8 @@ public class EhLogic {
     /** Optional skill-check service for test-based actions (research, encounters). */
     private SkillCheckService skillCheckService;
     private CombatEncounterService combatEncounterService;
+    private CardEffectService cardEffectService;
+    private SpellCastingService spellCastingService;
     /** Optional search (clue) contact deck draw; null in minimal tests. */
     private SearchContactService searchContactService;
     /** Optional JSON rules for drawn search contacts; null in minimal tests. */
@@ -250,6 +325,9 @@ public class EhLogic {
      * When non-null: this investigator must pick an optional search-contact outcome before the encounter step ends.
      */
     private PendingSearchOffer pendingSearchOffer;
+    private PendingMysterySpendClueOffer pendingMysterySpendClueOffer;
+    private String lastMythosAmbushSummaryRu;
+    private String lastGroupSpendCluesSummaryRu;
     private PendingSkillImprove pendingSkillImprove;
     private PendingSpellChoice pendingSpellChoice;
     private PendingLocationMonsterDamage pendingLocationMonsterDamage;
@@ -269,6 +347,173 @@ public class EhLogic {
     private PendingDiscardChosenCondition pendingDiscardChosenCondition;
     private PendingSpawnClueChosenLocation pendingSpawnClueChosenLocation;
     private PendingWillTestAfterImprove pendingWillTestAfterImprove;
+
+    // --- Stage 2 interactive states ---
+    private PendingAcquireAsset pendingAcquireAsset;
+    private PendingPrepareTravel pendingPrepareTravel;
+    private PendingTrade pendingTrade;
+    private PendingConditionAction pendingConditionAction;
+    private PendingPuzzleBoxRest pendingPuzzleBoxRest;
+    private PendingPuzzleBoxReroll pendingPuzzleBoxReroll;
+    private PendingContactSkillReroll pendingContactSkillReroll;
+    private InteractiveCombatEngine.PendingCombatState pendingCombatState;
+    private PendingClairvoyanceLocationChoice pendingClairvoyanceLocationChoice;
+    private final Set<String> agentsClearedMonstersForBonusContact = new HashSet<>();
+    private final Set<String> agentsUsedContactSpellsThisEncounter = new HashSet<>();
+    private final Set<String> agentsIgnoringMonstersForContact = new HashSet<>();
+    private final Set<String> agentsUsedDefeatedRecoveryThisTurn = new HashSet<>();
+    private PendingLeadTokenChoice pendingLeadTokenChoice;
+    private final Queue<String> pendingReplacementAgentIds = new LinkedList<>();
+    private boolean waitingForBonusContactAfterCombat = false;
+    private PendingBranchedSecondSection pendingBranchedSecondSection;
+
+    private record PendingClairvoyanceLocationChoice(String agentId, List<String> clueLocationIds) {}
+
+    private record PendingPuzzleBoxRest(String agentId, String restSummary) {}
+
+    private static final class PendingPuzzleBoxReroll {
+        final String agentId;
+        final String restSummary;
+        final int dicePool;
+        final List<Integer> currentRolls;
+        int rerollsPerformed;
+        final StringBuilder rerollHistoryNotes = new StringBuilder();
+
+        PendingPuzzleBoxReroll(String agentId, String restSummary, int dicePool, List<Integer> currentRolls) {
+            this.agentId = agentId;
+            this.restSummary = restSummary;
+            this.dicePool = dicePool;
+            this.currentRolls = new ArrayList<>(currentRolls);
+        }
+    }
+
+    private enum ContactCheckStage {
+        FIRST_CHECK,
+        SECOND_CHECK
+    }
+
+    private static final class PendingContactSkillReroll {
+        final String agentId;
+        final String locationId;
+        final Clue found;
+        final String contactNote;
+        final ContactCardSection sec;
+        final SearchContactDefinition rule;
+        final String logDeckOverride;
+        final String logContactOverride;
+        final String resolutionKind;
+        final String stem;
+        final String preNotes;
+        final String branchKeyForLog;
+        final ContactCheckStage stage;
+        final String skillKey;
+        final int diceBonus;
+        final int dicePool;
+        final String skillDisplayRu;
+        final int successesRequired;
+        final String cardTextRu;
+        final List<Integer> currentRolls;
+        int rerollsPerformed;
+        final StringBuilder rerollHistoryNotes = new StringBuilder();
+
+        PendingContactSkillReroll(
+                String agentId,
+                String locationId,
+                Clue found,
+                String contactNote,
+                ContactCardSection sec,
+                SearchContactDefinition rule,
+                String logDeckOverride,
+                String logContactOverride,
+                String resolutionKind,
+                String stem,
+                String preNotes,
+                String branchKeyForLog,
+                ContactCheckStage stage,
+                String skillKey,
+                int diceBonus,
+                int dicePool,
+                String skillDisplayRu,
+                int successesRequired,
+                String cardTextRu,
+                List<Integer> currentRolls) {
+            this.agentId = agentId;
+            this.locationId = locationId;
+            this.found = found;
+            this.contactNote = contactNote;
+            this.sec = sec;
+            this.rule = rule;
+            this.logDeckOverride = logDeckOverride;
+            this.logContactOverride = logContactOverride;
+            this.resolutionKind = resolutionKind;
+            this.stem = stem;
+            this.preNotes = preNotes;
+            this.branchKeyForLog = branchKeyForLog;
+            this.stage = stage;
+            this.skillKey = skillKey;
+            this.diceBonus = diceBonus;
+            this.dicePool = dicePool;
+            this.skillDisplayRu = skillDisplayRu;
+            this.successesRequired = successesRequired;
+            this.cardTextRu = cardTextRu;
+            this.currentRolls = new ArrayList<>(currentRolls);
+        }
+    }
+
+    private record PendingBranchedSecondSection(
+            String agentId,
+            String locationId,
+            Clue found,
+            String contactNote,
+            ContactCardSection sec,
+            SearchContactDefinition rule,
+            String logDeckOverride,
+            String logContactOverride,
+            String resolutionKind,
+            String stem,
+            String preNotes,
+            String branchKeyForLog) {}
+
+    private static final class PendingAcquireAsset {
+        final String agentId;
+        int remainingBudget;
+        final List<String> purchasedIds = new ArrayList<>();
+        String discardedId;
+        boolean creditAvailable;
+        boolean creditTaken;
+
+        PendingAcquireAsset(String agentId, int successes, boolean creditAvailable) {
+            this.agentId = agentId;
+            this.remainingBudget = Math.max(0, successes);
+            this.creditAvailable = creditAvailable;
+        }
+    }
+
+    private static final class PendingPrepareTravel {
+        final String agentId;
+        final boolean canTrain;
+        final boolean canShip;
+
+        PendingPrepareTravel(String agentId, boolean canTrain, boolean canShip) {
+            this.agentId = agentId;
+            this.canTrain = canTrain;
+            this.canShip = canShip;
+        }
+    }
+
+    private static final class PendingTrade {
+        final String agentId;
+        String partnerId;
+
+        PendingTrade(String agentId, String partnerId) {
+            this.agentId = agentId;
+            this.partnerId = partnerId;
+        }
+    }
+
+    private record PendingConditionAction(String agentId, List<String> candidateConditionIds) {}
+
+    private record PendingLeadTokenChoice(String leadAgentId) {}
 
     private record PendingSkillImprove(String agentId, int steps) {}
 
@@ -294,6 +539,12 @@ public class EhLogic {
 
     private record PendingChosenAdjacentMove(String agentId) {}
 
+    /** Source of a Doom increase so awakened Ancient One cards (Cthulhu / Shub / Yog) can intercept it. */
+    private enum DoomIncreaseSource {
+        OPEN_GATES,
+        OTHER
+    }
+
     /** Lead/active investigator picks omen wheel position without advancing doom. */
     private record PendingOmenTrackChoice(String agentId, String filterRaw) {}
 
@@ -310,6 +561,24 @@ public class EhLogic {
     private record PendingWillTestAfterImprove(
             String agentId, String skillKey, List<ContactEffect> onFailureEffects) {}
 
+    private record PendingConditionReckoningChoice(
+            String agentId,
+            String conditionId,
+            String conditionName,
+            List<String> options,
+            boolean discardConditionAfter,
+            String detainedSkillTestRaw,
+            String detainedFailureRaw) {
+        PendingConditionReckoningChoice(
+                String agentId,
+                String conditionId,
+                String conditionName,
+                List<String> options,
+                boolean discardConditionAfter) {
+            this(agentId, conditionId, conditionName, options, discardConditionAfter, null, null);
+        }
+    }
+
     private record PendingSearchOffer(
             String agentId,
             String locationId,
@@ -317,6 +586,14 @@ public class EhLogic {
             String optionalOfferRaw,
             String optionalDeclineRaw,
             String optionalAcceptExtraRaw) {}
+
+    private record PendingMysterySpendClueOffer(
+            String agentId,
+            String locationId,
+            String mysteryId,
+            String mysteryTitleRu,
+            int cluesToSpend,
+            String preNotes) {}
 
     public EhLogic(
             EhServer server,
@@ -351,6 +628,10 @@ public class EhLogic {
         this.mythosService = mythosService;
         this.portalService = portalService;
         this.spellService = spellService;
+        this.cardEffectService = new CardEffectService(assetService, conditionService);
+        this.spellCastingService = new SpellCastingService(
+                spellService != null ? spellService : new SpellService(),
+                skillCheckService != null ? skillCheckService : new SkillCheckService());
 
 
         this.state.setStatus(EhStatus.LOBBY);
@@ -379,6 +660,71 @@ public class EhLogic {
         this.pendingDiscardChosenCondition = null;
         this.pendingSpawnClueChosenLocation = null;
         this.pendingWillTestAfterImprove = null;
+        this.pendingAcquireAsset = null;
+        this.pendingPrepareTravel = null;
+        this.pendingTrade = null;
+        this.pendingConditionAction = null;
+        this.pendingPuzzleBoxRest = null;
+        this.pendingPuzzleBoxReroll = null;
+        this.pendingContactSkillReroll = null;
+        this.pendingCombatState = null;
+        this.pendingClairvoyanceLocationChoice = null;
+        this.agentsClearedMonstersForBonusContact.clear();
+        this.agentsUsedContactSpellsThisEncounter.clear();
+        this.agentsIgnoringMonstersForContact.clear();
+        this.agentsUsedDefeatedRecoveryThisTurn.clear();
+        this.pendingLeadTokenChoice = null;
+        this.pendingReplacementAgentIds.clear();
+        this.waitingForBonusContactAfterCombat = false;
+        this.pendingBranchedSecondSection = null;
+        this.pendingMysterySpendClueOffer = null;
+        this.lastMythosAmbushSummaryRu = null;
+        this.lastGroupSpendCluesSummaryRu = null;
+        this.lastMythosInfluenceAgentName = null;
+        this.lastMythosInfluenceSuccesses = 0;
+        this.lastMythosInfluenceSummaryRu = null;
+        this.pendingAwakeningDefeatText = null;
+        this.pendingEventNotes.clear();
+        this.pendingConditionReckoningChoices.clear();
+        this.activeConditionReckoningChoice = null;
+        state.clearGameLog();
+        state.setLastOutcome(null);
+        state.setGameEndReasonRu(null);
+        state.setAncientOneAwakened(false);
+        state.setFinalMysteryProgress(0);
+        state.setFinalMysteryGoal(MysteryRuleEvaluator.FINAL_MYSTERY_GOAL);
+        state.setFinalMysterySolved(false);
+        state.setAwakenedCountdown(0);
+        state.setElderTokensOnAncientOneSheet(0);
+        state.setSanityTokensOnAncientOneSheet(0);
+        state.setGateTokensOnAncientOneSheet(0);
+        state.setElderTokensOnBoardLocations(new ArrayList<>());
+        state.getDefeatedEpicMonsterNames().clear();
+        state.setClueTokensOnMystery(0);
+        state.setMonsterTokensOnMystery(0);
+        state.setGateTokensOnMystery(0);
+        state.setCurrentPhase("ACTIONS");
+        state.setLeadAgentId(null);
+        state.setTicketsBankTrain(8);
+        state.setTicketsBankShip(12);
+        if (agents != null) {
+            for (GamePlayer agent : agents) {
+                if (agent != null) {
+                    agent.setFocusTokens(0);
+                    agent.setDefeated(false);
+                    agent.setDefeatCause(null);
+                    agent.setEliminated(false);
+                    agent.setDelayedToken(false);
+                    agent.getRetainedAssets().clear();
+                    agent.getRetainedSpells().clear();
+                    agent.getRetainedClues().clear();
+                    agent.getRetainedTickets().clear();
+                    agent.getArtifacts().clear();
+                    agent.getFlippedSpellIds().clear();
+                    agent.resetRoundActionTracking();
+                }
+            }
+        }
         state.clearBoardMonsters();
         if (state.getInvestigators() == null) {
             state.setInvestigators(new ArrayList<>());
@@ -386,11 +732,15 @@ public class EhLogic {
             state.getInvestigators().clear();
         }
         this.currentAgentIndex = leadInvestigatorIndex();
+        GamePlayer initialLead = leadInvestigator();
+        state.setLeadAgentId(initialLead != null ? initialLead.getId() : null);
         this.currentTurnActionsTaken = 0;
         this.currentTurnUsedActions.clear();
         this.roundPart = RoundPart.ACTIONS;
         this.encounterStepIndex = 0;
         state.setRoundNumber(1);
+        state.setCurrentPhase("ACTIONS");
+        state.appendLog("Партия начата. Ведущий сыщик: " + (initialLead != null ? formatInvestigatorActorName(initialLead) : "?") + ".");
         state.setActiveAgentId(null);
         state.setLastPrompt("Game initialized");
         state.setLastSelectedAction(null);
@@ -427,6 +777,9 @@ public class EhLogic {
         rumorTestPassed = null;
         pendingMythosTextPhase = null;
         pendingMythosContinuation = null;
+        deferredMythosChoiceAfterReckoning = null;
+        deferredMythosContinuationAfterReckoning = null;
+        pendingMythosPreChoiceSummaryRu = null;
         pendingMythosPickedMonsterInstanceId = null;
         state.setActiveMysteryId(null);
         state.setActiveMysteryProgress(0);
@@ -450,7 +803,7 @@ public class EhLogic {
                 clueService.getClues(),
                 Collections.emptyList(),
                 Collections.emptyList(),
-                Collections.emptyList(),
+                monsterService != null ? monsterService.getNormalMonsters() : Collections.emptyList(),
                 Collections.emptyList(),
                 Collections.emptyList(),
                 Collections.emptyList(),
@@ -471,6 +824,10 @@ public class EhLogic {
         initializeBoardSetup();
         initializeAssetReserve();
         initializeCurrentExpedition();
+        // Azathoth setup (azathoth1.png): «Положите 1 жетон Древних на зелёное деление круга знамений.»
+        if (isAzathoth()) {
+            state.setElderTokensOnGreenOmenSpace(Math.max(1, state.getElderTokensOnGreenOmenSpace()));
+        }
         state.setStatus(EhStatus.ONGOING);
     }
 
@@ -485,27 +842,100 @@ public class EhLogic {
             return EhDecision.gameOver();
         }
 
+        if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return EhDecision.gameOver();
+            }
+            if (roundPart != RoundPart.MYTHOS) {
+                beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+            }
+        }
+
         if (agents.isEmpty()) {
             return EhDecision.autoProgress(1000);
         }
 
-        if (pendingMoveAgentId != null) {
+        if (roundPart == RoundPart.MYTHOS) {
+            if (!pendingReplacementAgentIds.isEmpty()) {
+                return buildReplacementInvestigatorDecision();
+            }
+            if (pendingLeadTokenChoice != null) {
+                return buildPassLeadTokenDecision();
+            }
+            GamePlayer chooser = pendingMythosChoice != null
+                    ? findAgentById(pendingMythosChoice.agentId())
+                    : leadInvestigator();
+            if (chooser == null) {
+                preparePostMythosPhaseTransitions();
+                if (!inProgress()) {
+                    return EhDecision.gameOver();
+                }
+                if (!pendingReplacementAgentIds.isEmpty()) {
+                    return buildReplacementInvestigatorDecision();
+                }
+                if (pendingLeadTokenChoice != null) {
+                    return buildPassLeadTokenDecision();
+                }
+                startNextRoundAfterMythos();
+                return EhDecision.autoProgress(1000);
+            }
+            if (pendingMythosChoice == null && activeConditionReckoningChoice == null) {
+                preparePostMythosPhaseTransitions();
+                if (!inProgress()) {
+                    return EhDecision.gameOver();
+                }
+                if (!pendingReplacementAgentIds.isEmpty()) {
+                    return buildReplacementInvestigatorDecision();
+                }
+                if (pendingLeadTokenChoice != null) {
+                    return buildPassLeadTokenDecision();
+                }
+                startNextRoundAfterMythos();
+                return EhDecision.autoProgress(NEXT_CYCLE_DELAY_MS);
+            }
+            return buildMythosPhaseDecision(chooser);
+        }
+
+        if (roundPart == RoundPart.ACTIONS && pendingMoveAgentId != null) {
             GamePlayer moving = findAgentById(pendingMoveAgentId);
-            if (moving == null) {
+            if (moving == null || !isAgentActiveForTurn(moving)) {
                 pendingMoveAgentId = null;
+                pendingMoveLegs = 0;
             } else {
-                List<String> options = buildMoveDestinationOptions(moving);
-                state.setActiveAgentId(moving.getId());
-                state.setLastPrompt("interaction.move.selectDestination");
+                boolean requiresTicket = pendingMoveLegs > 0;
+                List<String> options = buildMoveDestinationOptions(moving, requiresTicket);
+                List<Map<String, Object>> moveLabels = buildMoveOptionLabelsRu(moving, requiresTicket);
+                List<String> unreachableLabels = buildUnreachableMoveLabelsRu(moving, requiresTicket);
                 Map<String, Object> ctx = new HashMap<>();
                 ctx.put("phase", "move_destination");
                 ctx.put("locationId", moving.getLocation());
+                ctx.put("currentLocationName", resolveLocationDisplayNameRu(moving.getLocation()));
+                ctx.put("currentLocationFromRu", formatLocationFromRu(moving.getLocation()));
+                ctx.put("moveLeg", pendingMoveLegs + 1);
+                ctx.put("requiresTicket", requiresTicket);
+                ctx.put("moveOptionLabels", moveLabels);
+                ctx.put("unreachableMoveLabels", unreachableLabels);
                 putInvestigatorConsoleSnapshot(moving, ctx);
+                String promptText;
+                if (!requiresTicket) {
+                    promptText = "Перемещение " + formatLocationFromRu(moving.getLocation())
+                            + " (1-й переход бесплатно): выберите соседнюю локацию или CANCEL.";
+                } else {
+                    String ticketsRu = formatTicketsListRu(moving.getTickets());
+                    promptText = "Вы " + formatLocationPrepositionalRu(moving.getLocation())
+                            + " (ваши билеты: " + ticketsRu + "): выберите следующую доступную остановку или CANCEL для завершения движения.";
+                    if (!unreachableLabels.isEmpty()) {
+                        promptText += " Недоступно с текущими билетами: " + String.join(", ", unreachableLabels) + ".";
+                    }
+                }
+                state.setActiveAgentId(moving.getId());
+                state.setLastPrompt(promptText);
                 return EhDecision.waitForInput(
                         moving.getId(),
                         new Interraction(
                                 "interaction.move.title",
-                                "interaction.move.selectDestination",
+                                promptText,
                                 options,
                                 ctx),
                         NEXT_CYCLE_DELAY_MS);
@@ -516,17 +946,120 @@ public class EhLogic {
             return buildContactPhaseDecision(encounterActivePlayer());
         }
 
-        if (roundPart == RoundPart.MYTHOS) {
-            GamePlayer chooser = pendingMythosChoice != null
-                    ? findAgentById(pendingMythosChoice.agentId())
-                    : leadInvestigator();
-            if (chooser == null) {
-                return EhDecision.autoProgress(1000);
+        GamePlayer current = getCurrentActionPlayer();
+        if (!isAgentActiveForTurn(current)) {
+            if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+                checkAllInvestigatorsDefeated();
+                if (!inProgress()) {
+                    return EhDecision.gameOver();
+                }
+                if (!pendingReplacementAgentIds.isEmpty()) {
+                    roundPart = RoundPart.MYTHOS;
+                    state.setCurrentPhase("MYTHOS");
+                    return buildReplacementInvestigatorDecision();
+                }
+                if (pendingLeadTokenChoice != null) {
+                    roundPart = RoundPart.MYTHOS;
+                    state.setCurrentPhase("MYTHOS");
+                    return buildPassLeadTokenDecision();
+                }
+                if (roundPart == RoundPart.MYTHOS && (pendingMythosChoice != null || activeConditionReckoningChoice != null)) {
+                    GamePlayer chooser = pendingMythosChoice != null
+                            ? findAgentById(pendingMythosChoice.agentId())
+                            : leadInvestigator();
+                    if (chooser != null) {
+                        return buildMythosPhaseDecision(chooser);
+                    }
+                }
+                if (roundPart != RoundPart.MYTHOS) {
+                    beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+                    if (!inProgress()) {
+                        return EhDecision.gameOver();
+                    }
+                    if (!pendingReplacementAgentIds.isEmpty()) {
+                        return buildReplacementInvestigatorDecision();
+                    }
+                    if (pendingLeadTokenChoice != null) {
+                        return buildPassLeadTokenDecision();
+                    }
+                    if (roundPart == RoundPart.MYTHOS && (pendingMythosChoice != null || activeConditionReckoningChoice != null)) {
+                        GamePlayer chooser = pendingMythosChoice != null
+                                ? findAgentById(pendingMythosChoice.agentId())
+                                : leadInvestigator();
+                        if (chooser != null) {
+                            return buildMythosPhaseDecision(chooser);
+                        }
+                    }
+                    if (InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+                        current = getCurrentActionPlayer();
+                    } else {
+                        return EhDecision.autoProgress(NEXT_CYCLE_DELAY_MS);
+                    }
+                } else {
+                    return EhDecision.autoProgress(NEXT_CYCLE_DELAY_MS);
+                }
+            } else {
+                advanceToNextActionInvestigator();
+                if (!inProgress()) {
+                    return EhDecision.gameOver();
+                }
+                if (roundPart == RoundPart.ENCOUNTERS) {
+                    return buildContactPhaseDecision(encounterActivePlayer());
+                }
+                if (roundPart == RoundPart.MYTHOS) {
+                    if (!pendingReplacementAgentIds.isEmpty()) {
+                        return buildReplacementInvestigatorDecision();
+                    }
+                    if (pendingLeadTokenChoice != null) {
+                        return buildPassLeadTokenDecision();
+                    }
+                    GamePlayer chooser = pendingMythosChoice != null
+                            ? findAgentById(pendingMythosChoice.agentId())
+                            : leadInvestigator();
+                    if (chooser != null && (pendingMythosChoice != null || activeConditionReckoningChoice != null)) {
+                        return buildMythosPhaseDecision(chooser);
+                    }
+                    return EhDecision.autoProgress(NEXT_CYCLE_DELAY_MS);
+                }
+                current = getCurrentActionPlayer();
             }
-            return buildMythosPhaseDecision(chooser);
+        }
+        if (current.isDelayedToken()) {
+            current.setDelayedToken(false);
+            String who = current.getNickname() != null && !current.getNickname().isBlank() ? current.getNickname() : current.getId();
+            String msg = "Сыщик " + who + " поднимается (больше не задержан) и пропускает фазу действий.";
+            state.setLastPrompt(msg);
+            state.appendLog(msg);
+            currentTurnActionsTaken = ACTIONS_PER_TURN;
+            completeAction(current, "STAND_UP", msg);
+            if (!inProgress()) {
+                return EhDecision.gameOver();
+            }
+            if (roundPart == RoundPart.ENCOUNTERS) {
+                return buildContactPhaseDecision(encounterActivePlayer());
+            }
+            current = getCurrentActionPlayer();
         }
 
-        GamePlayer current = getCurrentActionPlayer();
+        if (pendingPrepareTravel != null && pendingPrepareTravel.agentId.equals(current.getId())) {
+            return buildPrepareTravelChoiceDecision(current);
+        }
+        if (pendingAcquireAsset != null && pendingAcquireAsset.agentId.equals(current.getId())) {
+            return buildAcquireAssetDecision(current);
+        }
+        if (pendingTrade != null && pendingTrade.agentId.equals(current.getId())) {
+            return buildTradeDecision(current);
+        }
+        if (pendingConditionAction != null && pendingConditionAction.agentId.equals(current.getId())) {
+            return buildConditionActionDecision(current);
+        }
+        if (pendingPuzzleBoxRest != null && pendingPuzzleBoxRest.agentId().equals(current.getId())) {
+            return buildPuzzleBoxRestDecision(current);
+        }
+        if (pendingPuzzleBoxReroll != null && pendingPuzzleBoxReroll.agentId.equals(current.getId())) {
+            return buildPuzzleBoxRerollDecision(current);
+        }
+
         List<ActionOption> actionOptions = buildActionOptionObjects(current);
         Map<String, Object> ctx = new HashMap<>();
         ctx.put("actionOptions", actionOptions.stream().map(ActionOption::toMap).toList());
@@ -551,6 +1084,10 @@ public class EhLogic {
     }
 
     public void applyAgentAnswer(String agentId, String action) {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        pendingEventNotes.clear();
         GamePlayer agent = findAgentById(agentId);
         if (agent == null) {
             logger.warn("Cannot apply action for unknown agent {}", agentId);
@@ -561,18 +1098,60 @@ public class EhLogic {
         if (action == null || action.isBlank()) {
             state.setLastSelectedAction("TIMEOUT");
             logger.warn("Agent {} action timeout", agent.getId());
-            if (roundPart == RoundPart.MYTHOS && pendingMythosChoice != null
-                    && pendingMythosChoice.agentId().equals(agent.getId())) {
-                autoApplyPendingMythosChoice(agent);
-                completeMythosPhaseAfterChoice();
-                return;
+            if (roundPart == RoundPart.MYTHOS) {
+                if (!pendingReplacementAgentIds.isEmpty()
+                        && pendingReplacementAgentIds.peek().equals(agent.getId())) {
+                    autoReplaceNextDefeatedInvestigator();
+                    return;
+                }
+                if (pendingLeadTokenChoice != null
+                        && pendingLeadTokenChoice.leadAgentId().equals(agent.getId())) {
+                    autoPassLeadToken();
+                    return;
+                }
+                if (pendingMythosChoice != null
+                        && pendingMythosChoice.agentId().equals(agent.getId())) {
+                    autoApplyPendingMythosChoice(agent);
+                    completeMythosPhaseAfterChoice();
+                    return;
+                }
             }
             if (pendingMoveAgentId != null && pendingMoveAgentId.equals(agent.getId())) {
                 pendingMoveAgentId = null;
+                pendingMoveLegs = 0;
                 state.setLastPrompt("interaction.move.timeout");
+            } else if (pendingPrepareTravel != null && pendingPrepareTravel.agentId.equals(agent.getId())) {
+                autoCompletePrepareTravel(agent);
+            } else if (pendingAcquireAsset != null && pendingAcquireAsset.agentId.equals(agent.getId())) {
+                finishAcquireAssetAction(agent);
+            } else if (pendingTrade != null && pendingTrade.agentId.equals(agent.getId())) {
+                pendingTrade = null;
+                completeAction(agent, ACTION_TRADE, "Trade timed out.");
+            } else if (pendingConditionAction != null && pendingConditionAction.agentId().equals(agent.getId())) {
+                pendingConditionAction = null;
+                completeAction(agent, ACTION_SPECIAL, "Condition action timed out.");
+            } else if (pendingPuzzleBoxRest != null && pendingPuzzleBoxRest.agentId().equals(agent.getId())) {
+                completePuzzleBoxRestChoice(agent, PUZZLE_BOX_SKIP, true);
+            } else if (pendingPuzzleBoxReroll != null && pendingPuzzleBoxReroll.agentId.equals(agent.getId())) {
+                resolvePendingPuzzleBoxReroll(agent, PUZZLE_BOX_ACCEPT_FAIL, true);
             } else if (roundPart == RoundPart.ENCOUNTERS) {
-                if (encounterActivePlayer().getId().equals(agent.getId())) {
-                    if (pendingSearchOffer != null && pendingSearchOffer.agentId().equals(agent.getId())) {
+                GamePlayer expected = encounterActivePlayer();
+                if (expected != null && expected.getId().equals(agent.getId())) {
+                    if (pendingContactSkillReroll != null && pendingContactSkillReroll.agentId.equals(agent.getId())) {
+                        resolvePendingContactSkillRerollTimeout(agent);
+                        return;
+                    } else if (pendingCombatState != null && pendingCombatState.getAgentId().equals(agent.getId())) {
+                        autoResolvePendingCombatTimeout(agent);
+                        return;
+                    } else if (pendingClairvoyanceLocationChoice != null
+                            && pendingClairvoyanceLocationChoice.agentId().equals(agent.getId())) {
+                        autoApplyPendingClairvoyanceLocation(agent);
+                        if (state.getStatus() == EhStatus.FINISHED || hasPendingContactChoiceFor(agent)) {
+                            return;
+                        }
+                        advanceEncounterQueue();
+                        return;
+                    } else if (pendingSearchOffer != null && pendingSearchOffer.agentId().equals(agent.getId())) {
                         pendingSearchOffer = null;
                         state.setLastPrompt("interaction.searchContact.timeoutDeclined");
                     } else if (pendingRumorChoice != null
@@ -658,6 +1237,14 @@ public class EhLogic {
                             && pendingLocationMonsterDamage.agentId().equals(agent.getId())) {
                         pendingLocationMonsterDamage = null;
                         state.setLastPrompt("interaction.contact.locationMonsterDamageTimeout");
+                    } else if (pendingMysterySpendClueOffer != null
+                            && pendingMysterySpendClueOffer.agentId().equals(agent.getId())) {
+                        PendingMysterySpendClueOffer offer = pendingMysterySpendClueOffer;
+                        pendingMysterySpendClueOffer = null;
+                        String msg = "Контакт тайны «" + offer.mysteryTitleRu() + "» (таймаут): улики не потрачены, жетон Древних остался на поле.";
+                        state.setLastPrompt(msg);
+                        state.setLastOutcome(msg);
+                        state.appendLog(msg);
                     } else {
                         state.setLastPrompt("interaction.contact.timeout");
                     }
@@ -671,8 +1258,16 @@ public class EhLogic {
 
         if (roundPart == RoundPart.ENCOUNTERS) {
             GamePlayer expected = encounterActivePlayer();
-            if (!expected.getId().equals(agentId)) {
-                logger.warn("Ignoring encounter answer from non-active agent");
+            if (expected == null || !expected.getId().equals(agentId)) {
+                logger.warn("Ignoring encounter answer from non-active agent: agentId={} expected={} activeAgentId={} action={} lastPrompt={} stepIdx={} leadIdx={} agents={}",
+                        agentId,
+                        expected != null ? expected.getId() : "null",
+                        state.getActiveAgentId(),
+                        action,
+                        state.getLastPrompt(),
+                        encounterStepIndex,
+                        leadInvestigatorIndex(),
+                        agents != null ? agents.size() : 0);
                 return;
             }
             handleContactPhaseChoice(agent, action.trim());
@@ -680,6 +1275,22 @@ public class EhLogic {
         }
 
         if (roundPart == RoundPart.MYTHOS) {
+            if (!pendingReplacementAgentIds.isEmpty()) {
+                if (!pendingReplacementAgentIds.peek().equals(agentId)) {
+                    logger.warn("Ignoring replacement answer from non-pending agent");
+                    return;
+                }
+                handleReplacementInvestigatorChoice(agent, action.trim());
+                return;
+            }
+            if (pendingLeadTokenChoice != null) {
+                if (!pendingLeadTokenChoice.leadAgentId().equals(agentId)) {
+                    logger.warn("Ignoring lead token answer from non-lead agent");
+                    return;
+                }
+                handleLeadTokenChoice(agent, action.trim());
+                return;
+            }
             if (pendingMythosChoice == null || !pendingMythosChoice.agentId().equals(agentId)) {
                 logger.warn("Ignoring mythos answer from non-choosing agent");
                 return;
@@ -688,62 +1299,176 @@ public class EhLogic {
             return;
         }
 
-        if (pendingMoveAgentId != null) {
+        if (agent.isDefeated() || agent.isEliminated()) {
+            if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+                checkAllInvestigatorsDefeated();
+                if (inProgress() && roundPart != RoundPart.MYTHOS) {
+                    beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+                }
+            } else if (roundPart == RoundPart.ACTIONS) {
+                advanceToNextActionInvestigator();
+            }
+            return;
+        }
+
+        if (pendingPrepareTravel != null && pendingPrepareTravel.agentId.equals(agentId)) {
+            handlePrepareTravelChoice(agent, action.trim());
+            return;
+        }
+        if (pendingAcquireAsset != null && pendingAcquireAsset.agentId.equals(agentId)) {
+            handleAcquireAssetChoice(agent, action.trim());
+            return;
+        }
+        if (pendingTrade != null && pendingTrade.agentId.equals(agentId)) {
+            handleTradeChoice(agent, action.trim());
+            return;
+        }
+        if (roundPart == RoundPart.ACTIONS && pendingPuzzleBoxRest != null && pendingPuzzleBoxRest.agentId().equals(agentId)) {
+            handlePuzzleBoxRestChoice(agent, action.trim());
+            return;
+        }
+        if (roundPart == RoundPart.ACTIONS && pendingPuzzleBoxReroll != null && pendingPuzzleBoxReroll.agentId.equals(agentId)) {
+            handlePuzzleBoxRerollChoice(agent, action.trim());
+            return;
+        }
+        String trimmedAction = action.trim();
+        if (trimmedAction.regionMatches(true, 0, CAST_CONTACT_SPELL_PREFIX, 0, CAST_CONTACT_SPELL_PREFIX.length())) {
+            if (roundPart == RoundPart.ENCOUNTERS) {
+                handleContactPhaseChoice(agent, trimmedAction);
+            } else {
+                state.setLastPrompt("Заклинание фазы контактов можно разыграть только в фазе контактов.");
+                state.setLastSelectedAction("INVALID");
+            }
+            return;
+        }
+        if (trimmedAction.regionMatches(true, 0, CAST_SPELL_PREFIX, 0, CAST_SPELL_PREFIX.length())) {
+            String spellId = trimmedAction.substring(CAST_SPELL_PREFIX.length()).trim();
+            if (roundPart == RoundPart.ENCOUNTERS) {
+                handleContactPhaseChoice(agent, CAST_CONTACT_SPELL_PREFIX + spellId);
+            } else {
+                castActionPhaseSpell(agent, spellId);
+            }
+            return;
+        }
+        if (trimmedAction.regionMatches(true, 0, COMPONENT_ACTION_PREFIX, 0, COMPONENT_ACTION_PREFIX.length())) {
+            String cardId = trimmedAction.substring(COMPONENT_ACTION_PREFIX.length()).trim();
+            activateComponentActionCard(agent, cardId);
+            return;
+        }
+        if (roundPart == RoundPart.ACTIONS && pendingConditionAction != null && pendingConditionAction.agentId().equals(agentId)) {
+            handleConditionActionChoice(agent, action.trim());
+            return;
+        }
+
+        if (roundPart == RoundPart.ACTIONS && pendingMoveAgentId != null) {
             if (!agentId.equals(pendingMoveAgentId)) {
                 logger.warn("Ignoring action from non-moving agent");
                 return;
             }
             if (CANCEL.equalsIgnoreCase(action.trim())) {
                 if (pendingMoveLegs > 0) {
-                    String movedName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
-                    completeAction(agent, ACTION_MOVE, "Agent " + movedName + " finished moving.");
+                    pendingMoveAgentId = null;
+                    pendingMoveLegs = 0;
+                    String movedName = formatInvestigatorActorName(agent);
+                    emitActionCompleted(agent, ACTION_MOVE);
+                    String doneMsg = movedName + " завершил перемещение (локация: "
+                            + resolveLocationDisplayNameRu(agent.getLocation()) + ").";
+                    completeAction(agent, ACTION_MOVE, doneMsg);
+                } else {
+                    pendingMoveAgentId = null;
+                    pendingMoveLegs = 0;
+                    state.setLastPrompt("Перемещение отменено.");
+                    state.setLastOutcome("Перемещение отменено.");
+                    state.setLastSelectedAction("CANCEL");
                 }
-                pendingMoveAgentId = null;
-                pendingMoveLegs = 0;
-                state.setLastPrompt("interaction.move.cancelled");
-                state.setLastSelectedAction("CANCEL");
                 return;
             }
             if (!isValidMoveDestination(agent, action.trim())) {
-                state.setLastPrompt("interaction.move.invalidDestination");
+                String msg = "Нельзя переместиться в эту локацию. Выберите соседнюю локацию или CANCEL.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
                 state.setLastSelectedAction("INVALID");
                 return;
             }
             String nextId = locationService.resolveBoardLocationId(action.trim());
             if (nextId == null) {
-                state.setLastPrompt("interaction.move.invalidDestination");
+                String msg = "Неизвестная локация назначения.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.setLastSelectedAction("INVALID");
                 return;
             }
             String from = agent.getLocation();
             boolean requiresTicket = pendingMoveLegs > 0;
             if (!canTraverseMoveLeg(agent, from, nextId, requiresTicket)) {
-                state.setLastPrompt("Cannot move there with current tickets.");
+                String msg = buildCannotTraverseMessageRu(agent, from, nextId);
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
                 state.setLastSelectedAction("INVALID");
                 return;
             }
-            consumeTicketForMoveLegIfNeeded(agent, from, nextId, requiresTicket);
+            String spentNote = consumeTicketForMoveLegIfNeeded(agent, from, nextId, requiresTicket);
+            if (pendingMoveLegs == 0) {
+                emitActionStarted(agent, ACTION_MOVE);
+            }
             agent.setLocation(nextId);
+            StringBuilder entryNotes = new StringBuilder();
+            onInvestigatorEnteredLocation(agent, nextId, entryNotes);
             pendingMoveLegs++;
-            String name = agent.getNickname() != null ? agent.getNickname() : agent.getId();
+            String name = formatInvestigatorActorName(agent);
+            if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+                pendingMoveAgentId = null;
+                pendingMoveLegs = 0;
+                if (state.getStatus() != EhStatus.FINISHED) {
+                    advanceToNextActionInvestigator();
+                }
+                return;
+            }
             if (canContinueTravelByTicket(agent, nextId)) {
-                state.setLastPrompt("Agent " + name + " moved to " + nextId + ". Select next stop or cancel.");
+                String contMsg = name + " переместился " + formatLocationAccusativeRu(nextId) + "." + spentNote + entryNotes
+                        + " Выберите следующую остановку или CANCEL, чтобы завершить движение.";
+                state.setLastPrompt(contMsg);
+                state.setLastOutcome(contMsg);
+                state.appendLog(contMsg);
                 state.setLastSelectedAction("MOVE:" + nextId);
                 return;
             }
             pendingMoveAgentId = null;
             pendingMoveLegs = 0;
-            completeAction(agent, ACTION_MOVE, "Agent " + name + " moved to " + nextId + ".");
+            emitActionCompleted(agent, ACTION_MOVE);
+            completeAction(agent, ACTION_MOVE,
+                    name + " переместился " + formatLocationAccusativeRu(nextId) + "." + spentNote + entryNotes);
             return;
         }
 
+        if (roundPart == RoundPart.ACTIONS
+                && pendingMoveAgentId == null
+                && pendingPrepareTravel == null
+                && pendingAcquireAsset == null
+                && pendingTrade == null
+                && pendingConditionAction == null
+                && pendingPuzzleBoxRest == null
+                && pendingPuzzleBoxReroll == null) {
+            String upperAction = trimmedAction.toUpperCase(Locale.ROOT);
+            if (SKIP_ACTIONS.equalsIgnoreCase(trimmedAction)
+                    || "END_TURN".equals(upperAction)
+                    || "SKIP_TURN".equals(upperAction)
+                    || "PASS_ACTIONS".equals(upperAction)
+                    || CANCEL.equalsIgnoreCase(trimmedAction)) {
+                if (getCurrentActionPlayer() != null && getCurrentActionPlayer().getId().equals(agentId)) {
+                    skipRemainingActionsInActionPhase(agent);
+                }
+                return;
+            }
+        }
         if (ACTION_MOVE.equals(action.trim())) {
             if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
-                state.setLastPrompt("No actions remaining this turn.");
+                state.setLastPrompt("Нет оставшихся действий в этом ходу.");
                 state.setLastSelectedAction("NO_ACTIONS_LEFT");
                 return;
             }
             if (currentTurnUsedActions.contains(ACTION_MOVE)) {
-                state.setLastPrompt("Move already used this turn.");
+                state.setLastPrompt("Перемещение уже использовано в этом ходу.");
                 state.setLastSelectedAction("DUPLICATE_ACTION");
                 return;
             }
@@ -754,7 +1479,8 @@ public class EhLogic {
             pendingMoveAgentId = agentId;
             pendingMoveLegs = 0;
             state.setLastSelectedAction(ACTION_MOVE);
-            state.setLastPrompt("interaction.move.selectDestination");
+            state.setLastPrompt("Перемещение " + formatLocationFromRu(agent.getLocation())
+                    + " (1-й переход бесплатно): выберите соседнюю локацию или CANCEL.");
             return;
         }
         if (ACTION_SPECIAL.equals(action.trim())) {
@@ -762,7 +1488,22 @@ public class EhLogic {
                 logger.warn("SPECIAL_ACTION from agent other than current turn");
                 return;
             }
+            if (currentTurnUsedActions.contains(ACTION_SPECIAL)) {
+                state.setLastPrompt("Special action already used this turn.");
+                state.setLastSelectedAction("DUPLICATE_ACTION");
+                return;
+            }
+            if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+                state.setLastPrompt("No actions remaining this turn.");
+                state.setLastSelectedAction("NO_ACTIONS_LEFT");
+                return;
+            }
             if (!executeSpecialAction(agent)) {
+                return;
+            }
+            if (pendingConditionAction != null) {
+                // Wait for player to pick which condition action to execute.
+                state.setLastSelectedAction(ACTION_SPECIAL);
                 return;
             }
             completeAction(agent, ACTION_SPECIAL, state.getLastPrompt());
@@ -783,6 +1524,11 @@ public class EhLogic {
         if (!applyAction(agent, action)) {
             return;
         }
+        if (pendingPrepareTravel != null || pendingAcquireAsset != null || pendingTrade != null
+                || pendingPuzzleBoxRest != null || pendingPuzzleBoxReroll != null) {
+            state.setLastSelectedAction(action);
+            return;
+        }
         emitActionCompleted(agent, action);
         completeAction(agent, action, state.getLastPrompt());
     }
@@ -792,7 +1538,7 @@ public class EhLogic {
             return;
         }
         try {
-            combatResolver.resolveActionStarted(resolveInvestigatorKey(agent), action);
+            combatResolver.resolveActionStarted(resolveInvestigatorKey(agent), action, state, agents);
         } catch (RuntimeException e) {
             logger.warn("ability runtime emit action.started failed: {}", e.toString());
         }
@@ -803,7 +1549,7 @@ public class EhLogic {
             return;
         }
         try {
-            combatResolver.resolveActionCompleted(resolveInvestigatorKey(agent), action);
+            combatResolver.resolveActionCompleted(resolveInvestigatorKey(agent), action, state, agents);
         } catch (RuntimeException e) {
             logger.warn("ability runtime emit action.completed failed: {}", e.toString());
         }
@@ -839,16 +1585,67 @@ public class EhLogic {
         Map<String, Object> snap = new LinkedHashMap<>();
         snap.put("seatId", agent.getId());
         snap.put("investigatorId", agent.getInvestigatorId());
-        snap.put("investigatorName", agent.getInvestigatorName());
+        String invNameRu = resolveLocalizedStaticName(agent.getInvestigatorId(), agent.getInvestigatorName());
+        snap.put("investigatorName", invNameRu);
         snap.put("location", agent.getLocation());
+        snap.put("locationName", resolveLocationDisplayNameRu(agent.getLocation()));
         snap.put("currentHealth", agent.getCurrentHealth());
         snap.put("maxHealth", agent.getMaxHealth());
         snap.put("currentSanity", agent.getCurrentSanity());
         snap.put("maxSanity", agent.getMaxSanity());
-        snap.put("assets", agent.getAssets() != null ? List.copyOf(agent.getAssets()) : List.of());
-        snap.put("spells", agent.getSpells() != null ? List.copyOf(agent.getSpells()) : List.of());
-        snap.put("clues", agent.getClues() != null ? List.copyOf(agent.getClues()) : List.of());
-        snap.put("conditions", agent.getConditionIds() != null ? List.copyOf(agent.getConditionIds()) : List.of());
+        boolean agentDefeated = agent.isDefeated();
+        List<String> heldAssetsAll = !agentDefeated && agent.getAssets() != null ? List.copyOf(agent.getAssets()) : List.of();
+        List<String> heldArtifacts = new ArrayList<>();
+        if (!agentDefeated && agent.getArtifacts() != null) {
+            for (String a : agent.getArtifacts()) {
+                if (a != null && !a.isBlank() && !heldArtifacts.contains(a.trim())) {
+                    heldArtifacts.add(a.trim());
+                }
+            }
+        }
+        List<String> regularAssets = new ArrayList<>();
+        for (String a : heldAssetsAll) {
+            if (a == null || a.isBlank()) {
+                continue;
+            }
+            String trimmed = a.trim();
+            if (trimmed.toLowerCase(Locale.ROOT).startsWith("artifact")) {
+                if (!heldArtifacts.contains(trimmed)) {
+                    heldArtifacts.add(trimmed);
+                }
+            } else {
+                regularAssets.add(trimmed);
+            }
+        }
+        List<String> assetNames = regularAssets.stream().map(this::resolveAssetDisplayNameRu).toList();
+        List<String> retainedAssets = agent.getRetainedAssets() != null ? List.copyOf(agent.getRetainedAssets()) : List.of();
+        List<String> retainedAssetNames = retainedAssets.stream().map(this::resolveAssetDisplayNameRu).toList();
+        List<String> artifacts = List.copyOf(heldArtifacts);
+        List<String> artifactNames = artifacts.stream().map(this::resolveArtifactDisplayNameRu).toList();
+        List<String> spells = agent.getSpells() != null ? List.copyOf(agent.getSpells()) : List.of();
+        List<String> spellNames = spells.stream()
+                .map(id -> resolveSpellDisplayNameRu(id)
+                        + (agent.getFlippedSpellIds() != null && agent.getFlippedSpellIds().contains(id) ? " [перевёрнуто]" : ""))
+                .toList();
+        List<String> clues = agent.getClues() != null ? List.copyOf(agent.getClues()) : List.of();
+        List<String> conditions = agent.getConditionIds() != null ? List.copyOf(agent.getConditionIds()) : List.of();
+        List<String> conditionNames = conditions.stream().map(this::resolveConditionDisplayNameRu).toList();
+        List<String> tickets = agent.getTickets() != null ? List.copyOf(agent.getTickets()) : List.of();
+        snap.put("assets", regularAssets);
+        snap.put("assetNames", assetNames);
+        snap.put("retainedAssets", retainedAssets);
+        snap.put("retainedAssetNames", retainedAssetNames);
+        snap.put("artifacts", artifacts);
+        snap.put("artifactNames", artifactNames);
+        snap.put("spells", spells);
+        snap.put("spellNames", spellNames);
+        snap.put("clues", clues);
+        snap.put("conditions", conditions);
+        snap.put("conditionNames", conditionNames);
+        snap.put("tickets", tickets);
+        snap.put("focusTokens", agent.getFocusTokens());
+        snap.put("delayedToken", agent.isDelayedToken());
+        snap.put("defeated", agent.isDefeated());
         ensureSkillBasesSyncedForAgent(agent);
         snap.put("lore", resolveSkillDiceFor(agent, "lore"));
         snap.put("influence", resolveSkillDiceFor(agent, "influence"));
@@ -856,61 +1653,275 @@ public class EhLogic {
         snap.put("strength", resolveSkillDiceFor(agent, "strength"));
         snap.put("will", resolveSkillDiceFor(agent, "will"));
         ctx.put(Interraction.CTX_INVESTIGATOR_CONSOLE, snap);
+        putBoardConsoleState(ctx);
+    }
+
+    private void putBoardConsoleState(Map<String, Object> ctx) {
+        if (ctx == null || state == null) {
+            return;
+        }
+        ctx.put("roundNumber", state.getRoundNumber());
+        ctx.put("currentPhase", state.getCurrentPhase());
+        ctx.put("leadAgentId", state.getLeadAgentId());
+        String ancientId = state.getAncientOneId();
+        ctx.put("ancientOneId", ancientId);
+        ctx.put("ancientOneName", MysteryRuleEvaluator.ancientOneTitleRu(ancientId));
+        ctx.put("doom", state.getDoom());
+        ctx.put("maxDoom", state.getMaxDoom());
+        ctx.put("currentOmen", state.getCurrentOmen());
+        ctx.put("currentOmenRu", MysteryRuleEvaluator.omenSymbolRu(state.getCurrentOmen()));
+        ctx.put("ancientOneAwakened", state.isAncientOneAwakened());
+        ctx.put("awakenedCountdown", state.getAwakenedCountdown());
+        ctx.put("elderTokensOnGreenOmenSpace", state.getElderTokensOnGreenOmenSpace());
+        ctx.put("elderTokensOnAncientOneSheet", state.getElderTokensOnAncientOneSheet());
+        ctx.put("sanityTokensOnAncientOneSheet", state.getSanityTokensOnAncientOneSheet());
+        ctx.put("gateTokensOnAncientOneSheet", state.getGateTokensOnAncientOneSheet());
+        List<String> boardElderLocsRu = new ArrayList<>();
+        for (String locId : state.getElderTokensOnBoardLocations()) {
+            if (locId != null && !locId.isBlank()) {
+                boardElderLocsRu.add(resolveLocationDisplayNameRu(locId));
+            }
+        }
+        ctx.put("elderTokensOnBoardLocationsRu", boardElderLocsRu);
+        ctx.put("awakenedAncientOneSummaryRu", buildAncientOneSheetStatusRu());
+        ctx.put("activeRumorSummariesRu", buildActiveRumorSummariesRu());
+        ctx.put("gatesCloseForbidden", state.isMythosGatesCloseForbidden());
+        ctx.put("gameResult", state.getGameResult());
+        ctx.put("gameEndReasonRu", state.getGameEndReasonRu());
+        ctx.put("mysteriesSolved", state.getMysteriesSolved());
+        ctx.put("mysteriesToWin", state.getMysteriesToWin());
+        ctx.put("finalMysteryProgress", state.getFinalMysteryProgress());
+        ctx.put("finalMysteryGoal", state.getFinalMysteryGoal());
+        ctx.put("currentExpeditionLocation", state.getCurrentExpeditionLocation());
+        ctx.put("currentExpeditionLocationName", resolveLocationDisplayNameRu(state.getCurrentExpeditionLocation()));
+
+        String mystId = state.getActiveMysteryId();
+        ctx.put("activeMysteryId", mystId);
+        ctx.put("activeMysteryTitle", MysteryRuleEvaluator.mysteryTitleRu(mystId));
+        ctx.put("activeMysteryProgress", state.getActiveMysteryProgress());
+        ctx.put("activeMysteryGoal", state.getActiveMysteryGoal());
+        ctx.put("activeMysteryObjectiveRu", activeMysteryObjectiveRu());
+        ctx.put("mysteryTokenLocations", mysteryTokenLocationLabelsRu());
+
+        List<String> gateLabels = new ArrayList<>();
+        if (state.getVisiblePortals() != null) {
+            for (Portal p : state.getVisiblePortals()) {
+                if (p != null && p.getCityId() != null && !p.getCityId().isBlank()) {
+                    gateLabels.add(resolveLocationDisplayNameRu(p.getCityId())
+                            + " [" + MysteryRuleEvaluator.omenSymbolRu(resolvePortalOmen(p)) + "]");
+                }
+            }
+        }
+        ctx.put("visibleGateLabels", gateLabels);
+
+        List<String> monsterLabels = new ArrayList<>();
+        if (state.getBoardMonsters() != null) {
+            for (BoardMonster bm : state.getBoardMonsters()) {
+                if (bm != null && !bm.isDefeated()) {
+                    monsterLabels.add(resolveMonsterDisplayName(bm.getDefinitionId())
+                            + " — " + formatLocationPrepositionalRu(bm.getLocationId())
+                            + " (стойкость " + bm.getRemainingToughness() + ")");
+                }
+            }
+        }
+        ctx.put("boardMonsterLabels", monsterLabels);
+
+        List<String> visibleClueLabels = new ArrayList<>();
+        if (state.getVisibleClues() != null) {
+            for (Clue c : state.getVisibleClues()) {
+                if (c != null && c.getCityId() != null && !c.getCityId().isBlank()) {
+                    String locName = resolveLocationDisplayNameRu(c.getCityId());
+                    visibleClueLabels.add(locName);
+                }
+            }
+        }
+        ctx.put("visibleClueLabels", visibleClueLabels);
+        ctx.put("visibleClueLocations", visibleClueLocations());
+        ctx.put("lastOutcome", state.getLastOutcome());
+        List<String> recentLog = state.getGameLog();
+        if (recentLog != null && !recentLog.isEmpty()) {
+            int from = Math.max(0, recentLog.size() - 20);
+            ctx.put("recentLog", new ArrayList<>(recentLog.subList(from, recentLog.size())));
+            ctx.put("recentLogTotalSize", recentLog.size());
+        } else {
+            ctx.put("recentLog", List.of());
+            ctx.put("recentLogTotalSize", 0);
+        }
     }
 
     private List<ActionOption> buildActionOptionObjects(GamePlayer current) {
-        if (actionAvailabilityService == null) {
-            return buildActionOptionsFallback(current);
-        }
         int adjacentCount = adjacentLocationIdsFrom(current.getLocation()).size();
         boolean hasSpecial = getManualSpecialRuleForAgent(current) != null;
         boolean specialUsed = wasSpecialUsedThisRound(resolveInvestigatorKey(current));
-        boolean canRest = !hasMonstersAtLocation(current.getLocation());
-        boolean canPrepare = isCityLocation(current.getLocation());
+        boolean canRestByMonsters = !hasMonstersAtLocation(current.getLocation());
+        boolean canRestByMythos = !state.isMythosRestForbidden();
+        boolean isCity = isCityLocation(current.getLocation());
+        boolean canPrepare = isCity && canPrepareTravelAt(current);
+        boolean canAcquireByLoc = isCity && canAcquireAssetAt(current);
+        boolean canTradeHere = !coLocatedTradePartners(current).isEmpty();
+        boolean hasCondAction = !listActionableConditions(current).isEmpty();
         int remaining = ACTIONS_PER_TURN - currentTurnActionsTaken;
+        if (actionAvailabilityService == null) {
+            return buildActionOptionsFallback(current);
+        }
         List<ActionOption> options = actionAvailabilityService.buildOptions(
                 current,
                 adjacentCount,
                 hasSpecial,
                 specialUsed,
-                canRest,
+                canRestByMonsters,
+                canRestByMythos,
                 canPrepare,
+                canAcquireByLoc,
+                canTradeHere,
+                hasCondAction,
+                state.isMythosReserveForbidden(),
                 remaining,
                 new ArrayList<>(currentTurnUsedActions));
-        return options;
+        return localizeActionOptionsRu(options, current);
+    }
+
+    private List<ActionOption> localizeActionOptionsRu(List<ActionOption> raw, GamePlayer current) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        boolean isCity = current != null && isCityLocation(current.getLocation());
+        boolean maxTickets = current != null && current.getTickets() != null && current.getTickets().size() >= 2;
+        boolean monstersHere = current != null && hasMonstersAtLocation(current.getLocation());
+        int remActions = Math.max(0, ACTIONS_PER_TURN - currentTurnActionsTaken);
+        List<ActionOption> out = new ArrayList<>(raw.size());
+        for (ActionOption opt : raw) {
+            if (opt == null) {
+                continue;
+            }
+            String id = opt.getId();
+            String label = switch (id != null ? id : "") {
+                case ACTION_MOVE -> "Перемещение";
+                case "REST" -> buildRestActionLabelRu(current);
+                case ActionAvailabilityService.ACTION_TRADE -> "Обмен";
+                case "PREPARE_FOR_TRAVEL" -> "Подготовка к путешествию (получить билет)";
+                case "ACQUIRE_ASSET" -> "Приобретение активов";
+                case ACTION_SPECIAL -> "Особое действие";
+                case SKIP_ACTIONS -> remActions >= 2
+                        ? "Пропустить все действия в этом ходу (перейти дальше)"
+                        : "Пропустить оставшееся действие (перейти дальше)";
+                default -> opt.getLabel();
+            };
+            if (opt.isEnabled()) {
+                out.add(ActionOption.enabled(id, label));
+            } else {
+                String reasonRu;
+                if ("PREPARE_FOR_TRAVEL".equals(id)) {
+                    if (!isCity) {
+                        reasonRu = "Доступно только в городе";
+                    } else if (maxTickets) {
+                        reasonRu = "Уже максимальное количество билетов (2)";
+                    } else {
+                        reasonRu = "В этом городе нет доступных билетов";
+                    }
+                } else if ("ACQUIRE_ASSET".equals(id)) {
+                    if (!isCity) {
+                        reasonRu = "Доступно только в городе";
+                    } else if (state.isMythosReserveForbidden()) {
+                        reasonRu = "Приобретение активов запрещено картой Мифа";
+                    } else if (monstersHere) {
+                        reasonRu = "Нельзя приобретать активы, пока в локации есть монстры";
+                    } else if (state.getReserveAssetIds().isEmpty()) {
+                        reasonRu = "Резерв активов пуст";
+                    } else {
+                        reasonRu = localizeActionReasonRu(opt.getReasonIfDisabled());
+                    }
+                } else {
+                    reasonRu = localizeActionReasonRu(opt.getReasonIfDisabled());
+                }
+                out.add(ActionOption.disabled(id, label, reasonRu));
+            }
+        }
+        return out;
+    }
+
+    private static String localizeActionReasonRu(String reason) {
+        if (reason == null || reason.isBlank()) {
+            return "Недоступно";
+        }
+        String r = reason.trim().toLowerCase(Locale.ROOT);
+        if (r.contains("no actions remaining")) return "Нет оставшихся действий в этом ходу";
+        if (r.contains("already used this turn")) return "Действие уже использовано в этом ходу";
+        if (r.contains("no connected destinations")) return "Нет связанных соседних локаций";
+        if (r.contains("monsters")) return "Нельзя выполнять, пока в локации есть монстры";
+        if (r.contains("rest is forbidden")) return "Отдых запрещён активной картой Мифа";
+        if (r.contains("no other investigator")) return "В локации нет других сыщиков для обмена";
+        if (r.contains("city locations without monsters")) return "Доступно только в городе без монстров";
+        if (r.contains("city locations")) return "Доступно только в городе";
+        if (r.contains("acquiring assets is forbidden")) return "Приобретение активов запрещено картой Мифа";
+        if (r.contains("already used this round")) return "Уже использовано в этом раунде";
+        if (r.contains("no special action configured")) return "Нет доступного особого действия";
+        return reason;
+    }
+
+    private static boolean hasAssetId(GamePlayer agent, String assetId) {
+        if (agent == null || assetId == null || assetId.isBlank()) {
+            return false;
+        }
+        String want = assetId.trim();
+        if (agent.getAssets() != null && agent.getAssets().stream().anyMatch(a -> a != null && want.equalsIgnoreCase(a.trim()))) {
+            return true;
+        }
+        return agent.getArtifacts() != null && agent.getArtifacts().stream().anyMatch(a -> a != null && want.equalsIgnoreCase(a.trim()));
+    }
+
+    private String buildRestActionLabelRu(GamePlayer agent) {
+        String base = "Отдых (+1 здоровье, +1 рассудок";
+        boolean hasBible = hasAssetId(agent, "asset20");
+        boolean hasBox = hasAssetId(agent, "asset21");
+        if (hasBible && hasBox) {
+            return base + ", +1 рассудок от Библии короля Якова; можно открыть Шкатулку с секретом)";
+        }
+        if (hasBox) {
+            return base + "; можно открыть Шкатулку с секретом)";
+        }
+        if (hasBible) {
+            return base + ", +1 рассудок от Библии короля Якова)";
+        }
+        return base + ")";
     }
 
     private List<ActionOption> buildActionOptionsFallback(GamePlayer current) {
         List<ActionOption> options = new ArrayList<>();
         if (adjacentLocationIdsFrom(current.getLocation()).isEmpty()) {
-            options.add(ActionOption.disabled(ACTION_MOVE, "Move", "No connected destinations"));
+            options.add(ActionOption.disabled(ACTION_MOVE, "Перемещение", "Нет связанных соседних локаций"));
         } else {
-            options.add(ActionOption.enabled(ACTION_MOVE, "Move"));
+            options.add(ActionOption.enabled(ACTION_MOVE, "Перемещение"));
         }
         options.add(!hasMonstersAtLocation(current.getLocation())
-                ? ActionOption.enabled("REST", "Rest")
-                : ActionOption.disabled("REST", "Rest", "Cannot rest while monsters are here"));
+                ? ActionOption.enabled("REST", buildRestActionLabelRu(current))
+                : ActionOption.disabled("REST", "Отдых", "Нельзя отдыхать, пока в локации есть монстры"));
         if (isCityLocation(current.getLocation())) {
-            options.add(ActionOption.enabled("PREPARE_FOR_TRAVEL", "Prepare for travel"));
-            options.add(ActionOption.enabled("ACQUIRE_ASSET", "Acquire asset"));
+            options.add(ActionOption.enabled("PREPARE_FOR_TRAVEL", "Подготовка к путешествию (получить билет)"));
+            options.add(ActionOption.enabled("ACQUIRE_ASSET", "Приобретение активов"));
         } else {
-            options.add(ActionOption.disabled("PREPARE_FOR_TRAVEL", "Prepare for travel", "Available only in city locations"));
-            options.add(ActionOption.disabled("ACQUIRE_ASSET", "Acquire asset", "Available only in city locations"));
+            options.add(ActionOption.disabled("PREPARE_FOR_TRAVEL", "Подготовка к путешествию", "Доступно только в городе"));
+            options.add(ActionOption.disabled("ACQUIRE_ASSET", "Приобретение активов", "Доступно только в городе"));
         }
         if (hasAvailableSpecialAction(current)) {
-            options.add(ActionOption.enabled(ACTION_SPECIAL, "Special action"));
+            options.add(ActionOption.enabled(ACTION_SPECIAL, "Особое действие"));
         } else {
-            options.add(ActionOption.disabled(ACTION_SPECIAL, "Special action", "Unavailable"));
+            options.add(ActionOption.disabled(ACTION_SPECIAL, "Особое действие", "Недоступно"));
+        }
+        int rem = Math.max(0, ACTIONS_PER_TURN - currentTurnActionsTaken);
+        if (rem > 0) {
+            options.add(ActionOption.enabled(SKIP_ACTIONS, rem >= 2
+                    ? "Пропустить все действия в этом ходу"
+                    : "Пропустить оставшееся действие (перейти дальше)"));
         }
         return options;
     }
 
     private boolean hasAvailableSpecialAction(GamePlayer agent) {
-        AbilityRule rule = getManualSpecialRuleForAgent(agent);
-        if (rule == null) {
-            return false;
-        }
-        return !wasSpecialUsedThisRound(resolveInvestigatorKey(agent));
+        boolean hasRule = getManualSpecialRuleForAgent(agent) != null
+                && !wasSpecialUsedThisRound(resolveInvestigatorKey(agent));
+        boolean hasCondAction = !listActionableConditions(agent).isEmpty();
+        return hasRule || hasCondAction;
     }
 
     private boolean wasSpecialUsedThisRound(String investigatorId) {
@@ -932,14 +1943,23 @@ public class EhLogic {
 
     private boolean executeSpecialAction(GamePlayer agent) {
         AbilityRule rule = getManualSpecialRuleForAgent(agent);
-        if (rule == null) {
-            state.setLastPrompt("No special action is configured for this investigator.");
+        List<String> actionableConds = listActionableConditions(agent);
+        if (rule == null && actionableConds.isEmpty()) {
+            state.setLastPrompt("У этого сыщика нет доступного особого действия или действия состояния.");
             return false;
         }
         String investigatorId = resolveInvestigatorKey(agent);
-        if (wasSpecialUsedThisRound(investigatorId)) {
-            state.setLastPrompt("Special action already used this round.");
+        if (rule != null && wasSpecialUsedThisRound(investigatorId) && actionableConds.isEmpty()) {
+            state.setLastPrompt("Особое действие уже использовано в этом раунде.");
             return false;
+        }
+        if (actionableConds.size() == 1 && rule == null) {
+            return executeConditionAction(agent, actionableConds.get(0));
+        }
+        if (!actionableConds.isEmpty()) {
+            pendingConditionAction = new PendingConditionAction(agent.getId(), actionableConds);
+            state.setLastPrompt("Выберите действие состояния для выполнения.");
+            return true;
         }
         if (abilityRuntime != null) {
             try {
@@ -961,7 +1981,7 @@ public class EhLogic {
                 .computeIfAbsent(state.getRoundNumber(), k -> new java.util.HashSet<>())
                 .add(investigatorId);
         String name = agent.getNickname() != null ? agent.getNickname() : investigatorId;
-        state.setLastPrompt("Agent " + name + " used special action: " + rule.getActionKey() + ".");
+        state.setLastPrompt("Сыщик " + name + " использовал особое действие: " + rule.getActionKey() + ".");
         return true;
     }
 
@@ -970,10 +1990,159 @@ public class EhLogic {
     }
 
     private List<String> buildMoveDestinationOptions(GamePlayer agent) {
+        return buildMoveDestinationOptions(agent, false);
+    }
+
+    private List<String> buildMoveDestinationOptions(GamePlayer agent, boolean requiresTicket) {
         List<String> out = new ArrayList<>();
         out.add(CANCEL);
-        out.addAll(adjacentLocationIdsFrom(agent.getLocation()));
+        Location from = locationService != null ? locationService.findById(agent.getLocation()).orElse(null) : null;
+        for (String dest : adjacentLocationIdsFrom(agent.getLocation())) {
+            if (!requiresTicket || from == null || canAffordConnection(agent, from, dest, true)) {
+                out.add(dest);
+            }
+        }
         return out;
+    }
+
+    private List<Map<String, Object>> buildMoveOptionLabelsRu(GamePlayer agent, boolean requiresTicket) {
+        List<Map<String, Object>> labels = new ArrayList<>();
+        labels.add(mythosOrActionOptionMeta(CANCEL, requiresTicket
+                ? "Завершить перемещение в этой локации"
+                : "Отменить перемещение"));
+        Location from = locationService != null ? locationService.findById(agent.getLocation()).orElse(null) : null;
+        for (String dest : adjacentLocationIdsFrom(agent.getLocation())) {
+            if (requiresTicket && from != null && !canAffordConnection(agent, from, dest, true)) {
+                continue;
+            }
+            String locName = resolveLocationDisplayNameRu(dest);
+            String routeDesc = describeMoveRouteRu(agent, from, dest, requiresTicket);
+            labels.add(mythosOrActionOptionMeta(dest, locName + " (" + routeDesc + ")"));
+        }
+        return labels;
+    }
+
+    private List<String> buildUnreachableMoveLabelsRu(GamePlayer agent, boolean requiresTicket) {
+        List<String> out = new ArrayList<>();
+        if (!requiresTicket) {
+            return out;
+        }
+        Location from = locationService != null ? locationService.findById(agent.getLocation()).orElse(null) : null;
+        if (from == null) {
+            return out;
+        }
+        for (String dest : adjacentLocationIdsFrom(agent.getLocation())) {
+            if (!canAffordConnection(agent, from, dest, true)) {
+                String needRu = describeRequiredTicketRu(from, dest);
+                out.add(resolveLocationDisplayNameRu(dest) + " [" + needRu + "]");
+            }
+        }
+        return out;
+    }
+
+    private String describeMoveRouteRu(GamePlayer agent, Location from, String destId, boolean requiresTicket) {
+        if (from == null) {
+            return requiresTicket ? "нужен билет" : "1-й переход бесплатно";
+        }
+        boolean isTrain = from.hasTrainConnectionTo(destId);
+        boolean isShip = from.hasShipConnectionTo(destId);
+        boolean isUncharted = !isTrain && !isShip && isUnchartedConnection(from, destId);
+        if (!requiresTicket) {
+            String kind = (isTrain && isShip) ? "поезд/корабль"
+                    : (isTrain ? "поезд" : (isShip ? "корабль" : (isUncharted ? "пеший путь" : "путь")));
+            return kind + " - 1-й переход бесплатно";
+        }
+        if (isUncharted) {
+            return "пеший путь - бесплатно";
+        }
+        if (isTrain && isShip) {
+            boolean hasTrain = agent != null && agent.getTickets() != null && agent.getTickets().contains("train");
+            boolean hasShip = agent != null && agent.getTickets() != null && agent.getTickets().contains("ship");
+            if (hasTrain && !hasShip) return "поезд - потратить билет на поезд";
+            if (hasShip && !hasTrain) return "корабль - потратить билет на корабль";
+            return "поезд или корабль - потратить билет на поезд или корабль";
+        }
+        if (isTrain) {
+            return "поезд - потратить билет на поезд";
+        }
+        if (isShip) {
+            return "корабль - потратить билет на корабль";
+        }
+        return "путь";
+    }
+
+    private String describeRequiredTicketRu(Location from, String destId) {
+        boolean isTrain = from.hasTrainConnectionTo(destId);
+        boolean isShip = from.hasShipConnectionTo(destId);
+        if (isTrain && isShip) {
+            return "нужен билет на поезд или корабль";
+        }
+        if (isTrain) {
+            return "нужен билет на поезд";
+        }
+        if (isShip) {
+            return "нужен билет на корабль";
+        }
+        return "нужен билет";
+    }
+
+    private String formatTicketsListRu(List<String> tickets) {
+        if (tickets == null || tickets.isEmpty()) {
+            return "нет";
+        }
+        return tickets.stream()
+                .map(t -> "train".equalsIgnoreCase(t) ? "поезд" : ("ship".equalsIgnoreCase(t) ? "корабль" : t))
+                .reduce((a, b) -> a + ", " + b)
+                .orElse("нет");
+    }
+
+    private boolean isUnchartedConnection(Location from, String toId) {
+        if (from == null || toId == null || toId.isBlank()) {
+            return false;
+        }
+        if (from.hasUnchartedConnectionTo(toId)) {
+            return true;
+        }
+        if (locationService != null) {
+            String resolved = locationService.resolveBoardLocationId(toId);
+            if (resolved != null && from.hasUnchartedConnectionTo(resolved)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean canAffordConnection(GamePlayer agent, Location from, String toId, boolean requiresTicket) {
+        if (!requiresTicket || from == null) {
+            return true;
+        }
+        boolean isTrain = from.hasTrainConnectionTo(toId);
+        boolean isShip = from.hasShipConnectionTo(toId);
+        boolean isUncharted = isUnchartedConnection(from, toId);
+        if (isUncharted && !isTrain && !isShip) {
+            return true;
+        }
+        List<String> tickets = agent != null ? agent.getTickets() : List.of();
+        if (isTrain && tickets.contains("train")) {
+            return true;
+        }
+        if (isShip && tickets.contains("ship")) {
+            return true;
+        }
+        return false;
+    }
+
+    private String buildCannotTraverseMessageRu(GamePlayer agent, String fromId, String toId) {
+        Location from = locationService != null ? locationService.findById(fromId).orElse(null) : null;
+        String destAcc = formatLocationAccusativeRu(toId);
+        String ticketsRu = formatTicketsListRu(agent != null ? agent.getTickets() : List.of());
+        if (from == null) {
+            return "Нельзя переместиться " + destAcc + ".";
+        }
+        String needRu = describeRequiredTicketRu(from, toId);
+        String fromName = resolveLocationDisplayNameRu(fromId);
+        return "Нельзя переместиться из локации \"" + fromName + "\" " + destAcc + ": для этого маршрута (" + needRu
+                + ", 2-й и последующие переходы платные). Ваши билеты: " + ticketsRu + ". Выберите доступную остановку или CANCEL.";
     }
 
     private List<String> adjacentLocationIdsFrom(String locationId) {
@@ -1030,29 +2199,58 @@ public class EhLogic {
         return agents.stream().filter(agent -> agent.getId().equals(agentId)).findFirst().orElse(null);
     }
 
-    private void initializeBoardSetup() {
+    public void initializeBoardSetup() {
         List<Portal> portals = new ArrayList<>();
         List<Clue> clues = new ArrayList<>();
 
         int initialPortals = initialPortalCountForPlayers(agents.size());
         int initialClues = initialClueCountForPlayers(agents.size());
+        state.setVisiblePortals(portals);
         for (int i = 0; i < initialPortals; i++) {
             Portal portal = depo.acquirePortal();
             if (portal != null) {
                 portals.add(portal);
+                // Spec/0_EH_rules.txt L444–452 & flash-reference.txt L137–139: opening a starting gate spawns a monster in that space.
+                if (portal.getCityId() != null && !portal.getCityId().isBlank()) {
+                    String monsterId = pickRandomNormalMonsterId();
+                    spawnBoardMonster(portal.getCityId(), monsterId, Math.max(1, agents.size()));
+                }
             }
         }
 
-        for (int i = 0; i < initialClues; i++) {
-            Clue clue = depo.acquireClue();
-            if (clue != null) {
-                clues.add(clue);
+        Set<String> heldClueIds = new HashSet<>();
+        if (agents != null) {
+            for (GamePlayer a : agents) {
+                if (a != null && a.getClues() != null) {
+                    for (String cid : a.getClues()) {
+                        if (cid != null && !cid.isBlank()) {
+                            heldClueIds.add(cid.trim());
+                        }
+                    }
+                }
             }
+        }
+        int clueAttempts = 0;
+        int maxClueAttempts = Math.max(32, clueService != null ? clueService.getClues().size() * 2 : 64);
+        while (clues.size() < initialClues && clueAttempts < maxClueAttempts) {
+            clueAttempts++;
+            Clue clue = depo.acquireClue();
+            if (clue == null) {
+                break;
+            }
+            String cid = clue.getId() != null ? clue.getId().trim() : "";
+            boolean alreadyVisible = clues.stream().anyMatch(c -> cid.equals(c.getId()));
+            if (heldClueIds.contains(cid) || alreadyVisible) {
+                depo.returnClue(clue);
+                continue;
+            }
+            clues.add(clue);
         }
 
         state.setVisiblePortals(portals);
         state.setVisibleClues(clues);
-        logger.info("Initial board setup complete: portals={}, clues={}", portals.size(), clues.size());
+        logger.info("Initial board setup complete: portals={}, clues={}, monsters={}",
+                portals.size(), clues.size(), state.getBoardMonsters().size());
     }
 
     private void initializeAssetReserve() {
@@ -1095,6 +2293,18 @@ public class EhLogic {
                 continue;
             }
             agent.syncSkillBasesFromTemplate(template);
+            if (agent.getMaxHealth() <= 0 && template.getMaxHealth() > 0) {
+                agent.setMaxHealth(template.getMaxHealth());
+            }
+            if (agent.getCurrentHealth() <= 0 && agent.getMaxHealth() > 0) {
+                agent.setCurrentHealth(agent.getMaxHealth());
+            }
+            if (agent.getMaxSanity() <= 0 && template.getMaxSanity() > 0) {
+                agent.setMaxSanity(template.getMaxSanity());
+            }
+            if (agent.getCurrentSanity() <= 0 && agent.getMaxSanity() > 0) {
+                agent.setCurrentSanity(agent.getMaxSanity());
+            }
             agent.getClues().addAll(parseStartingItemIds(template.getClues()));
             agent.getAssets().addAll(parseStartingItemIds(template.getAssets()));
             agent.getSpells().addAll(parseStartingItemIds(template.getSpells()));
@@ -1132,8 +2342,28 @@ public class EhLogic {
     }
 
     private int leadInvestigatorIndex() {
-        for (int i = 0; i < agents.size(); i++) {
-            if (agents.get(i).isMaster()) {
+        int n = agents.size();
+        if (n == 0) {
+            return 0;
+        }
+        String leadId = state != null ? state.getLeadAgentId() : null;
+        if (leadId != null && !leadId.isBlank()) {
+            for (int i = 0; i < n; i++) {
+                GamePlayer a = agents.get(i);
+                if (a != null && leadId.equals(a.getId()) && !a.isEliminated()) {
+                    return i;
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            GamePlayer a = agents.get(i);
+            if (a != null && a.isMaster() && !a.isEliminated()) {
+                return i;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            GamePlayer a = agents.get(i);
+            if (a != null && !a.isEliminated()) {
                 return i;
             }
         }
@@ -1145,6 +2375,11 @@ public class EhLogic {
             return null;
         }
         return agents.get(leadInvestigatorIndex());
+    }
+
+    /** True when this seat can currently take actions or resolve an encounter. */
+    private boolean isAgentActiveForTurn(GamePlayer agent) {
+        return agent != null && !agent.isEliminated() && !agent.isDefeated();
     }
 
     /**
@@ -1161,46 +2396,228 @@ public class EhLogic {
 
     /** Investigator whose encounter is being resolved (lead first, then turn order). */
     private GamePlayer encounterActivePlayer() {
-        int idx = (leadInvestigatorIndex() + encounterStepIndex) % agents.size();
-        return agents.get(idx);
+        int n = agents.size();
+        if (n == 0) {
+            return null;
+        }
+        int start = leadInvestigatorIndex();
+        for (int step = encounterStepIndex; step < n; step++) {
+            GamePlayer candidate = agents.get((start + step) % n);
+            if (isAgentActiveForTurn(candidate)) {
+                return candidate;
+            }
+        }
+        return agents.get((start + (encounterStepIndex % n)) % n);
+    }
+
+    private void clearPendingActionPhaseState() {
+        pendingMoveAgentId = null;
+        pendingMoveLegs = 0;
+        pendingPrepareTravel = null;
+        pendingAcquireAsset = null;
+        pendingTrade = null;
+        pendingConditionAction = null;
+        pendingPuzzleBoxRest = null;
+        pendingPuzzleBoxReroll = null;
     }
 
     private void beginEncounterPhaseAfterActions() {
+        clearPendingActionPhaseState();
+        if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return;
+            }
+            beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+            return;
+        }
         roundPart = RoundPart.ENCOUNTERS;
+        state.setCurrentPhase("ENCOUNTERS");
         encounterStepIndex = 0;
         currentTurnActionsTaken = 0;
         currentTurnUsedActions.clear();
-        state.setLastPrompt("interaction.encounter.phaseStarted");
+        agentsUsedContactSpellsThisEncounter.clear();
+        agentsIgnoringMonstersForContact.clear();
+        pendingClairvoyanceLocationChoice = null;
+        // Advance past any incapacitated investigators at the start of encounter phase.
+        while (encounterStepIndex < agents.size() && !isAgentActiveForTurn(encounterActivePlayer())) {
+            encounterStepIndex++;
+        }
+        if (encounterStepIndex >= agents.size()) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return;
+            }
+            beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+            return;
+        }
+        String prevPrompt = state.getLastPrompt();
+        String phaseMsg = resolveInteractionText("interaction.encounter.phaseStarted");
+        if (prevPrompt != null && !prevPrompt.isBlank()
+                && !prevPrompt.startsWith("interaction.")
+                && !"Game initialized".equals(prevPrompt.trim())) {
+            String combined = prevPrompt.trim() + " " + phaseMsg;
+            state.setLastPrompt(combined);
+            state.setLastOutcome(combined);
+            state.appendLog(phaseMsg);
+        } else {
+            state.setLastPrompt(phaseMsg);
+            state.setLastOutcome(phaseMsg);
+        }
+    }
+
+    private void beginMythosPhaseFromDefeatedTable(String reason) {
+        clearPendingActionPhaseState();
+        agentsClearedMonstersForBonusContact.clear();
+        agentsUsedContactSpellsThisEncounter.clear();
+        agentsIgnoringMonstersForContact.clear();
+        pendingClairvoyanceLocationChoice = null;
+        waitingForBonusContactAfterCombat = false;
+        pendingBranchedSecondSection = null;
+        pendingContactSkillReroll = null;
+        pendingMysterySpendClueOffer = null;
+        lastMythosAmbushSummaryRu = null;
+        lastGroupSpendCluesSummaryRu = null;
+        roundPart = RoundPart.MYTHOS;
+        state.setCurrentPhase("MYTHOS");
+        currentAgentIndex = leadInvestigatorIndex();
+        currentTurnActionsTaken = 0;
+        currentTurnUsedActions.clear();
+        for (GamePlayer a : agents) {
+            if (a != null) {
+                a.resetRoundActionTracking();
+            }
+        }
+        String promptAfterEncounters = state.getLastPrompt();
+        String existingOutcome = state.getLastOutcome();
+        if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                && !promptAfterEncounters.startsWith("interaction.")
+                && (existingOutcome == null || existingOutcome.isBlank()
+                        || existingOutcome.startsWith("interaction.")
+                        || !existingOutcome.contains(promptAfterEncounters.trim()))) {
+            state.setLastOutcome(promptAfterEncounters.trim());
+        }
+        if (reason != null && !reason.isBlank()
+                && !state.getGameLog().contains(reason.trim())) {
+            state.appendLog(reason);
+        }
+        resolveMythosPhase(promptAfterEncounters);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            roundPart = RoundPart.ACTIONS;
+            return;
+        }
+        if (roundPart == RoundPart.MYTHOS) {
+            return;
+        }
+        preparePostMythosPhaseTransitions();
+        if (state.getStatus() == EhStatus.FINISHED) {
+            roundPart = RoundPart.ACTIONS;
+            return;
+        }
+        if (hasPendingPostMythosChoice()) {
+            roundPart = RoundPart.MYTHOS;
+            state.setCurrentPhase("MYTHOS");
+            return;
+        }
+        startNextRoundAfterMythos();
     }
 
     /** Action-phase timeout: forfeit remainder of this investigator's actions and advance. */
     private void skipCurrentInvestigatorTurnOnTimeout() {
         currentTurnActionsTaken = 0;
         currentTurnUsedActions.clear();
+        advanceToNextActionInvestigator();
+    }
+
+    private void advanceToNextActionInvestigator() {
+        if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return;
+            }
+            beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+            return;
+        }
         int n = agents.size();
         if (n == 0) {
             return;
         }
         if (currentAgentIndex == actionPhaseLastSeatIndex()) {
             beginEncounterPhaseAfterActions();
-        } else {
-            currentAgentIndex = (currentAgentIndex + 1) % n;
+            return;
         }
+        for (int step = 1; step <= n; step++) {
+            int nextIdx = (currentAgentIndex + step) % n;
+            GamePlayer next = agents.get(nextIdx);
+            if (nextIdx == leadInvestigatorIndex() && step > 0) {
+                // Wrapped around back to lead -> action phase complete
+                beginEncounterPhaseAfterActions();
+                return;
+            }
+            if (isAgentActiveForTurn(next)) {
+                currentAgentIndex = nextIdx;
+                currentTurnActionsTaken = 0;
+                currentTurnUsedActions.clear();
+                return;
+            }
+        }
+        beginEncounterPhaseAfterActions();
     }
 
     /** After one investigator's encounter is fully resolved, go to next or mythos. */
     private void advanceEncounterQueue() {
+        advanceToNextEncounterInvestigator();
+    }
+
+    private void advanceToNextEncounterInvestigator() {
         if (state.getStatus() == EhStatus.FINISHED) {
             return;
         }
+        if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return;
+            }
+            beginMythosPhaseFromDefeatedTable("Все сыщики побеждены; переходим к фазе Мифа для замены сыщика.");
+            return;
+        }
+        GamePlayer prevEncounterPlayer = encounterActivePlayer();
+        if (prevEncounterPlayer != null) {
+            agentsUsedContactSpellsThisEncounter.remove(prevEncounterPlayer.getId());
+            agentsIgnoringMonstersForContact.remove(prevEncounterPlayer.getId());
+        }
+        pendingClairvoyanceLocationChoice = null;
         encounterStepIndex++;
+        while (encounterStepIndex < agents.size() && !isAgentActiveForTurn(encounterActivePlayer())) {
+            encounterStepIndex++;
+        }
         if (encounterStepIndex >= agents.size()) {
             encounterStepIndex = 0;
-            roundPart = RoundPart.ACTIONS;
+            roundPart = RoundPart.MYTHOS;
+            state.setCurrentPhase("MYTHOS");
             currentAgentIndex = leadInvestigatorIndex();
             currentTurnActionsTaken = 0;
             currentTurnUsedActions.clear();
+            for (GamePlayer a : agents) {
+                if (a != null) {
+                    a.resetRoundActionTracking();
+                }
+            }
+            agentsClearedMonstersForBonusContact.clear();
+            agentsUsedContactSpellsThisEncounter.clear();
+            agentsIgnoringMonstersForContact.clear();
+            agentsUsedDefeatedRecoveryThisTurn.clear();
+            waitingForBonusContactAfterCombat = false;
             String promptAfterEncounters = state.getLastPrompt();
+            String existingOutcome = state.getLastOutcome();
+            if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                    && !promptAfterEncounters.startsWith("interaction.")) {
+                if (existingOutcome == null || existingOutcome.isBlank() || existingOutcome.startsWith("interaction.")) {
+                    state.setLastOutcome(promptAfterEncounters.trim());
+                } else if (!existingOutcome.contains(promptAfterEncounters.trim())) {
+                    state.setLastOutcome(existingOutcome.trim() + " " + promptAfterEncounters.trim());
+                }
+            }
             resolveMythosPhase(promptAfterEncounters);
             if (state.getStatus() == EhStatus.FINISHED) {
                 return;
@@ -1208,9 +2625,44 @@ public class EhLogic {
             if (roundPart == RoundPart.MYTHOS) {
                 return;
             }
-            state.setRoundNumber(state.getRoundNumber() + 1);
-            usedSpecialActionsByRound.keySet().removeIf(r -> r < state.getRoundNumber() - 1);
+            // Post-Mythos Phase: check investigator replacements & lead token transfer!
+            preparePostMythosPhaseTransitions();
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            if (hasPendingPostMythosChoice()) {
+                roundPart = RoundPart.MYTHOS;
+                state.setCurrentPhase("MYTHOS");
+                return;
+            }
+            startNextRoundAfterMythos();
         }
+    }
+
+    private void startNextRoundAfterMythos() {
+        roundPart = RoundPart.ACTIONS;
+        state.setCurrentPhase("ACTIONS");
+        currentAgentIndex = leadInvestigatorIndex();
+        currentTurnActionsTaken = 0;
+        currentTurnUsedActions.clear();
+        state.setRoundNumber(state.getRoundNumber() + 1);
+        usedSpecialActionsByRound.keySet().removeIf(r -> r < state.getRoundNumber() - 1);
+        for (GamePlayer a : agents) {
+            if (a != null) {
+                a.resetRoundActionTracking();
+            }
+        }
+        agentsClearedMonstersForBonusContact.clear();
+        agentsUsedContactSpellsThisEncounter.clear();
+        agentsIgnoringMonstersForContact.clear();
+        pendingClairvoyanceLocationChoice = null;
+        agentsUsedDefeatedRecoveryThisTurn.clear();
+        waitingForBonusContactAfterCombat = false;
+        pendingBranchedSecondSection = null;
+        pendingContactSkillReroll = null;
+        pendingMysterySpendClueOffer = null;
+        lastMythosAmbushSummaryRu = null;
+        lastGroupSpendCluesSummaryRu = null;
     }
 
     private void initializeAncientOneAndMythosDeck() {
@@ -1224,6 +2676,13 @@ public class EhLogic {
             state.setMaxDoom(15);
         }
 
+        int[] s1 = selected != null && selected.getMythosStage1() != null ? selected.getMythosStage1()
+                : new int[] {MYTHOS_STAGE_1_GREEN, MYTHOS_STAGE_1_YELLOW, MYTHOS_STAGE_1_BLUE};
+        int[] s2 = selected != null && selected.getMythosStage2() != null ? selected.getMythosStage2()
+                : new int[] {MYTHOS_STAGE_2_GREEN, MYTHOS_STAGE_2_YELLOW, MYTHOS_STAGE_2_BLUE};
+        int[] s3 = selected != null && selected.getMythosStage3() != null ? selected.getMythosStage3()
+                : new int[] {MYTHOS_STAGE_3_GREEN, MYTHOS_STAGE_3_YELLOW, MYTHOS_STAGE_3_BLUE};
+
         mythosDeck.clear();
         List<Mythos> yellow = new ArrayList<>(mythosService.getYellowMythos());
         List<Mythos> green = new ArrayList<>(mythosService.getGreenMythos());
@@ -1231,9 +2690,9 @@ public class EhLogic {
         Collections.shuffle(yellow);
         Collections.shuffle(green);
         Collections.shuffle(blue);
-        List<Mythos> stage1 = buildMythosStage(yellow, green, blue, MYTHOS_STAGE_1_GREEN, MYTHOS_STAGE_1_YELLOW, MYTHOS_STAGE_1_BLUE);
-        List<Mythos> stage2 = buildMythosStage(yellow, green, blue, MYTHOS_STAGE_2_GREEN, MYTHOS_STAGE_2_YELLOW, MYTHOS_STAGE_2_BLUE);
-        List<Mythos> stage3 = buildMythosStage(yellow, green, blue, MYTHOS_STAGE_3_GREEN, MYTHOS_STAGE_3_YELLOW, MYTHOS_STAGE_3_BLUE);
+        List<Mythos> stage1 = buildMythosStage(yellow, green, blue, s1[0], s1[1], s1[2]);
+        List<Mythos> stage2 = buildMythosStage(yellow, green, blue, s2[0], s2[1], s2[2]);
+        List<Mythos> stage3 = buildMythosStage(yellow, green, blue, s3[0], s3[1], s3[2]);
         mythosDeck.addAll(stage1);
         mythosDeck.addAll(stage2);
         mythosDeck.addAll(stage3);
@@ -1269,7 +2728,7 @@ public class EhLogic {
         Mythos mythos = mythosDeck.poll();
         state.setMythosDeckRemaining(mythosDeck.size());
         if (mythos == null) {
-            finishGame("defeat", "Mythos deck is empty. Investigators lose.");
+            finishGame("defeat", "Колода Мифа опустела. Сыщики проиграли.");
             return;
         }
         state.setLastMythosCardId(mythos.getId());
@@ -1282,48 +2741,1103 @@ public class EhLogic {
         pendingMythosPromptPrefix = promptAfterEncounters;
         pendingMythosChoice = null;
         pendingMythosContinuation = null;
+        deferredMythosChoiceAfterReckoning = null;
+        deferredMythosContinuationAfterReckoning = null;
+        activeConditionReckoningChoice = null;
+        lastGroupSpendCluesSummaryRu = null;
+        lastMythosInfluenceAgentName = null;
+        lastMythosInfluenceSuccesses = 0;
+        lastMythosInfluenceSummaryRu = null;
+        pendingConditionReckoningChoices.clear();
         MythosResolver resolver = mythosResolver != null
                 ? mythosResolver
                 : new MythosResolver(new MythosReferenceService());
         List<String> applied = resolver.resolve(mythos, createMythosBridge());
         pendingMythosAppliedLog.addAll(applied);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            pendingConditionReckoningChoices.clear();
+            pendingMythosChoice = null;
+            pendingMythosContinuation = null;
+            deferredMythosChoiceAfterReckoning = null;
+            deferredMythosContinuationAfterReckoning = null;
+            activeConditionReckoningChoice = null;
+            finalizeMythosPhase(mythos, applied, promptAfterEncounters);
+            return;
+        }
+        if (!pendingConditionReckoningChoices.isEmpty()) {
+            if (pendingMythosChoice != null) {
+                deferredMythosChoiceAfterReckoning = pendingMythosChoice;
+                deferredMythosContinuationAfterReckoning = pendingMythosContinuation;
+                pendingMythosChoice = null;
+                pendingMythosContinuation = null;
+            }
+            promoteNextConditionReckoningChoice();
+        } else if (pendingMythosChoice == null && !pendingConditionReckoningChoices.isEmpty()) {
+            promoteNextConditionReckoningChoice();
+        }
         if (pendingMythosChoice != null) {
             roundPart = RoundPart.MYTHOS;
-            state.setLastPrompt("Mythos " + mythos.getId() + " (" + mythos.getName() + "): choice pending.");
+            logAlreadyAppliedMythosStepsBeforeChoice(mythos, applied, promptAfterEncounters);
+            if (activeConditionReckoningChoice != null) {
+                state.setLastPrompt(buildConditionReckoningPromptRu(activeConditionReckoningChoice));
+            } else {
+                String effectText = mythos.getEffect() != null && !mythos.getEffect().isBlank()
+                        ? " - " + mythos.getEffect().trim()
+                        : "";
+                String choicePrompt = "Фаза мифа: " + mythos.getId() + " (" + mythos.getName() + ")" + effectText;
+                if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                        && !promptAfterEncounters.startsWith("interaction.")) {
+                    state.setLastPrompt("[Контакт: " + promptAfterEncounters.trim() + "] " + choicePrompt);
+                } else {
+                    state.setLastPrompt(choicePrompt);
+                }
+            }
             state.setLastSelectedAction("MYTHOS:pending:" + mythos.getId());
             return;
         }
         finalizeMythosPhase(mythos, applied, promptAfterEncounters);
     }
 
-    private void finalizeMythosPhase(Mythos mythos, List<String> applied, String promptAfterEncounters) {
-        String mythosLine = "Mythos " + mythos.getId() + " resolved. actions=" + applied
-                + ", doom=" + state.getDoom() + "/" + state.getMaxDoom()
-                + ", omen=" + state.getCurrentOmen() + ".";
-        if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()) {
-            state.setLastPrompt(promptAfterEncounters + " → " + mythosLine);
-        } else {
-            state.setLastPrompt(mythosLine);
+    private void logAlreadyAppliedMythosStepsBeforeChoice(
+            Mythos mythos,
+            List<String> applied,
+            String promptAfterEncounters) {
+        if (mythos == null || applied == null || applied.isEmpty()) {
+            return;
         }
+        String appliedRu = formatMythosAppliedRu(applied);
+        if (appliedRu == null || appliedRu.isBlank() || "без дополнительных эффектов".equals(appliedRu)) {
+            return;
+        }
+        String mythLabel = (mythos.getName() != null && !mythos.getName().isBlank())
+                ? ("«" + mythos.getName().trim() + "» (" + mythos.getId() + ")")
+                : mythos.getId();
+        String preChoiceMsg = "Фаза Мифа " + mythLabel + " (до выбора): " + appliedRu + ".";
+        pendingMythosPreChoiceSummaryRu = appliedRu;
+        state.appendLog(preChoiceMsg);
+        String existingOutcome = state.getLastOutcome();
+        if (existingOutcome != null && !existingOutcome.isBlank() && !existingOutcome.startsWith("interaction.")) {
+            if (!existingOutcome.contains(preChoiceMsg)) {
+                state.setLastOutcome(existingOutcome.trim() + " " + preChoiceMsg);
+            }
+        } else if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                && !promptAfterEncounters.startsWith("interaction.")) {
+            state.setLastOutcome(promptAfterEncounters.trim() + " " + preChoiceMsg);
+        } else {
+            state.setLastOutcome(preChoiceMsg);
+        }
+    }
+
+    private void finalizeMythosPhase(Mythos mythos, List<String> applied, String promptAfterEncounters) {
+        String mythLabel = (mythos.getName() != null && !mythos.getName().isBlank())
+                ? ("«" + mythos.getName().trim() + "» (" + mythos.getId() + ")")
+                : mythos.getId();
+        String appliedRu = formatMythosAppliedRu(applied);
+        String mythosLine = "Миф " + mythLabel + " разыгран: " + appliedRu
+                + " | безысходность=" + state.getDoom() + "/" + state.getMaxDoom()
+                + ", знамение=" + MysteryRuleEvaluator.omenSymbolRu(state.getCurrentOmen()) + ".";
+        String combined;
+        if (promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                && !promptAfterEncounters.startsWith("interaction.")) {
+            combined = promptAfterEncounters.trim() + " -> " + mythosLine;
+        } else {
+            combined = mythosLine;
+        }
+        String preMythosOutcome = state.getLastOutcome();
+        String endReason = pendingGameEndReason != null && !pendingGameEndReason.isBlank()
+                ? pendingGameEndReason
+                : (state.getGameEndReasonRu() != null && !state.getGameEndReasonRu().isBlank() ? state.getGameEndReasonRu() : null);
+        if (endReason != null && !endReason.isBlank()) {
+            pendingGameEndReason = null;
+            String promptWithDefeat = combined + " " + endReason;
+            String outcomeWithDefeat = (preMythosOutcome != null && !preMythosOutcome.isBlank()
+                    && !preMythosOutcome.startsWith("interaction.")
+                    && !preMythosOutcome.contains(endReason))
+                    ? (preMythosOutcome.trim() + " " + endReason + " -> " + mythosLine)
+                    : (endReason + " -> " + mythosLine);
+            state.setLastPrompt(promptWithDefeat);
+            state.setLastOutcome(outcomeWithDefeat);
+        } else if (pendingAwakeningDefeatText != null && !pendingAwakeningDefeatText.isBlank()) {
+            String defeatText = pendingAwakeningDefeatText;
+            pendingAwakeningDefeatText = null;
+            String promptWithDefeat = combined + " " + defeatText;
+            String outcomeWithDefeat = (preMythosOutcome != null && !preMythosOutcome.isBlank()
+                    && !preMythosOutcome.startsWith("interaction.")
+                    && !preMythosOutcome.contains(defeatText))
+                    ? (preMythosOutcome.trim() + " " + defeatText + " -> " + mythosLine)
+                    : (defeatText + " -> " + mythosLine);
+            state.setLastPrompt(promptWithDefeat);
+            state.setLastOutcome(outcomeWithDefeat);
+        } else if (state.getStatus() == EhStatus.FINISHED && preMythosOutcome != null && !preMythosOutcome.isBlank()
+                && !preMythosOutcome.startsWith("interaction.")) {
+            state.setLastPrompt(combined + " " + preMythosOutcome.trim());
+            state.setLastOutcome(preMythosOutcome.trim() + " -> " + mythosLine);
+        } else {
+            state.setLastPrompt(combined);
+            if (preMythosOutcome != null && !preMythosOutcome.isBlank()
+                    && !preMythosOutcome.startsWith("interaction.")
+                    && promptAfterEncounters != null && !promptAfterEncounters.isBlank()
+                    && !preMythosOutcome.trim().equals(promptAfterEncounters.trim())
+                    && preMythosOutcome.contains(promptAfterEncounters.trim())) {
+                state.setLastOutcome(preMythosOutcome.trim() + " -> " + mythosLine);
+            } else {
+                state.setLastOutcome(combined);
+            }
+        }
+        state.appendLog(mythosLine);
         state.setLastSelectedAction("MYTHOS:" + mythos.getId());
+        roundPart = RoundPart.ACTIONS;
         pendingMythosCard = null;
         pendingMythosAppliedLog = null;
         pendingMythosPromptPrefix = null;
         pendingMythosChoice = null;
         pendingMythosContinuation = null;
 
-        if (state.getDoom() >= state.getMaxDoom()) {
-            finishGame("defeat", "Doom reached " + state.getDoom() + "/" + state.getMaxDoom() + ". Investigators lose.");
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+
+        // Check Mystery DSL solved= condition at Mythos completion (mysteries.properties: when_mythos_completed:...)
+        evaluateMysterySolvedAfterMythos();
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+
+        // Spec/0_EH_rules.txt L1573–1580 & Ancient One cards: Ancient One Awakening!
+        if ((!state.isAncientOneAwakened() && state.getDoom() >= state.getMaxDoom())
+                || (isAzathoth() && state.isAncientOneAwakened() && state.getStatus() != EhStatus.FINISHED)) {
+            awakenAncientOne(combined);
+            return;
+        }
+    }
+
+    private void awakenAncientOne() {
+        awakenAncientOne(null);
+    }
+
+    /**
+     * Triggers Ancient One Awakening strictly per the Ancient One's printed front & back card
+     * ({@code azathoth1/2.png}, {@code cthulhu1/2.png}, {@code shub1/2.png}, {@code yog1/2.png})
+     * and {@code Spec/0_EH_rules.txt} L1566–1650.
+     */
+    private void awakenAncientOne(String priorContextRu) {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        String priorOutcome = state.getLastOutcome();
+        String preservedPrior = (priorContextRu != null && !priorContextRu.isBlank() && !priorContextRu.startsWith("interaction."))
+                ? priorContextRu.trim()
+                : ((priorOutcome != null && !priorOutcome.isBlank() && !priorOutcome.startsWith("interaction.")) ? priorOutcome.trim() : null);
+
+        state.setAncientOneAwakened(true);
+        state.setDoom(state.getMaxDoom());
+        state.setAwakenedCountdown(0);
+        state.setElderTokensOnAncientOneSheet(0);
+        state.setSanityTokensOnAncientOneSheet(0);
+        state.setGateTokensOnAncientOneSheet(0);
+
+        String ancientRu = MysteryRuleEvaluator.ancientOneTitleRu(state.getAncientOneId());
+        String awakeningMsg;
+
+        // 1. AZATHOTH (azathoth1.png & azathoth2.png):
+        //    «Когда Азатот пробуждается, переверните этот лист и зачитайте рассказ „Мир уничтожен!“» -> Сыщики проиграли.
+        if (isAzathoth()) {
+            state.setFinalMysteryGoal(0);
+            String story = "Азатот пробудился! " + MysteryRuleEvaluator.azathothWorldDestroyedStoryRu();
+            String fullDefeat = (preservedPrior != null && !preservedPrior.isBlank() && !preservedPrior.contains(story))
+                    ? (preservedPrior + " " + story)
+                    : story;
+            logger.info("Ancient One awakened (Azathoth world destroyed): doom={}/{}", state.getDoom(), state.getMaxDoom());
+            pendingAwakeningDefeatText = fullDefeat;
+            finishGame("defeat", fullDefeat);
+            return;
+        }
+
+        // Eliminate already-defeated/devoured investigators on awakening (Spec/0_EH_rules.txt L1617–1619)
+        for (GamePlayer agent : agents) {
+            if (agent != null && agent.isDefeated() && !agent.isEliminated()) {
+                agent.setEliminated(true);
+                state.appendLog("Сыщик " + formatInvestigatorActorName(agent) + " выбыл из игры при Пробуждении Древнего.");
+            }
+        }
+        checkAllInvestigatorsDefeated();
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+
+        // 2. CTHULHU (cthulhu2.png — «Поднявшийся из моря» / «Безумие из глубин»):
+        //    Эпический Ктулху выкладывается в локацию 3 только когда разгаданы 3 тайны (или сразу, если уже разгаданы).
+        if (isCthulhu()) {
+            state.setFinalMysteryGoal(1);
+            state.setFinalMysteryProgress(0);
+            state.setFinalMysterySolved(false);
+            awakeningMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (Ктулху — «Поднявшийся из моря»)! "
+                    + "Теперь при росте безысходности на лист Ктулху кладётся 1 жетон рассудка. "
+                    + "Когда будут разгаданы 3 тайны, из глубин в локации 3 поднимется эпический Ктулху — победите его для победы!";
+            if (state.getMysteriesSolved() >= state.getMysteriesToWin()) {
+                spawnEpicCthulhuForFinalMystery();
+                state.setActiveMysteryId("final_cthulhu_mystery");
+                state.setActiveMysteryGoal(1);
+                state.setActiveMysteryProgress(0);
+                awakeningMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (Ктулху — «Поднявшийся из моря»)! "
+                        + "Из глубин в локации 3 (южная часть Тихого океана) поднялся эпический Ктулху! "
+                        + "Победите Ктулху, чтобы разгадать Последнюю тайну и победить! "
+                        + "При росте безысходности вместо неё на лист Ктулху кладётся 1 жетон рассудка.";
+            }
+        }
+        // 3. SHUB-NIGGURATH (shub2.png — «Шуб-Ниггурат пробуждается!» / «Битва в чащах»):
+        //    Выложите эпического монстра Шуб-Ниггурат в Сердце Африки, затем переместите туда всех козлиных отродий, упырей и тёмную молодь.
+        else if (isShub()) {
+            state.setFinalMysteryGoal(1);
+            state.setFinalMysteryProgress(0);
+            state.setFinalMysterySolved(false);
+            int movedBrood = spawnEpicShubAndGatherBrood();
+            state.setActiveMysteryId("final_shub_mystery");
+            state.setActiveMysteryGoal(1);
+            state.setActiveMysteryProgress(0);
+            int monstersAtShub = countActiveMonstersAtLocation("africa");
+            if (monstersAtShub >= 6) {
+                String defeatMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (Шуб-Ниггурат — «Битва в чащах»)! "
+                        + "В Сердце Африки собралось монстров: " + monstersAtShub + " (6 или больше, считая Шуб-Ниггурат). Сыщики проиграли!";
+                String fullDefeat = (preservedPrior != null && !preservedPrior.isBlank() && !preservedPrior.contains(defeatMsg))
+                        ? (preservedPrior + " " + defeatMsg)
+                        : defeatMsg;
+                logger.info("Ancient One awakened (Shub-Niggurath defeat: {} monsters in africa)", monstersAtShub);
+                finishGame("defeat", fullDefeat);
+                return;
+            }
+            awakeningMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (Шуб-Ниггурат — «Битва в чащах»)! "
+                    + "В Сердце Африки (africa) явилась эпическая Шуб-Ниггурат"
+                    + (movedBrood > 0 ? (" (к ней перемещено монстров: " + movedBrood + ")") : "")
+                    + " (монстров в локации: " + monstersAtShub + "/6). "
+                    + "Победите Шуб-Ниггурат для победы! При росте безысходности вместо неё в локацию Шуб-Ниггурат выкладывается монстр.";
+        }
+        // 4. YOG-SOTHOTH (yog2.png — «Ключ и Врата» / «Таящийся у порога»):
+        //    Врата на лист Йог-Сотота (3 врат -> поражение). После 3 тайн — особый контакт «Ключ и Врата».
+        else if (isYog()) {
+            int halfIc = MysteryRuleEvaluator.halfInvestigatorCount(investigatorCount());
+            state.setFinalMysteryGoal(halfIc);
+            state.setFinalMysteryProgress(0);
+            state.setFinalMysterySolved(false);
+            if (state.getMysteriesSolved() >= state.getMysteriesToWin()) {
+                state.setActiveMysteryId("final_yog_mystery");
+                state.setActiveMysteryGoal(halfIc);
+                state.setActiveMysteryProgress(0);
+            }
+            awakeningMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (Йог-Сотот — «Ключ и Врата» / «Таящийся у порога»)! "
+                    + "При росте безысходности на лист Йог-Сотота кладутся врата (при 3 вратах — поражение). "
+                    + "Когда будут разгаданы 3 тайны, сыщики в локациях с вратами смогут пройти особый контакт «Ключ и Врата» "
+                    + "(нужно жетонов Древних на листе: " + halfIc + ").";
+        } else {
+            state.setFinalMysteryGoal(MysteryRuleEvaluator.FINAL_MYSTERY_GOAL);
+            awakeningMsg = "ДРЕВНИЙ ПРОБУДИЛСЯ (" + ancientRu + ")! "
+                    + "Разгадайте оставшиеся тайны и Последнюю тайну.";
+        }
+
+        String fullMsg = (preservedPrior != null && !preservedPrior.isBlank() && !preservedPrior.contains(awakeningMsg))
+                ? (preservedPrior + " " + awakeningMsg)
+                : awakeningMsg;
+        state.setLastPrompt(fullMsg);
+        state.setLastOutcome(fullMsg);
+        state.appendLog(awakeningMsg);
+        logger.info("Ancient One awakened: id={} awakened=true", state.getAncientOneId());
+    }
+
+    private boolean isAzathoth() {
+        return state != null && "azathoth".equalsIgnoreCase(state.getAncientOneId());
+    }
+
+    private boolean isCthulhu() {
+        return state != null && "cthulhu".equalsIgnoreCase(state.getAncientOneId());
+    }
+
+    private boolean isShub() {
+        return state != null && "shub".equalsIgnoreCase(state.getAncientOneId());
+    }
+
+    private boolean isYog() {
+        return state != null && "yog".equalsIgnoreCase(state.getAncientOneId());
+    }
+
+    private AncientOne currentAncientOne() {
+        if (ancientOneService == null || state == null || state.getAncientOneId() == null) {
+            return null;
+        }
+        return ancientOneService.findById(state.getAncientOneId()).orElse(null);
+    }
+
+    private List<String> buildActiveRumorSummariesRu() {
+        List<String> out = new ArrayList<>();
+        if (state == null || state.getActiveMythosProcesses() == null) {
+            return out;
+        }
+        for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
+            if (process == null) {
+                continue;
+            }
+            String id = process.getMythosCardId();
+            String title = describeMythosProcessTitleOnlyRu(id);
+            StringBuilder sb = new StringBuilder();
+            sb.append("«").append(title).append("» (").append(id).append(")");
+            String ends = process.getOnTokenEnds();
+            boolean hasTokenEndsLoss = ends != null && "lost".equalsIgnoreCase(ends.trim());
+            if (process.getElderSignTokens() > 0) {
+                sb.append(" — жетоны Древних: ").append(process.getElderSignTokens());
+            } else if (hasTokenEndsLoss) {
+                sb.append(" — жетоны Древних: 0");
+            }
+            if (process.getHealthTokens() > 0) {
+                sb.append(sb.indexOf(" — ") >= 0 ? ", жетоны здоровья: " : " — жетоны здоровья: ").append(process.getHealthTokens());
+            }
+            String rumorLoc = process.getRumorLocationId();
+            if (rumorLoc != null && !rumorLoc.isBlank()) {
+                sb.append(sb.indexOf(" — ") >= 0 ? ", локация: " : " — локация: ").append(resolveLocationDisplayNameRu(rumorLoc));
+            }
+            String discard = process.getDiscardCondition();
+            if (discard != null && discard.toLowerCase(Locale.ROOT).startsWith("defeat:")) {
+                String epicName = discard.substring("defeat:".length()).trim();
+                String defId = MysteryRuleEvaluator.epicMonsterDefinitionIdForName(epicName);
+                String epicRu = resolveMonsterDisplayName(defId);
+                String epicLoc = findBoardMonsterLocationByDefinitionId(defId);
+                sb.append(" (победите эпического монстра ").append(epicRu);
+                if (epicLoc != null && !epicLoc.isBlank()) {
+                    sb.append(" ").append(formatLocationPrepositionalRu(epicLoc));
+                }
+                sb.append(")");
+            } else if (process.getContactSpec() != null && !process.getContactSpec().isBlank()) {
+                String contactLoc = MythosRumorResolver.contactBoardLocation(process.getContactSpec());
+                if (contactLoc != null && !contactLoc.isBlank()
+                        && !"expedition_location".equalsIgnoreCase(contactLoc)
+                        && !contactLoc.startsWith("select(")
+                        && (rumorLoc == null || !contactLoc.equalsIgnoreCase(rumorLoc.trim()))) {
+                    sb.append(", контакт ").append(formatLocationPrepositionalRu(contactLoc));
+                }
+            }
+            String rumorKey = process.getRumorKey();
+            if (rumorKey != null && "non_closeable_gates".equalsIgnoreCase(rumorKey.trim())) {
+                sb.append(" [врата нельзя закрывать!]");
+            } else if (hasTokenEndsLoss) {
+                sb.append(" [если жетоны закончатся — поражение!]");
+            }
+            out.add(sb.toString());
+        }
+        return out;
+    }
+
+    private boolean isRumorProcess(EhState.ActiveMythosProcess process) {
+        if (process == null) {
+            return false;
+        }
+        if ("blue".equalsIgnoreCase(process.getStageColor())) {
+            return true;
+        }
+        return (process.getRumorKey() != null && !process.getRumorKey().isBlank())
+                || (process.getRumorLocationId() != null && !process.getRumorLocationId().isBlank())
+                || (process.getDiscardCondition() != null && !process.getDiscardCondition().isBlank())
+                || (process.getOnTokenEnds() != null && !process.getOnTokenEnds().isBlank())
+                || (process.getContactSpec() != null && !process.getContactSpec().isBlank())
+                || (process.getOnDefeatMonster() != null && !process.getOnDefeatMonster().isBlank());
+    }
+
+    private String findBoardMonsterLocationByDefinitionId(String definitionId) {
+        if (definitionId == null || state == null || state.getBoardMonsters() == null) {
+            return null;
+        }
+        for (BoardMonster bm : state.getBoardMonsters()) {
+            if (bm != null && !bm.isDefeated() && definitionId.equalsIgnoreCase(bm.getDefinitionId())) {
+                return bm.getLocationId();
+            }
+        }
+        return null;
+    }
+
+    private String buildAncientOneSheetStatusRu() {
+        if (state == null) {
+            return "";
+        }
+        if (state.isAncientOneAwakened()) {
+            if (isCthulhu()) {
+                return "жетоны рассудка на листе Ктулху: " + state.getSanityTokensOnAncientOneSheet();
+            }
+            if (isShub()) {
+                String shubLoc = findEpicShubLocationId();
+                int count = countActiveMonstersAtLocation(shubLoc);
+                return "монстров в локации Шуб-Ниггурат (" + resolveLocationDisplayNameRu(shubLoc) + "): " + count + "/6";
+            }
+            if (isYog()) {
+                return "врата на листе Йог-Сотота: " + state.getGateTokensOnAncientOneSheet() + "/3"
+                        + "; жетоны Древних на листе: " + state.getElderTokensOnAncientOneSheet() + "/" + Math.max(1, state.getFinalMysteryGoal());
+            }
+            if (isAzathoth()) {
+                return "Мир уничтожен!";
+            }
+        } else {
+            if (isAzathoth() && state.getElderTokensOnGreenOmenSpace() > 0) {
+                return "жетоны Древних на зелёном делении круга знамений: " + state.getElderTokensOnGreenOmenSpace();
+            }
+            if (isCthulhu() && !state.getElderTokensOnBoardLocations().isEmpty()) {
+                return "жетоны Древних на поле: " + String.join(", ", state.getElderTokensOnBoardLocations().stream().map(this::resolveLocationDisplayNameRu).toList());
+            }
+        }
+        return "";
+    }
+
+    private void spawnEpicCthulhuForFinalMystery() {
+        boolean alreadyOnBoard = state.getBoardMonsters().stream()
+                .anyMatch(m -> m != null && !m.isDefeated() && "monster01".equalsIgnoreCase(m.getDefinitionId()));
+        if (alreadyOnBoard) {
+            return;
+        }
+        String targetLoc = "location03";
+        if (locationService != null && locationService.findById(targetLoc).isEmpty()) {
+            targetLoc = "arkham";
+        }
+        spawnBoardMonster(targetLoc, "monster01", investigatorCount());
+    }
+
+    private int spawnEpicShubAndGatherBrood() {
+        boolean alreadyOnBoard = state.getBoardMonsters().stream()
+                .anyMatch(m -> m != null && !m.isDefeated() && "monster29".equalsIgnoreCase(m.getDefinitionId()));
+        if (!alreadyOnBoard) {
+            String targetLoc = "africa";
+            if (locationService != null && locationService.findById(targetLoc).isEmpty()) {
+                targetLoc = "location15";
+            }
+            spawnBoardMonster(targetLoc, "monster29", investigatorCount());
+        }
+        String shubLoc = findEpicShubLocationId();
+        int moved = 0;
+        if (state.getBoardMonsters() != null) {
+            for (BoardMonster bm : state.getBoardMonsters()) {
+                if (bm == null || bm.isDefeated()) {
+                    continue;
+                }
+                Monster def = monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null;
+                String name = def != null && def.getName() != null ? def.getName().trim().toLowerCase(Locale.ROOT) : "";
+                if ("goat-spawn".equals(name) || "ghoul".equals(name) || "dark_young".equals(name)
+                        || "monster20".equals(bm.getDefinitionId()) || "monster21".equals(bm.getDefinitionId())
+                        || "monster17".equals(bm.getDefinitionId()) || "monster18".equals(bm.getDefinitionId())
+                        || "monster12".equals(bm.getDefinitionId())) {
+                    if (!shubLoc.equalsIgnoreCase(bm.getLocationId())) {
+                        bm.setLocationId(shubLoc);
+                        moved++;
+                    }
+                }
+            }
+        }
+        return moved;
+    }
+
+    private String findEpicShubLocationId() {
+        if (state != null && state.getBoardMonsters() != null) {
+            for (BoardMonster bm : state.getBoardMonsters()) {
+                if (bm != null && !bm.isDefeated() && "monster29".equalsIgnoreCase(bm.getDefinitionId())) {
+                    return bm.getLocationId() != null && !bm.getLocationId().isBlank() ? bm.getLocationId() : "africa";
+                }
+            }
+        }
+        return "africa";
+    }
+
+    private int countActiveMonstersAtLocation(String locationId) {
+        if (locationId == null || state == null || state.getBoardMonsters() == null) {
+            return 0;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        int count = 0;
+        for (BoardMonster bm : state.getBoardMonsters()) {
+            if (bm != null && !bm.isDefeated()) {
+                String bmLoc = resolveBoardLocationId(bm.getLocationId());
+                if (resolved != null && resolved.equalsIgnoreCase(bmLoc)) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private boolean hasBoardElderTokenAtLocation(String locationId) {
+        if (locationId == null || state == null) {
+            return false;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        if (resolved == null || resolved.isBlank()) {
+            return false;
+        }
+        for (String loc : state.getElderTokensOnBoardLocations()) {
+            if (loc != null && resolved.equalsIgnoreCase(resolveBoardLocationId(loc))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void addBoardElderTokenAtLocation(String locationId) {
+        if (locationId == null || locationId.isBlank() || state == null) {
+            return;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        if (resolved == null || resolved.isBlank()) {
+            return;
+        }
+        if (!hasBoardElderTokenAtLocation(resolved)) {
+            state.getElderTokensOnBoardLocations().add(resolved);
+        }
+    }
+
+    /**
+     * Central Doom increase handler enforcing awakened Ancient One back-sheet rules:
+     * <ul>
+     *   <li>Cthulhu ({@code cthulhu2.png}): instead of raising Doom, add {@code amount} Sanity tokens to Cthulhu sheet.</li>
+     *   <li>Shub-Niggurath ({@code shub2.png}): instead of raising Doom, spawn {@code amount} monsters at Shub's location; >=6 monsters = defeat.</li>
+     *   <li>Yog-Sothoth ({@code yog2.png}): instead of raising Doom, place gates onto Yog's sheet (from open gates if {@code OPEN_GATES}, else from stack); >=3 gates = defeat.</li>
+     * </ul>
+     */
+    private String increaseDoomByRule(int amount, DoomIncreaseSource source, StringBuilder notes) {
+        int add = Math.max(0, amount);
+        if (add == 0) {
+            return "";
+        }
+        if (!state.isAncientOneAwakened()) {
+            int before = state.getDoom();
+            int next = Math.min(state.getMaxDoom(), before + add);
+            state.setDoom(next);
+            String msg = " Безысходность +" + (next - before) + " → " + next + "/" + state.getMaxDoom() + ".";
+            if (notes != null) {
+                notes.append(msg);
+            }
+            if (state.getStatus() == EhStatus.ONGOING && next >= state.getMaxDoom() && !state.isAncientOneAwakened()) {
+                awakenAncientOne(null);
+            }
+            return msg;
+        }
+        // Awakened Ancient One back-sheet Doom replacement rules!
+        if (isCthulhu()) {
+            state.addSanityTokensOnAncientOneSheet(add);
+            String msg = " Ктулху (Безумие из глубин): вместо роста безысходности на лист Ктулху положено жетонов рассудка: "
+                    + add + " (всего: " + state.getSanityTokensOnAncientOneSheet() + ").";
+            if (notes != null) {
+                notes.append(msg);
+            }
+            state.appendLog(msg.trim());
+            return msg;
+        }
+        if (isShub()) {
+            String shubLoc = findEpicShubLocationId();
+            for (int i = 0; i < add; i++) {
+                String monsterId = pickRandomNormalMonsterId();
+                spawnBoardMonster(shubLoc, monsterId, investigatorCount());
+            }
+            int totalAtShub = countActiveMonstersAtLocation(shubLoc);
+            String msg = " Шуб-Ниггурат (Чёрная Коза Чащоб): вместо роста безысходности "
+                    + formatLocationPrepositionalRu(shubLoc) + " выложено монстров: " + add
+                    + " (всего в локации: " + totalAtShub + "/6).";
+            if (notes != null) {
+                notes.append(msg);
+            }
+            state.appendLog(msg.trim());
+            if (totalAtShub >= 6 && state.getStatus() == EhStatus.ONGOING) {
+                finishGame("defeat", "В локации (" + resolveLocationDisplayNameRu(shubLoc)
+                        + ") рядом с пробуждённой Шуб-Ниггурат собралось " + totalAtShub
+                        + " монстров (6 или больше). Сыщики проиграли.");
+            }
+            return msg;
+        }
+        if (isYog()) {
+            int placed = 0;
+            if (source == DoomIncreaseSource.OPEN_GATES && state.getVisiblePortals() != null) {
+                for (int i = 0; i < add && !state.getVisiblePortals().isEmpty(); i++) {
+                    state.getVisiblePortals().remove(state.getVisiblePortals().size() - 1);
+                    state.addGateTokensOnAncientOneSheet(1);
+                    placed++;
+                }
+            } else {
+                state.addGateTokensOnAncientOneSheet(add);
+                placed = add;
+            }
+            String sourceDesc = source == DoomIncreaseSource.OPEN_GATES ? "открытые врата с поля" : "врата из стопки";
+            String msg = " Йог-Сотот (Таящийся у порога): вместо роста безысходности на лист Йог-Сотота положено (" + sourceDesc + "): "
+                    + placed + " (всего врат на листе: " + state.getGateTokensOnAncientOneSheet() + "/3).";
+            if (notes != null) {
+                notes.append(msg);
+            }
+            state.appendLog(msg.trim());
+            if (state.getGateTokensOnAncientOneSheet() >= 3 && state.getStatus() == EhStatus.ONGOING) {
+                finishGame("defeat", "На листе пробуждённого Йог-Сотота оказалось " + state.getGateTokensOnAncientOneSheet()
+                        + " врат (3 или больше). Сыщики проиграли.");
+            }
+            return msg;
+        }
+        // Generic fallback if unknown Ancient One
+        int next = Math.min(state.getMaxDoom(), state.getDoom() + add);
+        state.setDoom(next);
+        return " Безысходность → " + next + "/" + state.getMaxDoom() + ".";
+    }
+
+    private String formatMythosAppliedRu(List<String> applied) {
+        if (applied == null || applied.isEmpty()) {
+            return "без дополнительных эффектов";
+        }
+        List<String> out = new ArrayList<>();
+        boolean hasReadableReckoning = false;
+        boolean hasConditionReckoningDetail = false;
+        boolean hasReadableRumor = applied.stream()
+                .anyMatch(x -> x != null && x.trim().toLowerCase(Locale.ROOT).startsWith("process:"));
+        boolean hasExpeditionLogAlready = applied.stream()
+                .anyMatch(x -> x != null && (x.trim().startsWith("Текущие контакты экспедиции убраны")
+                        || x.trim().startsWith("Жетон экспедиции перемещён")));
+        boolean hasAllLoseHealthSanity = applied.stream()
+                .anyMatch(x -> x != null && x.trim().toLowerCase(Locale.ROOT).startsWith("all_lose_health_sanity:"));
+        for (String raw : applied) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String t = raw.trim();
+            if (t.startsWith("Расплата ") || t.startsWith("ДРЕВНИЙ ") || t.startsWith("Пробуждённый ")
+                    || t.startsWith("Расплата Древнего") || t.startsWith("Слух «")) {
+                out.add(t.endsWith(".") ? t.substring(0, t.length() - 1) : t);
+                if (t.startsWith("Расплата состояния")) {
+                    hasConditionReckoningDetail = true;
+                }
+                if (t.startsWith("Слух «")) {
+                    hasReadableRumor = true;
+                }
+                hasReadableReckoning = true;
+            }
+        }
+        for (String raw : applied) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String t = raw.trim();
+            String low = t.toLowerCase(Locale.ROOT);
+            if (t.startsWith("Расплата ") || t.startsWith("ДРЕВНИЙ ") || t.startsWith("Пробуждённый ")
+                    || t.startsWith("Расплата Древнего") || t.startsWith("Слух «")
+                    || t.startsWith("Текущие контакты экспедиции убраны")
+                    || t.startsWith("Жетон экспедиции перемещён")) {
+                continue;
+            }
+            if ("omen".equals(low)) {
+                out.add("знамение сдвинуто (" + MysteryRuleEvaluator.omenSymbolRu(state.getCurrentOmen()) + ")");
+            } else if ("set_omen".equals(low)) {
+                out.add("жетон знамений установлен на " + formatOmenTrackOptionLabel(state.getCurrentOmenTrackIndex()));
+            } else if (low.startsWith("set_omen:")) {
+                int idx = parseIntSafe(t.substring("set_omen:".length()), state.getCurrentOmenTrackIndex());
+                out.add("жетон знамений установлен на " + formatOmenTrackOptionLabel(idx));
+            } else if (low.startsWith("omen_kept:")) {
+                int idx = parseIntSafe(t.substring("omen_kept:".length()), state.getCurrentOmenTrackIndex());
+                out.add("знамение оставлено без изменений (" + formatOmenTrackOptionLabel(idx) + ")");
+            } else if ("recede_omen".equals(low)) {
+                out.add("жетон знамений сдвинут назад на " + formatOmenTrackOptionLabel(state.getCurrentOmenTrackIndex()));
+            } else if (low.startsWith("gates:")) {
+                out.add("открыто врат: " + t.substring("gates:".length()));
+            } else if (low.startsWith("clues:")) {
+                out.add("выложено улик: " + t.substring("clues:".length()));
+            } else if (low.startsWith("surge:fallback_open_gate")) {
+                out.add("наплыв монстров (открыты врата, так как нет врат с текущим знамением)");
+            } else if (low.startsWith("surge:")) {
+                out.add("наплыв монстров (" + t.substring("surge:".length()) + " на врата)");
+            } else if (low.startsWith("elder_signs:")) {
+                out.add("жетоны Древних: " + t.substring("elder_signs:".length()));
+            } else if (low.startsWith("rumor:ontokenends:lost:")) {
+                String cid = t.substring("rumor:ontokenends:lost:".length()).trim();
+                out.add("слух «" + describeMythosProcessTitleOnlyRu(cid) + "» (" + cid + ") провален (0 жетонов Древних) — сыщики проиграли!");
+            } else if (low.startsWith("rumor:ontokenends:") || low.startsWith("rumor:another:") || low.startsWith("rumor:test:") || low.startsWith("rumor:clue_instead_of_gate")
+                    || low.startsWith("rumor:spend_half_clues") || low.startsWith("rumor:ondefeat:")) {
+                // internal rumor markers
+            } else if (low.startsWith("rumor:solved:")) {
+                String cid = t.substring("rumor:solved:".length()).trim();
+                out.add("слух «" + describeMythosProcessTitleOnlyRu(cid) + "» прекращён");
+            } else if (low.startsWith("replaced_rumor:")) {
+                String cid = t.substring("replaced_rumor:".length()).trim();
+                out.add("предыдущий слух «" + describeMythosProcessTitleOnlyRu(cid) + "» (" + cid + ") сброшен");
+            } else if (low.startsWith("rumor:")) {
+                if (!hasReadableRumor) {
+                    out.add("слух " + formatLocationPrepositionalRu(t.substring("rumor:".length())));
+                }
+            } else if (low.startsWith("process:")) {
+                String pid = t.substring("process:".length()).trim();
+                hasReadableRumor = true;
+                EhState.ActiveMythosProcess proc = state.getActiveMythosProcesses().stream()
+                        .filter(p -> p != null && pid.equalsIgnoreCase(p.getMythosCardId()))
+                        .findFirst().orElse(null);
+                String locHint = (proc != null && proc.getRumorLocationId() != null && !proc.getRumorLocationId().isBlank())
+                        ? (" " + formatLocationPrepositionalRu(proc.getRumorLocationId()))
+                        : "";
+                out.add(describeMythosProcessRu(pid) + locHint);
+            } else if (low.startsWith("select:")) {
+                String sel = t.substring("select:".length()).trim();
+                if ("group_spend_half_IC_clues".equalsIgnoreCase(sel)) {
+                    if (lastGroupSpendCluesSummaryRu != null && !lastGroupSpendCluesSummaryRu.isBlank()) {
+                        out.add(lastGroupSpendCluesSummaryRu);
+                        lastGroupSpendCluesSummaryRu = null;
+                    } else {
+                        int need = MysteryRuleEvaluator.halfInvestigatorCount(investigatorCount());
+                        out.add("совместно потрачено улик: " + need + " (половина сыщиков)");
+                    }
+                } else if ("play_reckoning_twice_for_mythos".equalsIgnoreCase(sel)) {
+                    out.add("эффекты расплаты карт Мифа разыграны дважды");
+                } else if ("discard_elder_token".equalsIgnoreCase(sel)) {
+                    out.add("сброшен 1 жетон Древних со слуха");
+                } else if ("gain_debt&discard_condition:any".equalsIgnoreCase(sel)) {
+                    out.add("взято состояние Долг, сброшено 1 состояние");
+                } else {
+                    String described = describeMythosSelectOptionRu(sel);
+                    String lowDesc = lowerFirstRu(described);
+                    boolean alreadyPresent = out.stream().anyMatch(existing ->
+                            existing.equalsIgnoreCase(described) || existing.equalsIgnoreCase(lowDesc));
+                    if (!alreadyPresent) {
+                        out.add("выбран вариант: " + lowDesc);
+                    }
+                }
+            } else if (low.startsWith("test_die:")) {
+                String body = t.substring("test_die:".length()).trim();
+                int eq = body.indexOf('=');
+                if (eq > 0) {
+                    String who = formatAgentDisplayName(body.substring(0, eq).trim());
+                    out.add("бросок кубика (" + who + "): " + body.substring(eq + 1).trim());
+                } else {
+                    out.add("бросок кубика: " + body);
+                }
+            } else if (low.startsWith("monster_ambush:")) {
+                String whoId = t.substring("monster_ambush:".length()).trim();
+                String who = formatAgentDisplayName(whoId);
+                if (lastMythosAmbushSummaryRu != null && !lastMythosAmbushSummaryRu.isBlank()) {
+                    out.add("засада (" + who + "): " + lastMythosAmbushSummaryRu);
+                    lastMythosAmbushSummaryRu = null;
+                } else {
+                    out.add("засада монстра (" + who + ")");
+                }
+            } else if ("all_dice_is_1".equals(low)) {
+                out.add("при расплате состояний все кубики считаются выпавшими на 1");
+            } else if ("play_reckoning_for_all_conditions".equals(low)) {
+                if (!hasConditionReckoningDetail) {
+                    out.add("разыграна расплата всех состояний");
+                }
+            } else if (low.startsWith("optional:accepted")) {
+                out.add("принято предложение карты Мифа");
+            } else if ("optional:declined".equals(low) || "optional:cannot_afford".equals(low)) {
+                out.add("отказ от предложения карты Мифа");
+            } else if ("grant_random_ally".equals(low)) {
+                out.add("ведущий сыщик получил случайного союзника");
+            } else if (low.startsWith("gain_artifact:")) {
+                String who = formatAgentDisplayName(t.substring("gain_artifact:".length()).trim());
+                out.add("сыщик " + who + " получил случайный артефакт");
+            } else if ("discard_defeated_investigators_possessions".equals(low)) {
+                boolean anyDefeated = agents != null && agents.stream().anyMatch(a -> a != null && a.isDefeated());
+                if (anyDefeated) {
+                    out.add("сброшено имущество побеждённых сыщиков");
+                }
+            } else if ("remove_defeated_investigators_from_play".equals(low)) {
+                boolean anyDefeated = agents != null && agents.stream().anyMatch(a -> a != null && a.isDefeated());
+                if (anyDefeated) {
+                    out.add("фишки побеждённых сыщиков убраны с поля");
+                }
+            } else if (low.startsWith("gain_cursed:")) {
+                String who = formatAgentDisplayName(t.substring("gain_cursed:".length()).trim());
+                out.add(who + " получает Проклятие");
+            } else if (low.startsWith("gain_bless:")) {
+                String who = formatAgentDisplayName(t.substring("gain_bless:".length()).trim());
+                out.add(who + " получает Благословение");
+            } else if (low.startsWith("gain_detained:")) {
+                String who = formatAgentDisplayName(t.substring("gain_detained:".length()).trim());
+                out.add(who + " получает Заключение");
+            } else if (low.startsWith("spawn:epic_")) {
+                String rest = t.substring("spawn:".length()).trim();
+                int colon = rest.indexOf(':');
+                String epicName = colon >= 0 ? rest.substring(0, colon).trim() : rest;
+                String locId = colon >= 0 ? rest.substring(colon + 1).trim() : "";
+                String epicDefId = MysteryRuleEvaluator.epicMonsterDefinitionIdForName(epicName);
+                String epicRu = resolveMonsterDisplayName(epicDefId);
+                if (!locId.isBlank()) {
+                    out.add("на поле явился эпический монстр " + epicRu + " " + formatLocationPrepositionalRu(locId));
+                } else {
+                    out.add("на поле явился эпический монстр " + epicRu);
+                }
+            } else if (low.startsWith("devoured_investigator:")) {
+                out.add("сыщик " + formatAgentDisplayName(t.substring("devoured_investigator:".length()).trim()) + " сожран");
+            } else if (low.startsWith("discard_any_monster_from_current_location:")) {
+                out.add("монстр в локации сыщика сброшен");
+            } else if ("remove_all_current_exp_contacts".equals(low)) {
+                if (!hasExpeditionLogAlready) {
+                    out.add("текущие контакты экспедиции убраны; жетон экспедиции перемещён " + formatLocationAccusativeRu(state.getCurrentExpeditionLocation()));
+                }
+            } else if (low.startsWith("spend_clues:half_ic_count:")) {
+                out.add("сыщики совместно потратили улики (" + t.substring("spend_clues:half_ic_count:".length()) + ")");
+            } else if (low.startsWith("delayed:")) {
+                out.add("задержан сыщик: " + formatAgentDisplayName(t.substring("delayed:".length()).trim()));
+            } else if (low.startsWith("discard:bless")) {
+                out.add("сбросить Благословение");
+            } else if (low.startsWith("discard:cursed")) {
+                out.add("сбросить Проклятие");
+            } else if (low.startsWith("all_lose_health_sanity:")) {
+                int n = parseIntSafe(t.substring("all_lose_health_sanity:".length()), 2);
+                out.add("все сыщики теряют " + n + " здоровья и " + n + " рассудка");
+            } else if (low.startsWith("each_investigator_in_location:")) {
+                String scope = t.substring("each_investigator_in_location:".length()).trim();
+                if ("exp_location_and_neighbors".equalsIgnoreCase(scope)) {
+                    out.add("проверены сыщики в локации экспедиции и соседних локациях");
+                } else {
+                    out.add("проверены сыщики в локациях (" + scope + ")");
+                }
+            } else if (low.startsWith("test:influence:gain_clues:")) {
+                if (lastMythosInfluenceSummaryRu != null && !lastMythosInfluenceSummaryRu.isBlank()) {
+                    out.add(lastMythosInfluenceSummaryRu);
+                    lastMythosInfluenceSummaryRu = null;
+                } else {
+                    int gained = parseIntSafe(t.substring("test:influence:gain_clues:".length()), 0);
+                    out.add("проверка влияния (" + (lastMythosInfluenceAgentName != null ? lastMythosInfluenceAgentName : "ведущий сыщик")
+                            + "): получено улик: " + gained);
+                }
+            } else if (low.startsWith("text:event:")) {
+                String cardId = t.substring("text:event:".length()).trim();
+                if (out.isEmpty()) {
+                    out.add("событие " + cardId);
+                }
+            } else if (low.equals("reckoning") || low.startsWith("reckoning:ancient_one:") || low.startsWith("reckoning:condition:")) {
+                if (!hasReadableReckoning && !hasConditionReckoningDetail && low.startsWith("reckoning:condition:")) {
+                    out.add("расплата состояния");
+                } else if (!hasReadableReckoning && low.startsWith("reckoning:ancient_one:increase_doom:")) {
+                    out.add("расплата Древнего: безысходность выросла");
+                } else if (!hasReadableReckoning && low.startsWith("reckoning:ancient_one:")) {
+                    out.add("расплата Древнего");
+                }
+            } else if (low.startsWith("reckoning:monster:")) {
+                if (!hasReadableReckoning) {
+                    String body = t.substring("reckoning:monster:".length()).trim();
+                    if (body.startsWith("test_die:")) {
+                        out.add("расплата монстра (бросок кубика: " + body.substring("test_die:".length()) + ")");
+                    } else if (body.startsWith("increase_doom:")) {
+                        out.add("расплата монстра: безысходность +" + body.substring("increase_doom:".length()));
+                    } else if (body.startsWith("move_to_clue:")) {
+                        String[] p = body.split(":");
+                        if (p.length >= 3) {
+                            out.add("расплата монстра: " + resolveMonsterDisplayName(p[1]) + " переместился к улике " + formatLocationAccusativeRu(p[2]));
+                        } else {
+                            out.add("расплата монстра: перемещение к улике");
+                        }
+                    } else if (body.startsWith("lose_health:cursed:")) {
+                        out.add("сыщики с Проклятием теряют здоровье (" + body.substring("lose_health:cursed:".length()) + ")");
+                    } else if (body.startsWith("discard:")) {
+                        out.add("монстр сброшен по расплате");
+                    } else if (body.startsWith("lose_health_and_sanity:")) {
+                        out.add("сыщики теряют 1 здоровье и 1 рассудок");
+                    } else if (body.startsWith("place_clue:")) {
+                        out.add("на поле выложена улика");
+                    } else if (body.startsWith("move_closer:")) {
+                        out.add("монстр приблизился к сыщику");
+                    }
+                }
+            } else if (low.startsWith("reckoning:process:")) {
+                if (!hasReadableReckoning) {
+                    String body = t.substring("reckoning:process:".length()).trim();
+                    if ("spawn_monster".equalsIgnoreCase(body)) {
+                        out.add("расплата слуха: выложен монстр");
+                    } else if (body.startsWith("select:group_spend_half_IC_clues")) {
+                        out.add("расплата слуха: совместно потрачены улики (половина сыщиков)");
+                    } else if (body.startsWith("select:discard_elder_token") || "discard_elder_token".equalsIgnoreCase(body)) {
+                        out.add("расплата слуха: сброшен 1 жетон Древних");
+                    } else if (body.startsWith("discard_elder_token:")) {
+                        out.add("расплата слуха: сброшено жетонов Древних (" + body.substring("discard_elder_token:".length()) + ")");
+                    } else if (body.startsWith("monsters_4_doom_max")) {
+                        out.add("расплата слуха: монстров на поле не меньше 4, безысходность поднята до максимума");
+                    } else if (body.startsWith("increase_doom:gates_count:")) {
+                        out.add("расплата слуха: безысходность +" + body.substring("increase_doom:gates_count:".length()) + " (за открытые врата)");
+                    } else if (!body.startsWith("discard:")) {
+                        out.add("расплата слуха: " + body.replace('_', ' '));
+                    }
+                }
+            } else if (low.startsWith("reckoning:gain_health_sanity_2:")) {
+                if (!hasConditionReckoningDetail && !hasAllLoseHealthSanity) {
+                    String who = formatAgentDisplayName(t.substring("reckoning:gain_health_sanity_2:".length()).trim());
+                    out.add("сыщик " + who + " восстановил 2 здоровья и 2 рассудка");
+                }
+            } else if (low.startsWith("reckoning:lose_health_and_sanity:")) {
+                if (!hasConditionReckoningDetail) {
+                    out.add("сыщики потеряли " + t.substring("reckoning:lose_health_and_sanity:".length()) + " здоровья и рассудка");
+                }
+            } else if (low.startsWith("reckoning:lose_health:")) {
+                if (!hasConditionReckoningDetail) {
+                    out.add("сыщики потеряли " + t.substring("reckoning:lose_health:".length()) + " здоровья");
+                }
+            } else if (low.startsWith("reckoning:lose_sanity:")) {
+                if (!hasConditionReckoningDetail) {
+                    out.add("сыщики потеряли " + t.substring("reckoning:lose_sanity:".length()) + " рассудка");
+                }
+            } else if (low.startsWith("reckoning:discard_all_items_but_one:")) {
+                String who = formatAgentDisplayName(t.substring("reckoning:discard_all_items_but_one:".length()).trim());
+                out.add(who + " сбросил все активы кроме одного");
+            } else if (low.startsWith("reckoning:move_to_nearest_city:")) {
+                String who = formatAgentDisplayName(t.substring("reckoning:move_to_nearest_city:".length()).trim());
+                out.add(who + " перемещён в ближайший город");
+            } else if (low.startsWith("reckoning:move_to_nearest_wild:")) {
+                String who = formatAgentDisplayName(t.substring("reckoning:move_to_nearest_wild:".length()).trim());
+                out.add(who + " перемещён в ближайшую глушь");
+            } else if (low.startsWith("reckoning:move_to:")) {
+                String[] p = t.substring("reckoning:move_to:".length()).split(":");
+                if (p.length >= 2) {
+                    out.add("сыщик " + formatAgentDisplayName(p[1].trim()) + " перемещён " + formatLocationAccusativeRu(p[0].trim()));
+                } else {
+                    out.add("перемещение по Мифу");
+                }
+            } else if (low.startsWith("each_investigator_discard_clues:")) {
+                int cnt = parseIntSafe(t.substring("each_investigator_discard_clues:".length()), 0);
+                if (cnt > 0) {
+                    out.add("сброс улик у сыщиков: " + cnt);
+                }
+            } else if (low.startsWith("lose_health_sanity:")) {
+                out.add("потеря здоровья и рассудка: " + t.substring("lose_health_sanity:".length()));
+            } else if (low.startsWith("lose_sanity:")) {
+                out.add("потеря рассудка: " + t.substring("lose_sanity:".length()));
+            } else if (low.startsWith("lose_health:")) {
+                out.add("урон от Мифа: " + t.substring("lose_health:".length()));
+            } else if (low.startsWith("play_rumor:") || "if:parse_error".equals(low)) {
+                // already summarized or internal error
+            } else if (!low.startsWith("text:")) {
+                out.add(t);
+            }
+        }
+        return out.isEmpty() ? "эффекты применены" : String.join("; ", out);
+    }
+
+    private static String lowerFirstRu(String s) {
+        if (s == null || s.isBlank()) {
+            return "";
+        }
+        return Character.toLowerCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private String extractRumorCardIdFromReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            return "";
+        }
+        String trimmed = reason.trim();
+        if (trimmed.startsWith("Mythos rumor failed:")) {
+            return trimmed.substring("Mythos rumor failed:".length()).trim();
+        }
+        int gOpen = trimmed.indexOf('«');
+        int gClose = gOpen >= 0 ? trimmed.indexOf('»', gOpen) : -1;
+        if (gOpen >= 0 && gClose > gOpen) {
+            String inside = trimmed.substring(gOpen + 1, gClose).trim();
+            if (inside.contains("myth_")) {
+                return inside;
+            }
+        }
+        int open = trimmed.lastIndexOf('(');
+        int close = open >= 0 ? trimmed.indexOf(')', open) : -1;
+        if (open >= 0 && close > open) {
+            String inside = trimmed.substring(open + 1, close).trim();
+            if (inside.contains("myth_")) {
+                return inside;
+            }
+        }
+        if (state != null && state.getActiveMythosProcesses() != null) {
+            for (EhState.ActiveMythosProcess p : state.getActiveMythosProcesses()) {
+                if (p != null && p.getMythosCardId() != null && p.getMythosCardId().contains("myth_")
+                        && p.getElderSignTokens() <= 0 && "lost".equalsIgnoreCase(p.getOnTokenEnds())) {
+                    return p.getMythosCardId().trim();
+                }
+            }
+        }
+        return trimmed;
+    }
+
+    private String describeMythosProcessTitleOnlyRu(String processId) {
+        if (processId == null || processId.isBlank()) {
+            return "Слух";
+        }
+        String title = null;
+        if (mythosService != null) {
+            for (Mythos m : mythosService.getBlueMythos()) {
+                if (processId.equalsIgnoreCase(m.getId()) && m.getName() != null && !m.getName().isBlank()) {
+                    title = m.getName().trim();
+                    break;
+                }
+            }
+            if (title == null) {
+                for (Mythos m : mythosService.getGreenMythos()) {
+                    if (processId.equalsIgnoreCase(m.getId()) && m.getName() != null && !m.getName().isBlank()) {
+                        title = m.getName().trim();
+                        break;
+                    }
+                }
+            }
+        }
+        return title != null ? title : processId.trim();
+    }
+
+    private String describeMythosProcessRu(String processId) {
+        if (processId == null || processId.isBlank()) {
+            return "процесс Мифа";
+        }
+        String title = null;
+        if (mythosService != null) {
+            for (Mythos m : mythosService.getBlueMythos()) {
+                if (processId.equalsIgnoreCase(m.getId()) && m.getName() != null && !m.getName().isBlank()) {
+                    title = m.getName().trim();
+                    break;
+                }
+            }
+            if (title == null) {
+                for (Mythos m : mythosService.getGreenMythos()) {
+                    if (processId.equalsIgnoreCase(m.getId()) && m.getName() != null && !m.getName().isBlank()) {
+                        title = m.getName().trim();
+                        break;
+                    }
+                }
+            }
+        }
+        if (title != null) {
+            return "слух «" + title + "» (" + processId + ") в игре";
+        }
+        return "процесс Мифа (" + processId + ")";
+    }
+
+    private static int parseIntSafe(String raw, int fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
         }
     }
 
     private void completeMythosPhaseAfterChoice() {
         if (pendingMythosCard == null) {
+            if (hasPendingPostMythosChoice()) {
+                roundPart = RoundPart.MYTHOS;
+                state.setCurrentPhase("MYTHOS");
+                return;
+            }
             roundPart = RoundPart.ACTIONS;
             return;
         }
         pendingMythosChoice = null;
         if (!continueMythosTextResolution()) {
+            return;
+        }
+        if (pendingMythosChoice == null && !pendingConditionReckoningChoices.isEmpty()) {
+            promoteNextConditionReckoningChoice();
+            roundPart = RoundPart.MYTHOS;
+            state.setCurrentPhase("MYTHOS");
+            state.setLastPrompt(buildConditionReckoningPromptRu(activeConditionReckoningChoice));
+            return;
+        }
+        if (pendingMythosChoice == null && deferredMythosChoiceAfterReckoning != null) {
+            pendingMythosChoice = deferredMythosChoiceAfterReckoning;
+            pendingMythosContinuation = deferredMythosContinuationAfterReckoning;
+            deferredMythosChoiceAfterReckoning = null;
+            deferredMythosContinuationAfterReckoning = null;
+            roundPart = RoundPart.MYTHOS;
+            state.setCurrentPhase("MYTHOS");
+            if (pendingMythosCard != null && pendingMythosChoice.kind() == MythosChoiceKind.PICK_OMEN) {
+                String effectText = pendingMythosCard.getEffect() != null && !pendingMythosCard.getEffect().isBlank()
+                        ? " - " + pendingMythosCard.getEffect().trim()
+                        : "";
+                state.setLastPrompt("Фаза мифа: " + pendingMythosCard.getId() + " (" + pendingMythosCard.getName() + ")" + effectText);
+            }
             return;
         }
         List<String> applied = pendingMythosAppliedLog != null
@@ -1332,12 +3846,21 @@ public class EhLogic {
         Mythos mythos = pendingMythosCard;
         String prefix = pendingMythosPromptPrefix;
         finalizeMythosPhase(mythos, applied, prefix);
-        roundPart = RoundPart.ACTIONS;
-        currentAgentIndex = leadInvestigatorIndex();
-        currentTurnActionsTaken = 0;
-        currentTurnUsedActions.clear();
-        state.setRoundNumber(state.getRoundNumber() + 1);
-        usedSpecialActionsByRound.keySet().removeIf(r -> r < state.getRoundNumber() - 1);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            roundPart = RoundPart.ACTIONS;
+            return;
+        }
+        preparePostMythosPhaseTransitions();
+        if (state.getStatus() == EhStatus.FINISHED) {
+            roundPart = RoundPart.ACTIONS;
+            return;
+        }
+        if (hasPendingPostMythosChoice()) {
+            roundPart = RoundPart.MYTHOS;
+            state.setCurrentPhase("MYTHOS");
+            return;
+        }
+        startNextRoundAfterMythos();
     }
 
     private boolean continueMythosTextResolution() {
@@ -1372,6 +3895,17 @@ public class EhLogic {
     }
 
     private void placeMythosProcessCard(Mythos card, List<String> log) {
+        String rumorLoc = rumorLocationFromMythos(card);
+        // Rules Reference «Rumor»: at most one Rumor Mythos card may be in play at a time; new rumor replaces old rumor.
+        if (isRumorMythosCard(card, rumorLoc)) {
+            List<EhState.ActiveMythosProcess> existingRumors = state.getActiveMythosProcesses().stream()
+                    .filter(this::isRumorProcess)
+                    .toList();
+            for (EhState.ActiveMythosProcess oldRumor : existingRumors) {
+                discardActiveMythosProcess(oldRumor);
+                log.add("replaced_rumor:" + oldRumor.getMythosCardId());
+            }
+        }
         state.getActiveMythosProcesses().add(new EhState.ActiveMythosProcess(
                 card.getId(),
                 card.getColor(),
@@ -1379,7 +3913,7 @@ public class EhLogic {
                 card.getProcessReckoning(),
                 state.getElderSignTokensOnCurrentMythos(),
                 card.getRumor(),
-                rumorLocationFromMythos(card),
+                rumorLoc,
                 card.getContact(),
                 card.getTest(),
                 card.getOnSuccess(),
@@ -1388,6 +3922,21 @@ public class EhLogic {
                 card.getOnDefeatMonster()));
         refreshMythosProcessRestrictions();
         log.add("process:" + card.getId());
+    }
+
+    private boolean isRumorMythosCard(Mythos card, String rumorLoc) {
+        if (card == null) {
+            return false;
+        }
+        if ("blue".equalsIgnoreCase(card.getColor())) {
+            return true;
+        }
+        return rumorLoc != null
+                || isNonBlank(card.getRumor())
+                || isNonBlank(card.getDiscard())
+                || isNonBlank(card.getOnTokenEnds())
+                || isNonBlank(card.getContact())
+                || isNonBlank(card.getOnDefeatMonster());
     }
 
     private String rumorLocationFromMythos(Mythos card) {
@@ -1515,7 +4064,16 @@ public class EhLogic {
 
             @Override
             public List<GamePlayer> allInvestigators() {
-                return agents != null ? List.copyOf(agents) : List.of();
+                if (agents == null) {
+                    return List.of();
+                }
+                List<GamePlayer> active = new ArrayList<>();
+                for (GamePlayer a : agents) {
+                    if (a != null && !a.isEliminated() && !a.isDefeated()) {
+                        active.add(a);
+                    }
+                }
+                return active.isEmpty() ? new ArrayList<>(agents) : active;
             }
 
             @Override
@@ -1611,7 +4169,7 @@ public class EhLogic {
             @Override
             public void increaseDoom(int amount) {
                 if (amount > 0) {
-                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + amount));
+                    increaseDoomByRule(amount, DoomIncreaseSource.OTHER, null);
                 }
             }
 
@@ -1846,21 +4404,32 @@ public class EhLogic {
             @Override
             public int runInfluenceTest(GamePlayer agent) {
                 int dice = Math.max(1, resolveSkillDiceFor(agent, "influence"));
-                SkillCheckService checker = skillCheckService != null ? skillCheckService : new SkillCheckService();
-                return checker.roll(dice).successes();
+                int successes = skillCheckService == null
+                        ? new SkillCheckService().roll(dice).successes()
+                        : rollSkillCheckForAgent(agent, "influence", dice).successes();
+                lastMythosInfluenceAgentName = agent != null ? formatAgentDisplayName(agent.getId()) : "сыщик";
+                lastMythosInfluenceSuccesses = successes;
+                return successes;
             }
 
             @Override
             public void grantClues(GamePlayer agent, int count) {
                 if (agent == null || count <= 0 || agent.getClues() == null) {
+                    if (agent != null) {
+                        lastMythosInfluenceSummaryRu = "проверка влияния (" + formatAgentDisplayName(agent.getId()) + "): успехов=0, улики не получены";
+                    }
                     return;
                 }
+                int granted = 0;
                 for (int i = 0; i < count; i++) {
                     String clueId = pickRandomClueIdForInvestigator();
                     if (clueId != null) {
                         agent.getClues().add(clueId);
+                        granted++;
                     }
                 }
+                lastMythosInfluenceSummaryRu = "проверка влияния (" + formatAgentDisplayName(agent.getId())
+                        + "): успехов=" + lastMythosInfluenceSuccesses + ", получено улик: " + granted;
             }
 
             @Override
@@ -1871,8 +4440,9 @@ public class EhLogic {
             @Override
             public void discardBoardMonster(String instanceId) {
                 BoardMonster target = findBoardMonster(instanceId);
-                if (target != null) {
+                if (target != null && isNonEpicBoardMonster(target)) {
                     state.getBoardMonsters().remove(target);
+                    returnNormalMonsterToDepo(target.getDefinitionId());
                 }
             }
 
@@ -1884,7 +4454,7 @@ public class EhLogic {
 
             @Override
             public BoardMonster headlessPickMonsterToDiscard() {
-                List<BoardMonster> targets = listActiveBoardMonsters();
+                List<BoardMonster> targets = listNonEpicBoardMonsters();
                 return targets.isEmpty() ? null : targets.get(0);
             }
 
@@ -1923,30 +4493,30 @@ public class EhLogic {
                     if (!isInvestigatorDefeated(agent)) {
                         continue;
                     }
-                    if (agent.getAssets() != null) {
-                        agent.getAssets().clear();
-                    }
-                    if (agent.getClues() != null) {
-                        agent.getClues().clear();
-                    }
-                    if (agent.getSpells() != null) {
-                        agent.getSpells().clear();
-                    }
-                    if (agent.getConditionIds() != null) {
-                        agent.getConditionIds().clear();
-                    }
+                    returnAgentPossessionsToDepo(agent);
                 }
             }
 
             @Override
             public void removeDefeatedInvestigatorsFromPlay() {
-                // Minimal model: possessions already cleared; seat remains for now.
+                if (agents == null) {
+                    return;
+                }
+                for (GamePlayer agent : agents) {
+                    if (agent != null && isInvestigatorDefeated(agent)) {
+                        agent.setDefeated(true);
+                        if (agent.getDefeatCause() == null) {
+                            agent.setDefeatCause(agent.getCurrentSanity() <= 0 ? "sanity" : "health");
+                        }
+                    }
+                }
+                checkAllInvestigatorsDefeated();
             }
 
             @Override
             public boolean isInvestigatorDefeated(GamePlayer agent) {
                 return agent != null
-                        && (agent.getCurrentHealth() <= 0 || agent.getCurrentSanity() <= 0);
+                        && (agent.isDefeated() || agent.getCurrentHealth() <= 0 || agent.getCurrentSanity() <= 0);
             }
 
             @Override
@@ -2035,7 +4605,7 @@ public class EhLogic {
                     return;
                 }
                 for (GamePlayer agent : agents) {
-                    if (agent != null) {
+                    if (agent != null && !agent.isEliminated() && !agent.isDefeated()) {
                         applyHealthDelta(agent, -amount);
                     }
                 }
@@ -2100,7 +4670,7 @@ public class EhLogic {
             public void increaseDoomForGatesMatchingCurrentOmen() {
                 int n = countPortalsMatchingCurrentOmen();
                 if (n > 0) {
-                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + n));
+                    increaseDoomByRule(n, DoomIncreaseSource.OPEN_GATES, null);
                 }
             }
 
@@ -2145,19 +4715,32 @@ public class EhLogic {
             @Override
             public void grantRandomAllyToLead() {
                 GamePlayer lead = leadInvestigator();
-                if (lead == null || depo == null) {
+                if (lead == null) {
                     return;
                 }
-                for (int i = 0; i < 8; i++) {
-                    Asset asset = depo.acquireAsset();
-                    if (asset == null || asset.getId() == null) {
-                        break;
+                String allyId = null;
+                if (depo != null) {
+                    Asset ally = depo.acquireAssetMatching(a -> a != null && a.getId() != null && isAllyAssetId(a.getId()));
+                    if (ally != null && ally.getId() != null && !ally.getId().isBlank()) {
+                        allyId = ally.getId().trim();
                     }
-                    if (isAllyAssetId(asset.getId())) {
-                        lead.getAssets().add(asset.getId().trim());
-                        return;
+                }
+                if (allyId == null && assetService != null) {
+                    List<String> allies = assetService.getAssets().stream()
+                            .filter(a -> a != null && a.getId() != null && isAllyAssetId(a.getId()))
+                            .map(a -> a.getId().trim())
+                            .toList();
+                    if (!allies.isEmpty()) {
+                        allyId = allies.get(new java.security.SecureRandom().nextInt(allies.size()));
                     }
-                    depo.returnAsset(asset);
+                }
+                if (allyId == null) {
+                    return;
+                }
+                if (lead.isDefeated() && lead.getRetainedAssets() != null) {
+                    lead.getRetainedAssets().add(allyId);
+                } else if (lead.getAssets() != null) {
+                    lead.getAssets().add(allyId);
                 }
             }
 
@@ -2171,7 +4754,7 @@ public class EhLogic {
                         ? mythosTextExecutor
                         : new MythosTextExecutor();
                 for (GamePlayer agent : agents) {
-                    if (agent == null) {
+                    if (agent == null || agent.isEliminated() || agent.isDefeated()) {
                         continue;
                     }
                     int roll = state.isMythosReckoningForceOnes()
@@ -2206,6 +4789,7 @@ public class EhLogic {
                         ? locationService.resolveBoardLocationId(locationId)
                         : locationId.trim();
                 agent.setLocation(loc);
+                onInvestigatorEnteredLocation(agent, loc, null);
             }
 
             @Override
@@ -2255,7 +4839,11 @@ public class EhLogic {
                 }
                 String clueId = randomClueIdForInvestigator();
                 if (clueId != null) {
-                    agent.getClues().add(clueId);
+                    if (agent.isDefeated() && agent.getRetainedClues() != null) {
+                        agent.getRetainedClues().add(clueId);
+                    } else if (agent.getClues() != null) {
+                        agent.getClues().add(clueId);
+                    }
                 }
             }
 
@@ -2329,7 +4917,11 @@ public class EhLogic {
                 }
                 StringBuilder notes = new StringBuilder();
                 applyAmbushCombatAtInvestigator(agent, "", notes);
-                for (String line : notes.toString().split("\\.")) {
+                String summary = notes.toString().trim();
+                if (!summary.isEmpty()) {
+                    lastMythosAmbushSummaryRu = summary;
+                }
+                for (String line : summary.split("\\.")) {
                     String trimmed = line.trim();
                     if (!trimmed.isEmpty()) {
                         logger.info("Mythos monster_ambush: {}", trimmed);
@@ -2384,7 +4976,14 @@ public class EhLogic {
 
             @Override
             public void removeExpeditionContacts() {
-                state.setCurrentExpeditionLocation(null);
+                if (state.getCurrentExpeditionLocation() != null && !state.getCurrentExpeditionLocation().isBlank()) {
+                    advanceExpeditionLocation(false);
+                    String msg = "Текущие контакты экспедиции убраны; жетон экспедиции перемещён в "
+                            + resolveLocationDisplayNameRu(state.getCurrentExpeditionLocation()) + ".";
+                    state.appendLog(msg);
+                } else {
+                    state.setCurrentExpeditionLocation("location01");
+                }
             }
 
             @Override
@@ -2448,7 +5047,7 @@ public class EhLogic {
 
             @Override
             public boolean requestPickMonsterForDiscard(GamePlayer agent, String afterPickInlineExpr) {
-                if (agent == null || listActiveBoardMonsters().isEmpty()) {
+                if (agent == null || listNonEpicBoardMonsters().isEmpty()) {
                     return false;
                 }
                 EhLogic.this.pauseMythosText(
@@ -2470,6 +5069,25 @@ public class EhLogic {
                         List.of(),
                         MythosResumeAfter.PROCESS_ONGOING_AND_PLACE);
                 return true;
+            }
+
+            @Override
+            public boolean requestOmenChoiceForLead(List<String> remainingSegments) {
+                GamePlayer lead = leadInvestigator();
+                if (lead == null || agents == null || agents.isEmpty()) {
+                    return false;
+                }
+                EhLogic.this.pauseMythosText(
+                        MythosPendingChoice.pickOmen(lead.getId(), remainingSegments),
+                        pendingMythosTextPhase != null ? pendingMythosTextPhase : MythosTextPhase.EVENT,
+                        remainingSegments,
+                        MythosResumeAfter.NONE);
+                return true;
+            }
+
+            @Override
+            public boolean canGroupSpendHalfInvestigatorClues() {
+                return EhLogic.this.canGroupSpendHalfInvestigatorClues();
             }
 
             @Override
@@ -2552,7 +5170,19 @@ public class EhLogic {
                 if (agents == null || agents.isEmpty()) {
                     return null;
                 }
-                return agents.get(0);
+                GamePlayer best = null;
+                int bestDist = Integer.MAX_VALUE;
+                for (GamePlayer candidate : agents) {
+                    if (!isAgentActiveForTurn(candidate) || candidate.getLocation() == null) {
+                        continue;
+                    }
+                    int dist = boardGraphDistance(locationId, candidate.getLocation());
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = candidate;
+                    }
+                }
+                return best != null ? best : agents.get(0);
             }
 
             @Override
@@ -2572,7 +5202,7 @@ public class EhLogic {
             @Override
             public void increaseDoom(int amount) {
                 if (amount > 0) {
-                    state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + amount));
+                    increaseDoomByRule(amount, DoomIncreaseSource.OTHER, null);
                 }
             }
 
@@ -2782,7 +5412,7 @@ public class EhLogic {
                     return;
                 }
                 for (GamePlayer agent : agents) {
-                    if (agent != null) {
+                    if (agent != null && !agent.isEliminated() && !agent.isDefeated()) {
                         applyHealthDelta(agent, -amount);
                     }
                 }
@@ -2823,7 +5453,9 @@ public class EhLogic {
                     return;
                 }
                 for (GamePlayer agent : agents) {
-                    applyDelayed(agent);
+                    if (agent != null && !agent.isEliminated() && !agent.isDefeated()) {
+                        applyDelayed(agent);
+                    }
                 }
             }
 
@@ -2879,7 +5511,147 @@ public class EhLogic {
             public GamePlayer leadInvestigator() {
                 return EhLogic.this.leadInvestigator();
             }
+
+            @Override
+            public void discardItems(GamePlayer agent, int count) {
+                if (agent == null || count <= 0 || agent.getAssets() == null) {
+                    return;
+                }
+                int removed = 0;
+                while (removed < count && !agent.getAssets().isEmpty()) {
+                    String id = agent.getAssets().remove(agent.getAssets().size() - 1);
+                    returnAssetCardToDepo(id);
+                    removed++;
+                }
+            }
+
+            @Override
+            public void otherInvestigatorsInLocationLoseHealth(GamePlayer agent, int amount) {
+                if (agent == null || amount <= 0 || agents == null) {
+                    return;
+                }
+                String loc = resolveBoardLocationId(agent.getLocation());
+                for (GamePlayer other : agents) {
+                    if (other != null && other != agent && isAgentActiveForTurn(other)
+                            && Objects.equals(loc, resolveBoardLocationId(other.getLocation()))) {
+                        applyHealthDelta(other, -amount);
+                    }
+                }
+            }
+
+            @Override
+            public boolean isAgentAtSea(GamePlayer agent) {
+                if (agent == null || locationService == null || agent.getLocation() == null) {
+                    return false;
+                }
+                return locationService.findById(agent.getLocation())
+                        .map(Location::getSpace)
+                        .map(s -> "sea".equalsIgnoreCase(s.trim()))
+                        .orElse(false);
+            }
+
+            @Override
+            public void devourSelectedInvestigator(GamePlayer agent) {
+                if (agents != null) {
+                    for (GamePlayer other : agents) {
+                        if (other != null && other != agent && isAgentActiveForTurn(other)) {
+                            applyDevourInvestigator(other, new StringBuilder());
+                            return;
+                        }
+                    }
+                }
+                applyDevourInvestigator(agent, new StringBuilder());
+            }
+
+            @Override
+            public void openGateForEverySpell(GamePlayer agent) {
+                int spells = agent != null && agent.getSpells() != null ? agent.getSpells().size() : 1;
+                for (int i = 0; i < Math.max(1, spells); i++) {
+                    if (!openOneGateFromStack()) {
+                        increaseDoomByRule(1, DoomIncreaseSource.OPEN_GATES, null);
+                    }
+                }
+            }
+
+            @Override
+            public void discardOneBoardMonster() {
+                for (BoardMonster bm : new ArrayList<>(state.getBoardMonsters())) {
+                    if (bm != null && !InteractiveCombatEngine.isMonsterEpic(monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null)) {
+                        state.getBoardMonsters().remove(bm);
+                        return;
+                    }
+                }
+            }
+
+            @Override
+            public void moveMonsterCloserToNearestInvestigator(BoardMonster monster) {
+                if (monster == null || locationService == null) {
+                    return;
+                }
+                GamePlayer nearest = closestInvestigatorTo(monster.getLocationId());
+                if (nearest == null || nearest.getLocation() == null) {
+                    return;
+                }
+                List<String> adj = adjacentLocationIdsFrom(monster.getLocationId());
+                String best = monster.getLocationId();
+                int bestDist = boardGraphDistance(monster.getLocationId(), nearest.getLocation());
+                for (String neighbor : adj) {
+                    int d = boardGraphDistance(neighbor, nearest.getLocation());
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = neighbor;
+                    }
+                }
+                if (best != null && !best.equals(monster.getLocationId())) {
+                    monster.setLocationId(best);
+                }
+            }
+
+            @Override
+            public void healHealthAndSanity(GamePlayer agent, int health, int sanity) {
+                if (agent != null) {
+                    applyHealthDelta(agent, health);
+                    applySanityDelta(agent, sanity);
+                }
+            }
+
+            @Override
+            public void discardAnyMonster() {
+                discardOneBoardMonster();
+            }
         };
+    }
+
+    private int boardGraphDistance(String fromId, String toId) {
+        if (fromId == null || toId == null) {
+            return Integer.MAX_VALUE / 4;
+        }
+        String start = resolveBoardLocationId(fromId);
+        String goal = resolveBoardLocationId(toId);
+        if (Objects.equals(start, goal)) {
+            return 0;
+        }
+        if (locationService == null || start == null || goal == null) {
+            return Integer.MAX_VALUE / 4;
+        }
+        Queue<String> queue = new LinkedList<>();
+        Map<String, Integer> dist = new HashMap<>();
+        queue.add(start);
+        dist.put(start, 0);
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            int d = dist.get(cur);
+            for (String next : adjacentLocationIdsFrom(cur)) {
+                if (!dist.containsKey(next)) {
+                    if (Objects.equals(next, goal)) {
+                        return d + 1;
+                    }
+                    dist.put(next, d + 1);
+                    queue.add(next);
+                }
+            }
+        }
+        return Integer.MAX_VALUE / 4;
     }
 
     private void discardOneAllyAssetForMythos(GamePlayer agent) {
@@ -2899,17 +5671,12 @@ public class EhLogic {
         if (monster == null || monsterService == null) {
             return;
         }
-        int players = agents != null ? agents.size() : 1;
-        int max = monsterService.getNormalMonsters(Locale.ENGLISH).stream()
-                .filter(m -> monster.getDefinitionId().equals(m.getId()))
-                .findFirst()
-                .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
-                .orElseGet(() -> monsterService.getEpicMonsters(Locale.ENGLISH).stream()
-                        .filter(m -> monster.getDefinitionId().equals(m.getId()))
-                        .findFirst()
-                        .map(m -> Math.max(1, m.calculateToughness(Math.max(1, players))))
-                        .orElse(monster.getRemainingToughness()));
-        monster.setRemainingToughness(max);
+        int players = investigatorCount();
+        int max = resolveMonsterToughness(monster.getDefinitionId());
+        if (max <= 0) {
+            max = monster.getRemainingToughness();
+        }
+        monster.setRemainingToughness(Math.max(1, max));
     }
 
     /**
@@ -3109,9 +5876,9 @@ public class EhLogic {
         if (state.isMythosReckoningForceOnes()) {
             return 0;
         }
-        int dice = Math.max(1, resolveSkillDiceFor(agent, skill.trim().toLowerCase(Locale.ROOT)));
-        SkillCheckService checker = skillCheckService != null ? skillCheckService : new SkillCheckService();
-        return checker.roll(dice).successes();
+        String skillKey = skill.trim().toLowerCase(Locale.ROOT);
+        int dice = Math.max(1, resolveSkillDiceFor(agent, skillKey));
+        return rollSkillCheckForAgent(agent, skillKey, dice).successes();
     }
 
     private Optional<Condition> resolveCondition(String conditionId) {
@@ -3158,15 +5925,101 @@ public class EhLogic {
     private void playMonsterReckoningOnly(List<String> log) {
         ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
         ReckoningGameOps ops = createReckoningGameOps();
+        List<String> monsterPartsRu = new ArrayList<>();
         for (BoardMonster boardMonster : new ArrayList<>(state.getBoardMonsters())) {
             if (boardMonster == null || boardMonster.isDefeated()) {
                 continue;
             }
             String reckoning = resolveMonsterReckoningText(boardMonster.getDefinitionId());
             if (reckoning != null && !reckoning.isBlank()) {
+                int before = log.size();
                 executor.executeMonsterReckoning(boardMonster, reckoning, ops, log);
+                List<String> added = log.subList(before, log.size());
+                String mName = resolveMonsterDisplayName(boardMonster.getDefinitionId());
+                String summary = summarizeMonsterReckoningLinesRu(mName, added);
+                if (!summary.isBlank()) {
+                    monsterPartsRu.add(summary);
+                }
+            } else if (isShub() && isCultistMonster(boardMonster.getDefinitionId())) {
+                // Shub-Niggurath Cultist reckoning (shub1.png front / shub2.png back)
+                if (!state.isAncientOneAwakened()) {
+                    if (boardMonster.getLocationId() != null && !boardMonster.getLocationId().isBlank()) {
+                        String spawnId = new java.security.SecureRandom().nextBoolean() ? "monster20" : "monster12";
+                        spawnBoardMonster(boardMonster.getLocationId(), spawnId, investigatorCount());
+                        state.getBoardMonsters().remove(boardMonster);
+                        String mName = resolveMonsterDisplayName(spawnId);
+                        monsterPartsRu.add("культист (вызвано: " + mName + ", культист сброшен)");
+                    }
+                } else {
+                    String shubLoc = findEpicShubLocationId();
+                    if (boardMonster.getLocationId() != null && !boardMonster.getLocationId().equalsIgnoreCase(shubLoc)) {
+                        String nextLoc = adjacentLocationIdsFrom(boardMonster.getLocationId()).stream()
+                                .filter(id -> id.equalsIgnoreCase(shubLoc))
+                                .findFirst()
+                                .orElseGet(() -> {
+                                    Optional<String> nearest = locationService != null
+                                            ? locationService.findNearestLocationIdWhere(boardMonster.getLocationId(), l -> l != null && shubLoc.equalsIgnoreCase(l.getId()))
+                                            : Optional.empty();
+                                    if (nearest.isPresent()) {
+                                        List<String> adj = adjacentLocationIdsFrom(boardMonster.getLocationId());
+                                        return adj.isEmpty() ? boardMonster.getLocationId() : adj.get(0);
+                                    }
+                                    return boardMonster.getLocationId();
+                                });
+                        if (nextLoc != null && !nextLoc.equalsIgnoreCase(boardMonster.getLocationId())) {
+                            boardMonster.setLocationId(nextLoc);
+                            monsterPartsRu.add("культист (приблизился к Шуб-Ниггурат: " + resolveLocationDisplayNameRu(nextLoc) + ")");
+                        }
+                    }
+                }
             }
         }
+        if (!monsterPartsRu.isEmpty()) {
+            log.add("Расплата монстров: " + String.join("; ", monsterPartsRu) + ".");
+        }
+    }
+
+    private String summarizeMonsterReckoningLinesRu(String monsterName, List<String> added) {
+        if (added == null || added.isEmpty()) {
+            return "";
+        }
+        List<String> events = new ArrayList<>();
+        for (String raw : added) {
+            if (raw == null || raw.isBlank() || raw.startsWith("Расплата ")) {
+                continue;
+            }
+            String t = raw.trim();
+            if (t.startsWith("reckoning:monster:test_die:")) {
+                events.add("бросок кубика " + t.substring("reckoning:monster:test_die:".length()));
+            } else if (t.startsWith("reckoning:monster:increase_doom:")) {
+                events.add("безысходность +" + t.substring("reckoning:monster:increase_doom:".length()));
+            } else if (t.startsWith("reckoning:monster:move_to_clue:")) {
+                String rest = t.substring("reckoning:monster:move_to_clue:".length());
+                int colon = rest.indexOf(':');
+                String dest = colon >= 0 ? rest.substring(colon + 1) : "";
+                events.add("переместился к улике " + formatLocationAccusativeRu(dest));
+            } else if (t.startsWith("reckoning:monster:lose_health:cursed:")) {
+                events.add("сыщики с Проклятием теряют здоровье (" + t.substring("reckoning:monster:lose_health:cursed:".length()) + ")");
+            } else if (t.startsWith("reckoning:monster:lose_health_and_sanity:")) {
+                events.add("сыщики рядом теряют 1 здоровье и 1 рассудок");
+            } else if (t.startsWith("reckoning:monster:lose_health:")) {
+                events.add("сыщики в локации теряют " + t.substring("reckoning:monster:lose_health:".length()) + " здоровья");
+            } else if (t.startsWith("reckoning:monster:lose_sanity:")) {
+                events.add("сыщики в локации теряют " + t.substring("reckoning:monster:lose_sanity:".length()) + " рассудка");
+            } else if (t.startsWith("reckoning:monster:discard:")) {
+                events.add("сброшен с поля");
+            } else if (t.startsWith("reckoning:monster:place_clue:")) {
+                events.add("выложена улика " + formatLocationPrepositionalRu(t.substring("reckoning:monster:place_clue:".length())));
+            } else if (t.startsWith("reckoning:monster:move_closer:")) {
+                events.add("приблизился к ближайшему сыщику");
+            } else if (t.startsWith("reckoning:monster:spawn:")) {
+                events.add("вызван монстр");
+            }
+        }
+        if (events.isEmpty()) {
+            return "";
+        }
+        return monsterName + " (" + String.join(", ", events) + ")";
     }
 
     private void playProcessReckoningOnly(List<String> log) {
@@ -3174,11 +6027,59 @@ public class EhLogic {
         ReckoningGameOps ops = createReckoningGameOps();
         MythosRumorResolver.Ops rumorOps = createMythosRumorOps();
         for (EhState.ActiveMythosProcess process : new ArrayList<>(state.getActiveMythosProcesses())) {
+            int before = log.size();
             String effect = process.getReckoningEffect();
             if (effect != null && !effect.isBlank()) {
                 executor.executeProcessReckoning(process, effect, ops, log);
             }
             MythosRumorResolver.executeOnTokenEnds(process, executor, ops, rumorOps, log);
+            List<String> added = log.subList(before, log.size());
+            String rumorTitle = describeMythosProcessTitleOnlyRu(process.getMythosCardId());
+            List<String> parts = new ArrayList<>();
+            for (String raw : added) {
+                if (raw == null || raw.isBlank() || raw.startsWith("Расплата ")) {
+                    continue;
+                }
+                String t = raw.trim();
+                if (t.startsWith("reckoning:process:spawn_monster")) {
+                    parts.add("выложен монстр в локацию слуха");
+                } else if (t.startsWith("reckoning:process:select:group_spend_half_IC_clues")) {
+                    parts.add(lastGroupSpendCluesSummaryRu != null && !lastGroupSpendCluesSummaryRu.isBlank()
+                            ? lastGroupSpendCluesSummaryRu
+                            : "сыщики совместно потратили улики (половина сыщиков)");
+                } else if (t.startsWith("reckoning:process:select:discard_elder_token")
+                        || t.equals("reckoning:process:discard_elder_token")) {
+                    parts.add("сброшен 1 жетон Древних (осталось на слухе: " + process.getElderSignTokens() + ")");
+                } else if (t.startsWith("reckoning:process:discard_elder_token:")) {
+                    parts.add("сброшено жетонов Древних со слуха: " + t.substring("reckoning:process:discard_elder_token:".length())
+                            + " (осталось: " + process.getElderSignTokens() + ")");
+                } else if (t.startsWith("reckoning:process:advance_omen")) {
+                    parts.add("жетон знамений сдвинут на " + MysteryRuleEvaluator.omenSymbolRu(state.getCurrentOmen()));
+                } else if (t.startsWith("reckoning:process:monsters_4_doom_max")) {
+                    parts.add("монстров на поле >= 4 — безысходность поднята до " + state.getDoom() + "/" + state.getMaxDoom());
+                } else if (t.startsWith("reckoning:process:increase_doom:gates_count:")) {
+                    parts.add("безысходность +" + t.substring("reckoning:process:increase_doom:gates_count:".length()) + " (за открытые врата)");
+                } else if (t.startsWith("reckoning:process:lose_health:")) {
+                    parts.add("сыщики теряют " + t.substring("reckoning:process:lose_health:".length()) + " здоровья");
+                } else if (t.startsWith("reckoning:process:lose_sanity:")) {
+                    parts.add("сыщики теряют " + t.substring("reckoning:process:lose_sanity:".length()) + " рассудка");
+                } else if (t.startsWith("reckoning:process:lost")) {
+                    parts.add("катастрофический исход слуха");
+                } else if (t.startsWith("rumor:ontokenends:lost:")) {
+                    parts.add("слух провален (0 жетонов Древних) — сыщики проиграли!");
+                } else if (t.startsWith("rumor:ontokenends:")) {
+                    parts.add("эффект окончания жетонов слуха: " + t.substring("rumor:ontokenends:".length()).replace('_', ' '));
+                } else if (t.startsWith("rumor:solved:")) {
+                    parts.add("слух прекращён!");
+                }
+            }
+            if (!parts.isEmpty()) {
+                String msg = "Расплата слуха «" + rumorTitle + "» (" + process.getMythosCardId() + "): " + String.join(", ", parts) + ".";
+                if (state.getStatus() != EhStatus.FINISHED) {
+                    state.setLastOutcome(msg);
+                }
+                log.add(msg);
+            }
         }
     }
 
@@ -3190,16 +6091,259 @@ public class EhLogic {
                 .filter(a -> state.getAncientOneId().equals(a.getId()))
                 .findFirst()
                 .ifPresent(ao -> {
+                    String aoName = MysteryRuleEvaluator.ancientOneTitleRu(ao.getId());
+                    String id = ao.getId().trim().toLowerCase(Locale.ROOT);
+                    StringBuilder notes = new StringBuilder();
+
+                    // Awakened back-sheet Reckonings (cthulhu2.png, shub2.png, yog2.png)
+                    if (state.isAncientOneAwakened()) {
+                        if ("cthulhu".equals(id)) {
+                            // cthulhu2.png: «[Расплата]: Каждый сыщик теряет 1 рассудок за каждый жетон рассудка на этом листе.
+                            // Затем, если все сыщики выбыли из игры, сыщики проиграли.»
+                            int tokens = state.getSanityTokensOnAncientOneSheet();
+                            if (tokens > 0 && agents != null) {
+                                List<String> affected = new ArrayList<>();
+                                for (GamePlayer inv : agents) {
+                                    if (isAgentActiveForTurn(inv)) {
+                                        applySanityDelta(inv, -tokens, notes);
+                                        affected.add(formatAgentDisplayName(inv.getId()));
+                                    }
+                                }
+                                if (!affected.isEmpty()) {
+                                    String msg = "Расплата Древнего (" + aoName + " — Безумие из глубин): "
+                                            + String.join(", ", affected) + " теряют рассудок (по " + tokens + " за жетоны на листе; всего на листе: " + tokens + ").";
+                                    state.setLastOutcome(msg);
+                                    log.add(msg);
+                                }
+                            }
+                            checkAllInvestigatorsDefeated();
+                            return;
+                        }
+                        if ("shub".equals(id)) {
+                            // shub2.png: «[Расплата]: Каждый сыщик в локации, где находится Шуб-Ниггурат, немедленно вступает с ней в боевой контакт.»
+                            String shubLoc = findEpicShubLocationId();
+                            BoardMonster epicShub = state.getBoardMonsters().stream()
+                                    .filter(m -> m != null && !m.isDefeated() && "monster29".equalsIgnoreCase(m.getDefinitionId()))
+                                    .findFirst()
+                                    .orElse(null);
+                            if (epicShub != null && agents != null) {
+                                List<String> ambushed = new ArrayList<>();
+                                for (GamePlayer inv : new ArrayList<>(agents)) {
+                                    if (isAgentActiveForTurn(inv) && shubLoc.equalsIgnoreCase(resolveBoardLocationId(inv.getLocation()))) {
+                                        int strPool = Math.max(1, resolveSkillDiceFor(inv, "strength") - 3);
+                                        SkillCheckService.SkillCheckResult will = rollSkillCheckForAgent(inv, "will", Math.max(1, resolveSkillDiceFor(inv, "will") + 4));
+                                        int sanLoss = Math.max(0, 1 - will.successes());
+                                        if (sanLoss > 0) {
+                                            applySanityDelta(inv, -sanLoss, notes);
+                                        }
+                                        if (isAgentActiveForTurn(inv)) {
+                                            SkillCheckService.SkillCheckResult str = rollSkillCheckForAgent(inv, "strength", strPool);
+                                            int hpLoss = Math.max(0, 5 - str.successes());
+                                            if (hpLoss > 0) {
+                                                applyHealthDelta(inv, -hpLoss, notes);
+                                            }
+                                            if (str.successes() > 0) {
+                                                epicShub.setRemainingToughness(Math.max(0, epicShub.getRemainingToughness() - str.successes()));
+                                            }
+                                        }
+                                        ambushed.add(formatAgentDisplayName(inv.getId()));
+                                    }
+                                }
+                                if (!ambushed.isEmpty()) {
+                                    String msg = "Расплата Древнего (" + aoName + " — Битва в чащах): "
+                                            + String.join(", ", ambushed) + " вступают в боевой контакт с Шуб-Ниггурат"
+                                            + (notes.length() > 0 ? ("." + notes) : ".");
+                                    state.setLastOutcome(msg);
+                                    log.add(msg);
+                                    if (epicShub.isDefeated()) {
+                                        state.getBoardMonsters().remove(epicShub);
+                                        onEpicMonsterDefeatedForMystery("epic_shub_niggurath", "monster29");
+                                    }
+                                }
+                            }
+                            return;
+                        }
+                        if ("yog".equals(id)) {
+                            // yog2.png: «[Расплата]: Каждый сыщик в локации с вратами кладёт эти врата на лист Йог-Сотота, если не сбросит 1 заклинание.»
+                            if (agents != null) {
+                                List<String> details = new ArrayList<>();
+                                for (GamePlayer inv : agents) {
+                                    if (!isAgentActiveForTurn(inv) || !hasVisiblePortalAtLocation(inv.getLocation())) {
+                                        continue;
+                                    }
+                                    if (inv.getSpells() != null && !inv.getSpells().isEmpty()) {
+                                        String discarded = inv.getSpells().remove(inv.getSpells().size() - 1);
+                                        returnSpellCardToDepo(discarded);
+                                        details.add(formatAgentDisplayName(inv.getId()) + " сбросил заклинание");
+                                    } else {
+                                        if (removeVisiblePortalAtLocation(inv.getLocation())) {
+                                            state.addGateTokensOnAncientOneSheet(1);
+                                            details.add(formatAgentDisplayName(inv.getId()) + " положил врата на лист Йог-Сотота (всего: " + state.getGateTokensOnAncientOneSheet() + "/3)");
+                                        }
+                                    }
+                                }
+                                if (!details.isEmpty()) {
+                                    String msg = "Расплата Древнего (" + aoName + " — Таящийся у порога): " + String.join("; ", details) + ".";
+                                    state.setLastOutcome(msg);
+                                    log.add(msg);
+                                    if (state.getGateTokensOnAncientOneSheet() >= 3 && state.getStatus() == EhStatus.ONGOING) {
+                                        finishGame("defeat", "На листе пробуждённого Йог-Сотота оказалось " + state.getGateTokensOnAncientOneSheet()
+                                                + " врат (3 или больше). Сыщики проиграли.");
+                                    }
+                                }
+                            }
+                            return;
+                        }
+                        if ("azathoth".equals(id)) {
+                            return;
+                        }
+                    }
+
+                    // Front-sheet Reckonings per Ancient One cards (azathoth1.png, cthulhu1.png, shub1.png, yog1.png)
+                    if ("cthulhu".equals(id)) {
+                        // cthulhu1.png: «[Расплата]: Каждый сыщик в морской локации, где нет жетона Древних, кладёт жетон Древних в свою локацию.»
+                        if (agents != null) {
+                            List<String> placed = new ArrayList<>();
+                            for (GamePlayer inv : agents) {
+                                if (!isAgentActiveForTurn(inv) || inv.getLocation() == null || locationService == null) {
+                                    continue;
+                                }
+                                boolean isSea = locationService.findById(inv.getLocation())
+                                        .map(Location::getSpace)
+                                        .map(s -> "sea".equalsIgnoreCase(s.trim()))
+                                        .orElse(false);
+                                if (isSea && !hasBoardElderTokenAtLocation(inv.getLocation())) {
+                                    addBoardElderTokenAtLocation(inv.getLocation());
+                                    placed.add(formatAgentDisplayName(inv.getId()) + " (" + resolveLocationDisplayNameRu(inv.getLocation()) + ")");
+                                }
+                            }
+                            if (!placed.isEmpty()) {
+                                String msg = "Расплата Древнего (" + aoName + "): жетон Древних выложен в морские локации — " + String.join(", ", placed) + ".";
+                                state.setLastOutcome(msg);
+                                log.add(msg);
+                            }
+                        }
+                        return;
+                    }
+                    if ("shub".equals(id)) {
+                        // shub1.png: «[Расплата]: Выложите 1 монстра в случайную локацию. Затем, если на поле 10 или больше монстров, повысьте безысходность на 2.»
+                        String randomLoc = pickRandomBoardLocationId();
+                        String spawnedId = pickRandomNormalMonsterId();
+                        if (randomLoc != null && spawnedId != null) {
+                            spawnBoardMonster(randomLoc, spawnedId, investigatorCount());
+                            int totalMonsters = listActiveBoardMonsters().size();
+                            String msg = "Расплата Древнего (" + aoName + "): в локации " + resolveLocationDisplayNameRu(randomLoc)
+                                    + " выложен монстр " + resolveMonsterDisplayName(spawnedId) + " (монстров на поле: " + totalMonsters + ").";
+                            if (totalMonsters >= 10) {
+                                increaseDoomByRule(2, DoomIncreaseSource.OTHER, notes);
+                                msg += notes;
+                            }
+                            state.setLastOutcome(msg);
+                            log.add(msg);
+                        }
+                        return;
+                    }
+                    if ("yog".equals(id)) {
+                        // yog1.png: «[Расплата]: Каждый сыщик в локации с вратами повышает безысходность на 1, если не сбросит 1 заклинание.»
+                        if (agents != null) {
+                            List<String> details = new ArrayList<>();
+                            int doomToAdd = 0;
+                            for (GamePlayer inv : agents) {
+                                if (!isAgentActiveForTurn(inv) || !hasVisiblePortalAtLocation(inv.getLocation())) {
+                                    continue;
+                                }
+                                if (inv.getSpells() != null && !inv.getSpells().isEmpty()) {
+                                    String discarded = inv.getSpells().remove(inv.getSpells().size() - 1);
+                                    returnSpellCardToDepo(discarded);
+                                    details.add(formatAgentDisplayName(inv.getId()) + " сбросил заклинание");
+                                } else {
+                                    doomToAdd++;
+                                    details.add(formatAgentDisplayName(inv.getId()) + " повышает безысходность");
+                                }
+                            }
+                            if (!details.isEmpty()) {
+                                if (doomToAdd > 0) {
+                                    increaseDoomByRule(doomToAdd, DoomIncreaseSource.OPEN_GATES, notes);
+                                }
+                                String msg = "Расплата Древнего (" + aoName + "): " + String.join("; ", details)
+                                        + (notes.length() > 0 ? ("." + notes) : ".");
+                                state.setLastOutcome(msg);
+                                log.add(msg);
+                            }
+                        }
+                        return;
+                    }
+
+                    // Azathoth front (azathoth1.png): increase_doom:1
                     ReckoningExecutor executor = reckoningExecutor != null
                             ? reckoningExecutor
                             : new ReckoningExecutor();
                     String reckoning = ao.getReckoning();
                     if (reckoning != null && !reckoning.isBlank()) {
+                        int logBefore = log.size();
                         executor.executeAncientOneReckoning(reckoning, createReckoningGameOps(), log);
+                        String descRu = describeAncientOneReckoningRu(ao.getId(), reckoning, log.subList(logBefore, log.size()));
+                        if (descRu != null && !descRu.isBlank()) {
+                            String msg = "Расплата Древнего (" + aoName + "): " + descRu;
+                            if (state.getStatus() != EhStatus.FINISHED) {
+                                state.setLastOutcome(msg);
+                            }
+                            log.add(msg);
+                        }
                     } else {
                         log.add("reckoning:ancient_one:" + ao.getId() + ":noop");
                     }
                 });
+    }
+
+    private boolean removeVisiblePortalAtLocation(String locationId) {
+        if (locationId == null || state.getVisiblePortals() == null) {
+            return false;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        for (int i = 0; i < state.getVisiblePortals().size(); i++) {
+            Portal p = state.getVisiblePortals().get(i);
+            if (p != null && resolved != null && resolved.equalsIgnoreCase(resolveBoardLocationId(p.getCityId()))) {
+                state.getVisiblePortals().remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String pickRandomBoardLocationId() {
+        List<String> candidates = new ArrayList<>();
+        if (locationService != null) {
+            for (Location loc : locationService.getLocations()) {
+                if (loc != null && loc.getId() != null && !loc.getId().isBlank()) {
+                    candidates.add(loc.getId().trim());
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
+            candidates = List.of("arkham", "london", "rome", "istanbul", "tokyo", "shanghai", "sanfrancisco", "buenosaires", "sydney");
+        }
+        return candidates.get(new java.security.SecureRandom().nextInt(candidates.size()));
+    }
+
+    private String describeAncientOneReckoningRu(String ancientId, String rawReckoning, List<String> added) {
+        if (rawReckoning == null) {
+            return "";
+        }
+        String r = rawReckoning.trim().toLowerCase(Locale.ROOT);
+        if (r.startsWith("increase_doom")) {
+            return "безысходность выросла до " + state.getDoom() + "/" + state.getMaxDoom();
+        }
+        if (r.startsWith("all_investigators_lose_sanity")) {
+            return "все сыщики теряют рассудок";
+        }
+        if (r.startsWith("all_investigators_lose_health")) {
+            return "все сыщики теряют здоровье";
+        }
+        if (r.contains("advance_omen")) {
+            return "жетон знамений сдвинут на " + MysteryRuleEvaluator.omenSymbolRu(state.getCurrentOmen());
+        }
+        return r;
     }
 /**
      * Reckoning step «имущество» — Spec/0_EH_rules.txt L873–874 places it after Process mythos and
@@ -3217,8 +6361,67 @@ public class EhLogic {
         }
     }
 
+    private void promoteNextConditionReckoningChoice() {
+        PendingConditionReckoningChoice next = pendingConditionReckoningChoices.pollFirst();
+        activeConditionReckoningChoice = next;
+        if (next == null) {
+            pendingMythosChoice = null;
+            return;
+        }
+        List<String> optTokens = new ArrayList<>();
+        for (String opt : next.options()) {
+            if (opt != null && !opt.isBlank()) {
+                optTokens.add(RECKONING_CONDITION_PREFIX + opt.trim());
+            }
+        }
+        pendingMythosChoice = MythosPendingChoice.select(next.agentId(), optTokens, List.of());
+    }
+
+    private String buildConditionReckoningPromptRu(PendingConditionReckoningChoice choice) {
+        String condRu = resolveConditionDisplayNameRu(choice.conditionId());
+        String who = formatAgentDisplayName(choice.agentId());
+        if (choice.detainedSkillTestRaw() != null && !choice.detainedSkillTestRaw().isBlank()) {
+            return "Расплата состояния (" + who + "): " + condRu
+                    + " — потратить 1 улику или пройти проверку " + formatSkillGenitiveRu(choice.detainedSkillTestRaw())
+                    + " (при провале: " + describeDetainedFailureRu(choice.detainedFailureRaw()) + "), затем сбросить карту.";
+        }
+        return "Расплата состояния (" + who + "): " + condRu + " - выберите эффект расплаты.";
+    }
+
+    private String describeDetainedFailureRu(String failureRaw) {
+        if (failureRaw == null || failureRaw.isBlank()) {
+            return "негативный эффект";
+        }
+        List<String> parts = new ArrayList<>();
+        for (String part : MythosTextExecutor.splitTopLevel(failureRaw.trim(), '&')) {
+            String t = part.trim().toLowerCase(Locale.ROOT);
+            if (t.startsWith("lose_health_")) {
+                parts.add("потеря " + parseIntSafe(t.substring("lose_health_".length()), 2) + " здоровья");
+            } else if (t.startsWith("lose_sanity_")) {
+                parts.add("потеря " + parseIntSafe(t.substring("lose_sanity_".length()), 2) + " рассудка");
+            } else if (t.startsWith("gain_")) {
+                String alias = t.substring("gain_".length()).trim();
+                parts.add("состояние " + resolveConditionDisplayNameRu(alias));
+            } else if (!t.isBlank()) {
+                parts.add(t.replace('_', ' '));
+            }
+        }
+        return parts.isEmpty() ? "негативный эффект" : String.join(" и ", parts);
+    }
+
+    private String formatAgentDisplayName(String agentId) {
+        GamePlayer a = findAgentById(agentId);
+        if (a == null) {
+            return agentId != null ? agentId : "?";
+        }
+        if (a.getInvestigatorId() != null && !a.getInvestigatorId().isBlank()) {
+            return resolveLocalizedStaticName(a.getInvestigatorId(), a.getInvestigatorId());
+        }
+        return a.getNickname() != null && !a.getNickname().isBlank() ? a.getNickname() : a.getId();
+    }
+
     /**
-     * Reckoning order (Spec/0_EH_rules.txt L873–874):
+     * Reckoning order (Spec/0_EH_rules.txt L873-874):
      * monsters → Ancient One sheet → Process mythos → <b>assets</b> → investigator conditions.
      */
     private void playMythosReckoning(List<String> log) {
@@ -3237,13 +6440,152 @@ public class EhLogic {
                     if (!conditionHasReckoning(conditionId)) {
                         continue;
                     }
-                    resolveCondition(conditionId).ifPresent(c ->
-                            executor.executeConditionReckoning(agent, c, ops, log));
+                    Condition c = resolveCondition(conditionId).orElse(null);
+                    if (c == null) {
+                        continue;
+                    }
+                    if (isNonBlank(c.getReckoningchoice()) && c.getReckoningchoice().contains("|")) {
+                        List<String> choices = MythosTextExecutor.splitTopLevel(c.getReckoningchoice().trim(), '|');
+                        if (choices.size() >= 2) {
+                            boolean discardAfter = "discard".equalsIgnoreCase(c.getReckoningfinal());
+                            pendingConditionReckoningChoices.addLast(new PendingConditionReckoningChoice(
+                                    agent.getId(), c.getId(), c.getName(), choices, discardAfter));
+                            log.add("reckoning:condition:" + c.getId() + ":choice_pending:" + agent.getId());
+                            continue;
+                        }
+                    }
+                    if (isNonBlank(c.getReckoningtest())
+                            && c.getReckoningtest().trim().toLowerCase(Locale.ROOT).startsWith("spend_clue|")
+                            && !state.isMythosReckoningForceOnes()
+                            && agent.getClues() != null && !agent.getClues().isEmpty()) {
+                        String rawTest = c.getReckoningtest().trim();
+                        String skillPart = rawTest.substring(rawTest.indexOf('|') + 1).trim();
+                        boolean discardAfter = "discard".equalsIgnoreCase(c.getReckoningfinal());
+                        pendingConditionReckoningChoices.addLast(new PendingConditionReckoningChoice(
+                                agent.getId(),
+                                c.getId(),
+                                c.getName(),
+                                List.of("spend_clue", "test"),
+                                discardAfter,
+                                skillPart,
+                                c.getReckoningfailure()));
+                        log.add("reckoning:condition:" + c.getId() + ":detained_choice_pending:" + agent.getId());
+                        continue;
+                    }
+                    int logBefore = log.size();
+                    int hpBefore = agent.getCurrentHealth();
+                    int sanBefore = agent.getCurrentSanity();
+                    int doomBefore = state.getDoom();
+                    List<String> condsBefore = new ArrayList<>(agent.getConditionIds());
+                    executor.executeConditionReckoning(agent, c, ops, log);
+                    List<String> deltaLogs = log.subList(logBefore, log.size());
+                    String condSummary = describeConditionReckoningDeltaRu(
+                            agent, c, hpBefore, sanBefore, doomBefore, condsBefore, deltaLogs);
+                    if (!condSummary.isBlank()) {
+                        String msg = "Расплата состояния (" + formatAgentDisplayName(agent.getId()) + "): " + condSummary;
+                        state.setLastOutcome(msg);
+                        log.add(msg);
+                    }
                 }
             }
         }
         state.setMythosReckoningForceOnes(false);
         log.add("reckoning");
+    }
+
+    private String describeConditionReckoningDeltaRu(
+            GamePlayer agent,
+            Condition c,
+            int hpBefore,
+            int sanBefore,
+            int doomBefore,
+            List<String> condsBefore,
+            List<String> deltaLogs) {
+        List<String> parts = new ArrayList<>();
+        String testSummary = extractConditionReckoningTestSummaryRu(c, deltaLogs);
+        if (!testSummary.isBlank()) {
+            parts.add(testSummary);
+        }
+        if (agent.getCurrentHealth() != hpBefore) {
+            parts.add("здоровье " + hpBefore + " -> " + agent.getCurrentHealth() + "/" + agent.getMaxHealth());
+        }
+        if (agent.getCurrentSanity() != sanBefore) {
+            parts.add("рассудок " + sanBefore + " -> " + agent.getCurrentSanity() + "/" + agent.getMaxSanity());
+        }
+        if (state.getDoom() != doomBefore) {
+            parts.add("безысходность " + doomBefore + " -> " + state.getDoom() + "/" + state.getMaxDoom());
+        }
+        List<String> condsNow = agent.getConditionIds() != null ? agent.getConditionIds() : List.of();
+        for (String addedCond : condsNow) {
+            if (!condsBefore.contains(addedCond)) {
+                parts.add("получено " + resolveConditionDisplayNameRu(addedCond));
+            }
+        }
+        for (String removedCond : condsBefore) {
+            if (!condsNow.contains(removedCond)) {
+                parts.add("сброшено " + resolveConditionDisplayNameRu(removedCond));
+            }
+        }
+        if (parts.isEmpty() && deltaLogs != null && !deltaLogs.isEmpty()) {
+            String condRu = resolveConditionDisplayNameRu(c.getId());
+            return condRu + " - проверка выполнена (без изменений)";
+        }
+        if (parts.isEmpty()) {
+            return "";
+        }
+        return resolveConditionDisplayNameRu(c.getId()) + " - " + String.join(", ", parts) + ".";
+    }
+
+    private String extractConditionReckoningTestSummaryRu(Condition c, List<String> deltaLogs) {
+        if (c == null || deltaLogs == null || deltaLogs.isEmpty()) {
+            return "";
+        }
+        String prefix = "reckoning:condition:" + c.getId() + ":test:";
+        for (String line : deltaLogs) {
+            if (line == null) {
+                continue;
+            }
+            String t = line.trim();
+            if (t.startsWith(prefix)) {
+                String rest = t.substring(prefix.length());
+                int succIdx = rest.indexOf(":successes=");
+                String rawTest = succIdx >= 0 ? rest.substring(0, succIdx) : rest;
+                int successes = succIdx >= 0 ? parseIntSafe(rest.substring(succIdx + ":successes=".length()), 0) : 0;
+                if (rawTest.contains("|") && rawTest.toLowerCase(Locale.ROOT).startsWith("spend_clue")) {
+                    String spentCluePrefix = "reckoning:condition:" + c.getId() + ":spent_clue:";
+                    for (String l2 : deltaLogs) {
+                        if (l2 != null && l2.trim().startsWith(spentCluePrefix)) {
+                            String spentId = l2.trim().substring(spentCluePrefix.length()).trim();
+                            return spentId.isBlank() ? "потрачена 1 улика" : ("потрачена улика " + spentId);
+                        }
+                    }
+                    String skillPart = rawTest.substring(rawTest.indexOf('|') + 1).trim();
+                    return successes > 0 ? "потрачена 1 улика" : ("проверка " + formatSkillGenitiveRu(skillPart) + " провалена");
+                }
+                boolean isDieRoll = rawTest.startsWith("die_");
+                String testRu = isDieRoll
+                        ? "бросок кубика"
+                        : ("проверка " + formatSkillGenitiveRu(rawTest));
+                if (successes > 0) {
+                    return testRu + (isDieRoll ? " пройден" : " пройдена") + " (успехов: " + successes + ")";
+                }
+                return testRu + (isDieRoll ? " провален" : " провалена") + " (успехов: 0)";
+            }
+        }
+        return "";
+    }
+
+    private String formatSkillGenitiveRu(String skillRaw) {
+        if (skillRaw == null || skillRaw.isBlank()) {
+            return "навыка";
+        }
+        String s = skillRaw.trim().toLowerCase(Locale.ROOT);
+        if (s.startsWith("lore")) return s.replaceFirst("lore", "знания");
+        if (s.startsWith("influence")) return s.replaceFirst("influence", "влияния");
+        if (s.startsWith("observation")) return s.replaceFirst("observation", "наблюдения");
+        if (s.startsWith("strength")) return s.replaceFirst("strength", "силы");
+        if (s.startsWith("will")) return s.replaceFirst("will", "воли");
+        return formatSkillNameRu(skillRaw);
     }
 
     private String pickRandomClueIdForInvestigator() {
@@ -3338,7 +6680,15 @@ public class EhLogic {
         rotateOmen();
         int matchingGates = countPortalsMatchingCurrentOmen();
         if (matchingGates > 0) {
-            state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + matchingGates));
+            increaseDoomByRule(matchingGates, DoomIncreaseSource.OPEN_GATES, null);
+        }
+        // Azathoth front sheet (azathoth1.png): «Когда жетон знамений передвигается на зелёное деление круга,
+        // повысьте безысходность на 1 за каждый жетон Древних на этом делении.»
+        if (!state.isAncientOneAwakened() && isAzathoth() && state.getCurrentOmenTrackIndex() == 0) {
+            int elderOnGreen = state.getElderTokensOnGreenOmenSpace();
+            if (elderOnGreen > 0) {
+                increaseDoomByRule(elderOnGreen, DoomIncreaseSource.OTHER, null);
+            }
         }
         logger.info(
                 "Omen advanced: trackIndex={} symbol={} matchingGates={} doom={}/{}",
@@ -3351,26 +6701,41 @@ public class EhLogic {
 
     private void openGatesFromMythos(int count) {
         for (int i = 0; i < Math.max(0, count); i++) {
-            boolean opened = openOneGateFromStack();
-            if (!opened) {
-                state.setDoom(state.getDoom() + 1);
+            Portal opened = openOneGateReturningPortal();
+            if (opened == null) {
+                increaseDoomByRule(1, DoomIncreaseSource.OPEN_GATES, null);
+            } else if (opened.getCityId() != null && !opened.getCityId().isBlank()) {
+                // Spec/0_EH_rules.txt L913–914: when a gate opens, a monster appears in the same space.
+                String monsterId = pickRandomNormalMonsterId();
+                spawnBoardMonster(opened.getCityId(), monsterId, Math.max(1, investigatorCount()));
             }
         }
     }
 
     private boolean openOneGateFromStack() {
-        Portal next = depo.acquirePortal();
-        if (next == null) {
-            return false;
+        return openOneGateReturningPortal() != null;
+    }
+
+    private Portal openOneGateReturningPortal() {
+        if (depo == null) {
+            return null;
         }
-        boolean alreadyVisible = state.getVisiblePortals().stream()
-                .anyMatch(p -> p.getCityId() != null && p.getCityId().equals(next.getCityId()));
-        if (alreadyVisible) {
-            depo.returnPortal(next);
-            return false;
+        int maxAttempts = Math.max(1, portalService != null ? portalService.getPortals().size() : 9);
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            Portal next = depo.acquirePortal();
+            if (next == null) {
+                return null;
+            }
+            boolean alreadyVisible = state.getVisiblePortals().stream()
+                    .anyMatch(p -> p.getCityId() != null && p.getCityId().equals(next.getCityId()));
+            if (alreadyVisible) {
+                depo.returnPortal(next);
+                continue;
+            }
+            state.getVisiblePortals().add(next);
+            return next;
         }
-        state.getVisiblePortals().add(next);
-        return true;
+        return null;
     }
 
     private void spawnCluesFromMythos(int count) {
@@ -3380,22 +6745,37 @@ public class EhLogic {
     }
 
     private void spawnOneClueToken() {
-        Clue next = depo.acquireClue();
-        if (next == null) {
+        if (depo == null) {
             return;
         }
-        boolean alreadyVisible = state.getVisibleClues().stream()
-                .anyMatch(c -> c.getId() != null && c.getId().equals(next.getId()));
-        if (alreadyVisible) {
-            depo.returnClue(next);
+        int maxAttempts = Math.max(1, clueService != null ? clueService.getClues().size() : 36);
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            Clue next = depo.acquireClue();
+            if (next == null) {
+                return;
+            }
+            boolean alreadyVisible = state.getVisibleClues().stream()
+                    .anyMatch(c -> c.getId() != null && c.getId().equals(next.getId()));
+            boolean cityOccupied = next.getCityId() != null && !next.getCityId().isBlank()
+                    && state.getVisibleClues().stream()
+                    .anyMatch(c -> next.getCityId().equalsIgnoreCase(c.getCityId()));
+            if (alreadyVisible || cityOccupied) {
+                depo.returnClue(next);
+                continue;
+            }
+            state.getVisibleClues().add(next);
             return;
         }
-        state.getVisibleClues().add(next);
     }
 
     private void finishGame(String result, String prompt) {
+        String cleanPrompt = prompt != null ? prompt.trim() : "";
         state.setGameResult(result);
-        state.setLastPrompt(prompt);
+        state.setGameEndReasonRu(cleanPrompt);
+        state.setLastPrompt(cleanPrompt);
+        state.setLastOutcome(cleanPrompt);
+        state.appendLog(cleanPrompt);
+        pendingGameEndReason = cleanPrompt;
         state.setStatus(EhStatus.FINISHED);
     }
 
@@ -3432,7 +6812,13 @@ public class EhLogic {
     }
 
     private int initialPortalCountForPlayers(int players) {
-        return 1;
+        if (players <= 2) {
+            return 1;
+        }
+        if (players <= 4) {
+            return 2;
+        }
+        return 3;
     }
 
     private int initialClueCountForPlayers(int players) {
@@ -3449,20 +6835,13 @@ public class EhLogic {
         String agentName = agent.getNickname() != null ? agent.getNickname() : agent.getId();
         switch (action) {
             case "REST":
-                if (!applyRest(agent)) {
-                    return false;
-                }
-                state.setLastPrompt("Agent " + agentName + " rested.");
-                return true;
+                return applyRest(agent);
             case "PREPARE_FOR_TRAVEL":
-                if (!applyPrepareForTravel(agent)) {
-                    return false;
-                }
-                state.setLastPrompt("Agent " + agentName + " prepared for travel.");
-                return true;
+                return applyPrepareForTravel(agent);
             case "ACQUIRE_ASSET":
-                state.setLastPrompt("Agent " + agentName + " tried to acquire an asset.");
-                return true;
+                return applyAcquireAssets(agent);
+            case ACTION_TRADE:
+                return applyTrade(agent);
             default:
                 state.setLastPrompt("Agent " + agentName + " performed unknown action: " + action);
                 return true;
@@ -3477,6 +6856,12 @@ public class EhLogic {
         return EhStatus.FINISHED == state.getStatus();
     }
 
+    public void finishAsStopped() {
+        if (state.getStatus() == EhStatus.ONGOING) {
+            finishGame("stopped", "Game stopped by server.");
+        }
+    }
+
     public EhState getState() {
         return state;
     }
@@ -3487,6 +6872,10 @@ public class EhLogic {
 
     public void setInvestigatorService(InvestigatorService investigatorService) {
         this.investigatorService = investigatorService;
+    }
+
+    public InvestigatorService getInvestigatorService() {
+        return this.investigatorService;
     }
 
     public void setPortalService(PortalService portalService) {
@@ -3503,6 +6892,9 @@ public class EhLogic {
 
     public void setSpellService(SpellService spellService) {
         this.spellService = spellService;
+        this.spellCastingService = new SpellCastingService(
+                this.spellService != null ? this.spellService : new SpellService(),
+                this.skillCheckService != null ? this.skillCheckService : new SkillCheckService());
     }
 
     public void setAbilityRuntime(AbilityRuntime abilityRuntime) {
@@ -3531,6 +6923,9 @@ public class EhLogic {
 
     public void setSkillCheckService(SkillCheckService skillCheckService) {
         this.skillCheckService = skillCheckService;
+        this.spellCastingService = new SpellCastingService(
+                this.spellService != null ? this.spellService : new SpellService(),
+                this.skillCheckService != null ? this.skillCheckService : new SkillCheckService());
     }
 
     public void setCombatEncounterService(CombatEncounterService combatEncounterService) {
@@ -3623,20 +7018,2018 @@ public class EhLogic {
         currentTurnUsedActions.add(actionKey);
         state.setLastSelectedAction(actionKey);
         state.setLastPrompt(prompt);
+        state.setLastOutcome(prompt);
+        state.appendLog(prompt);
         logger.debug("Agent {} selected action {}", agent.getId(), actionKey);
+        if (!InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            checkAllInvestigatorsDefeated();
+            if (!inProgress()) {
+                return;
+            }
+        }
         if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
-            int n = agents.size();
-            if (n > 0 && currentAgentIndex != actionPhaseLastSeatIndex()) {
-                currentAgentIndex = (currentAgentIndex + 1) % n;
-                currentTurnActionsTaken = 0;
-                currentTurnUsedActions.clear();
-            } else {
-                currentTurnActionsTaken = 0;
-                currentTurnUsedActions.clear();
-                beginEncounterPhaseAfterActions();
+            advanceToNextActionInvestigator();
+        }
+    }
+
+    private void skipRemainingActionsInActionPhase(GamePlayer agent) {
+        clearPendingActionPhaseState();
+        String who = formatInvestigatorActorName(agent);
+        String skipMsg = "Сыщик " + who + " пропустил оставшиеся действия.";
+        currentTurnActionsTaken = ACTIONS_PER_TURN;
+        currentTurnUsedActions.clear();
+        state.setLastSelectedAction(SKIP_ACTIONS);
+        state.appendLog(skipMsg);
+        logger.debug("Agent {} skipped remaining action-phase actions", agent.getId());
+        advanceToNextActionInvestigator();
+        if (!inProgress()) {
+            return;
+        }
+        if (roundPart == RoundPart.ENCOUNTERS) {
+            String phaseMsg = resolveInteractionText("interaction.encounter.phaseStarted");
+            String combined = skipMsg + " " + phaseMsg;
+            state.setLastPrompt(combined);
+            state.setLastOutcome(combined);
+            state.appendLog(phaseMsg);
+        } else if (roundPart == RoundPart.MYTHOS) {
+            String prev = state.getLastPrompt();
+            if (prev != null && !prev.isBlank() && !prev.startsWith("interaction.") && !prev.contains(skipMsg)) {
+                state.setLastPrompt(skipMsg + " " + prev);
+            }
+            state.setLastOutcome(state.getLastPrompt());
+        } else {
+            state.setLastPrompt(skipMsg);
+            state.setLastOutcome(skipMsg);
+        }
+    }
+
+    private void returnAgentPossessionsToDepo(GamePlayer agent) {
+        if (agent == null) {
+            return;
+        }
+        if (agent.getAssets() != null) {
+            for (String id : new ArrayList<>(agent.getAssets())) {
+                returnAssetCardToDepo(id);
+            }
+            agent.getAssets().clear();
+        }
+        if (agent.getSpells() != null) {
+            for (String id : new ArrayList<>(agent.getSpells())) {
+                returnSpellCardToDepo(id);
+            }
+            agent.getSpells().clear();
+        }
+        if (agent.getClues() != null) {
+            for (String id : new ArrayList<>(agent.getClues())) {
+                returnClueCardToDepo(id);
+            }
+            agent.getClues().clear();
+        }
+        if (agent.getConditionIds() != null) {
+            for (String id : new ArrayList<>(agent.getConditionIds())) {
+                returnConditionCardToDepo(id);
+            }
+            agent.getConditionIds().clear();
+        }
+    }
+
+    private void returnAssetCardToDepo(String id) {
+        if (id == null || id.isBlank() || depo == null) {
+            return;
+        }
+        String trimmed = id.trim();
+        if (trimmed.startsWith("artifact") && artifactService != null) {
+            artifactService.getArtifacts().stream()
+                    .filter(a -> trimmed.equals(a.getId()))
+                    .findFirst()
+                    .ifPresent(depo::returnArtifact);
+        } else if (assetService != null) {
+            assetService.getAssets().stream()
+                    .filter(a -> trimmed.equals(a.getId()))
+                    .findFirst()
+                    .ifPresent(depo::returnAsset);
+        }
+    }
+
+    private void returnSpellCardToDepo(String id) {
+        if (id == null || id.isBlank() || depo == null || spellService == null) {
+            return;
+        }
+        String trimmed = id.trim();
+        spellService.getSpells().stream()
+                .filter(s -> trimmed.equals(s.getId()))
+                .findFirst()
+                .ifPresent(depo::returnSpell);
+    }
+
+    private void returnClueCardToDepo(String id) {
+        if (id == null || id.isBlank() || depo == null || clueService == null) {
+            return;
+        }
+        String trimmed = id.trim();
+        clueService.getClues().stream()
+                .filter(c -> trimmed.equals(c.getId()))
+                .findFirst()
+                .ifPresent(depo::returnClue);
+    }
+
+    // =========================================================================
+    // Stage 2: Action Phase mechanics (Acquire Assets, Trade, Prepare, Conditions)
+    //          & Post-Mythos Lead Token / Investigator Replacement
+    // =========================================================================
+
+    private boolean canPrepareTravelAt(GamePlayer agent) {
+        if (agent == null || locationService == null) {
+            return false;
+        }
+        if (agent.getTickets() != null && agent.getTickets().size() >= 2) {
+            return false;
+        }
+        Location current = locationService.findById(agent.getLocation()).orElse(null);
+        if (current == null || !current.isCity()) {
+            return false;
+        }
+        boolean hasTrain = current.getTrain() != null && !current.getTrain().isBlank() && state.getTicketsBankTrain() > 0;
+        boolean hasShip = current.getShip() != null && !current.getShip().isBlank() && state.getTicketsBankShip() > 0;
+        return hasTrain || hasShip;
+    }
+
+    private boolean canAcquireAssetAt(GamePlayer agent) {
+        if (agent == null || locationService == null) {
+            return false;
+        }
+        if (state.isMythosReserveForbidden() || state.getReserveAssetIds().isEmpty()) {
+            return false;
+        }
+        Location current = locationService.findById(agent.getLocation()).orElse(null);
+        return current != null && current.isCity() && !hasMonstersAtLocation(agent.getLocation());
+    }
+
+    private List<GamePlayer> coLocatedTradePartners(GamePlayer agent) {
+        if (agent == null || agent.getLocation() == null || agents == null) {
+            return List.of();
+        }
+        String loc = locationService != null ? locationService.resolveBoardLocationId(agent.getLocation()) : agent.getLocation();
+        List<GamePlayer> partners = new ArrayList<>();
+        for (GamePlayer other : agents) {
+            if (other == null || other.getId().equals(agent.getId()) || !isAgentActiveForTurn(other)) {
+                continue;
+            }
+            String otherLoc = locationService != null ? locationService.resolveBoardLocationId(other.getLocation()) : other.getLocation();
+            if (Objects.equals(loc, otherLoc)) {
+                partners.add(other);
+            }
+        }
+        return partners;
+    }
+
+    private List<String> listActionableConditions(GamePlayer agent) {
+        if (agent == null || agent.getConditionIds() == null || agent.getConditionIds().isEmpty()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String condId : agent.getConditionIds()) {
+            Condition c = conditionService != null ? conditionService.findById(condId) : null;
+            if (c == null) {
+                continue;
+            }
+            String act = c.getAction() != null ? c.getAction().trim().toLowerCase(Locale.ROOT) : "";
+            boolean isBlessing = "boon".equalsIgnoreCase(c.getClassification())
+                    || "bless".equalsIgnoreCase(c.getName());
+            if (!isBlessing && ("local".equals(act) || "gain_bless_curse".equals(act) || "discard".equals(act))) {
+                out.add(condId);
+            }
+        }
+        return out;
+    }
+
+    private EhDecision buildPrepareTravelChoiceDecision(GamePlayer agent) {
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        opts.add(CANCEL);
+        labels.add(mythosOrActionOptionMeta(CANCEL, "Отмена"));
+        if (pendingPrepareTravel.canTrain) {
+            opts.add(PREPARE_TICKET_PREFIX + "train");
+            labels.add(mythosOrActionOptionMeta(PREPARE_TICKET_PREFIX + "train", "Взять билет на поезд"));
+        }
+        if (pendingPrepareTravel.canShip) {
+            opts.add(PREPARE_TICKET_PREFIX + "ship");
+            labels.add(mythosOrActionOptionMeta(PREPARE_TICKET_PREFIX + "ship", "Взять билет на корабль"));
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "prepare_travel_choice");
+        ctx.put("currentLocation", agent.getLocation());
+        ctx.put("optionLabels", labels);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.prepareTravel.title",
+                "interaction.prepareTravel.chooseTicket",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt("Подготовка к путешествию: выберите билет на поезд или корабль.");
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void handlePrepareTravelChoice(GamePlayer agent, String choice) {
+        if (CANCEL.equalsIgnoreCase(choice)) {
+            pendingPrepareTravel = null;
+            state.setLastPrompt("Подготовка к путешествию отменена.");
+            state.setLastSelectedAction("CANCEL");
+            return;
+        }
+        String ticket = null;
+        if ((PREPARE_TICKET_PREFIX + "train").equalsIgnoreCase(choice) && pendingPrepareTravel.canTrain) {
+            ticket = "train";
+        } else if ((PREPARE_TICKET_PREFIX + "ship").equalsIgnoreCase(choice) && pendingPrepareTravel.canShip) {
+            ticket = "ship";
+        } else {
+            state.setLastPrompt("Invalid ticket choice.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        String grantNote = grantTravelTicket(agent, ticket);
+        pendingPrepareTravel = null;
+        String actor = formatInvestigatorActorName(agent);
+        completeAction(agent, "PREPARE_FOR_TRAVEL",
+                "Сыщик " + actor + " подготовился к путешествию и получил билет " + ("train".equals(ticket) ? "на поезд" : "на корабль") + "." + grantNote);
+    }
+
+    private void autoCompletePrepareTravel(GamePlayer agent) {
+        if (pendingPrepareTravel == null) {
+            return;
+        }
+        String ticket = pendingPrepareTravel.canTrain ? "train" : "ship";
+        grantTravelTicket(agent, ticket);
+        pendingPrepareTravel = null;
+        String who = formatInvestigatorActorName(agent);
+        String contMsg = "Сыщик " + who + " подготовился к путешествию и получил билет "
+                + ("train".equals(ticket) ? "на поезд" : "на корабль") + " (таймаут).";
+        completeAction(agent, "PREPARE_FOR_TRAVEL", contMsg);
+    }
+
+    /** Full implementation of Acquire Assets per {@code Spec/0_EH_rules.txt} L655–712 &amp; {@code Spec/flash-reference.txt} L31–41. */
+    private boolean applyAcquireAssets(GamePlayer agent) {
+        if (state.isMythosReserveForbidden()) {
+            state.setLastPrompt("Нельзя приобретать активы: запрещено активной картой Мифа.");
+            return false;
+        }
+        Location current = locationService.findById(agent.getLocation()).orElse(null);
+        if (current == null || !current.isCity()) {
+            state.setLastPrompt("Приобретение активов доступно только в городах.");
+            return false;
+        }
+        if (hasMonstersAtLocation(agent.getLocation())) {
+            state.setLastPrompt("Нельзя приобретать активы, пока в локации есть монстры.");
+            return false;
+        }
+        if (state.getReserveAssetIds().isEmpty()) {
+            state.setLastPrompt("Резерв активов пуст.");
+            return false;
+        }
+        int influencePool = Math.max(1, resolveSkillDiceFor(agent, "influence"));
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "influence", influencePool);
+        int successes = computeAcquireAssetSuccesses(agent, check);
+        boolean hasDebt = hasConditionNamed(agent, "debt");
+        boolean hasFineClothes = agent.getAssets() != null && agent.getAssets().contains("asset03");
+        if (hasFineClothes) {
+            long sixes = check.rolls().stream().filter(r -> r == 6).count();
+            successes += (int) sixes; // Fine Clothes: each 6 counts as 2 successes
+        }
+        pendingAcquireAsset = new PendingAcquireAsset(agent.getId(), successes, !hasDebt);
+        String acqPrompt = "Приобретение активов: проверка влияния, броски=" + check.rolls()
+                + ", успехов=" + pendingAcquireAsset.remainingBudget + ".";
+        state.setLastPrompt(acqPrompt);
+        state.setLastOutcome(acqPrompt);
+        state.appendLog(acqPrompt);
+        return true;
+    }
+
+    private int computeAcquireAssetSuccesses(GamePlayer agent, SkillCheckService.SkillCheckResult check) {
+        return check.successes();
+    }
+
+    private boolean hasConditionNamed(GamePlayer agent, String name) {
+        if (agent == null || agent.getConditionIds() == null || name == null) {
+            return false;
+        }
+        for (String id : agent.getConditionIds()) {
+            if (id != null && id.equalsIgnoreCase(name)) {
+                return true;
+            }
+            Condition c = conditionService != null ? conditionService.findById(id) : null;
+            if (c != null && c.getName() != null && c.getName().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private EhDecision buildAcquireAssetDecision(GamePlayer agent) {
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> optionLabels = new ArrayList<>();
+        PendingAcquireAsset pending = pendingAcquireAsset;
+        if (pending.creditAvailable && !pending.creditTaken) {
+            opts.add(ACQUIRE_ASSET_CREDIT);
+            optionLabels.add(mythosOrActionOptionMeta(
+                    ACQUIRE_ASSET_CREDIT,
+                    "Взять кредит (+2 успеха, взять состояние Долг)"));
+        }
+        List<Map<String, Object>> affordable = new ArrayList<>();
+        List<Map<String, Object>> reserveDetails = new ArrayList<>();
+        for (String assetId : state.getReserveAssetIds()) {
+            int cost = resolveAssetCost(assetId);
+            String assetName = resolveAssetShortNameRu(assetId);
+            String assetDesc = resolveAssetDescriptionRu(assetId);
+            Map<String, Object> rMeta = new LinkedHashMap<>();
+            rMeta.put("id", assetId);
+            rMeta.put("name", assetName);
+            rMeta.put("cost", cost);
+            rMeta.put("description", assetDesc);
+            reserveDetails.add(rMeta);
+
+            if (cost <= pending.remainingBudget && !pending.purchasedIds.contains(assetId)) {
+                String buyOpt = ACQUIRE_ASSET_BUY_PREFIX + assetId;
+                opts.add(buyOpt);
+                String buyLabel = "Купить: " + assetName + " (" + assetId + ", цена " + cost + ")"
+                        + (assetDesc != null && !assetDesc.isBlank() ? " - " + assetDesc : "");
+                optionLabels.add(mythosOrActionOptionMeta(buyOpt, buyLabel));
+                Map<String, Object> meta = new HashMap<>();
+                meta.put("id", assetId);
+                meta.put("name", assetName);
+                meta.put("cost", cost);
+                affordable.add(meta);
+            }
+        }
+        if (pending.purchasedIds.isEmpty()) {
+            for (String assetId : state.getReserveAssetIds()) {
+                if (!pending.purchasedIds.contains(assetId)) {
+                    String discardOpt = ACQUIRE_ASSET_DISCARD_PREFIX + assetId;
+                    opts.add(discardOpt);
+                    int cost = resolveAssetCost(assetId);
+                    String assetName = resolveAssetShortNameRu(assetId);
+                    optionLabels.add(mythosOrActionOptionMeta(
+                            discardOpt,
+                            "Сбросить из резерва (если не покупаете карты): " + assetName + " (" + assetId + ", цена " + cost + ")"));
+                }
+            }
+        }
+        opts.add(ACQUIRE_ASSET_DONE);
+        optionLabels.add(mythosOrActionOptionMeta(ACQUIRE_ASSET_DONE, "Завершить приобретение активов"));
+
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "acquire_asset");
+        ctx.put("remainingBudget", pending.remainingBudget);
+        ctx.put("creditAvailable", pending.creditAvailable && !pending.creditTaken);
+        ctx.put("reserveAssetIds", new ArrayList<>(state.getReserveAssetIds()));
+        ctx.put("reserveDetails", reserveDetails);
+        ctx.put("affordableAssets", affordable);
+        ctx.put("acquireOptionLabels", optionLabels);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.acquireAsset.title",
+                "interaction.acquireAsset.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt("Приобретение активов (осталось успехов: " + pending.remainingBudget + ").");
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void handleAcquireAssetChoice(GamePlayer agent, String choice) {
+        PendingAcquireAsset pending = pendingAcquireAsset;
+        if (pending == null) {
+            return;
+        }
+        if (ACQUIRE_ASSET_CREDIT.equalsIgnoreCase(choice) && pending.creditAvailable && !pending.creditTaken) {
+            pending.creditTaken = true;
+            pending.remainingBudget += 2;
+            List<String> debtPool = conditionService != null ? conditionService.getConditionIdsByName("debt") : List.of();
+            if (!debtPool.isEmpty() && !hasConditionNamed(agent, "debt")) {
+                String debtId = debtPool.get(new java.security.SecureRandom().nextInt(debtPool.size()));
+                agent.getConditionIds().add(debtId);
+            }
+            String creditMsg = "Взято состояние Долг (+2 успеха для приобретения активов). Осталось успехов: "
+                    + pending.remainingBudget + ".";
+            state.setLastPrompt(creditMsg);
+            state.setLastOutcome(creditMsg);
+            state.setLastSelectedAction(choice);
+            return;
+        }
+        if (choice.regionMatches(true, 0, ACQUIRE_ASSET_BUY_PREFIX, 0, ACQUIRE_ASSET_BUY_PREFIX.length())) {
+            String assetId = choice.substring(ACQUIRE_ASSET_BUY_PREFIX.length()).trim();
+            if (!state.getReserveAssetIds().contains(assetId)) {
+                state.setLastPrompt("Актив отсутствует в резерве.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            if (cardEffectService != null && CardEffectService.isAllyId(assetId) && !cardEffectService.canGainAlly(agent)) {
+                state.setLastPrompt("Нельзя иметь больше 4 союзников одновременно.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            int cost = resolveAssetCost(assetId);
+            if (cost > pending.remainingBudget) {
+                state.setLastPrompt("Недостаточно оставшихся успехов для покупки " + resolveAssetDisplayNameRu(assetId)
+                        + " (цена " + cost + ").");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            state.getReserveAssetIds().remove(assetId);
+            pending.remainingBudget -= cost;
+            pending.purchasedIds.add(assetId);
+            if (agent.getAssets() != null && !agent.getAssets().contains(assetId)) {
+                agent.getAssets().add(assetId);
+            }
+            StringBuilder immNotes = new StringBuilder();
+            if (cardEffectService != null) {
+                cardEffectService.applyImmediateServiceAsset(agent, assetId, state, immNotes);
+            }
+            state.setLastPrompt("Приобретён актив: " + resolveAssetDisplayNameRu(assetId)
+                    + " (цена " + cost + ")." + immNotes);
+            state.setLastSelectedAction(choice);
+            if (!hasMoreAffordableReserveAsset(pending)) {
+                finishAcquireAssetAction(agent);
             }
             return;
         }
+        if (choice.regionMatches(true, 0, ACQUIRE_ASSET_DISCARD_PREFIX, 0, ACQUIRE_ASSET_DISCARD_PREFIX.length())
+                && pending.purchasedIds.isEmpty()) {
+            String assetId = choice.substring(ACQUIRE_ASSET_DISCARD_PREFIX.length()).trim();
+            if (!state.getReserveAssetIds().remove(assetId)) {
+                state.setLastPrompt("Актив отсутствует в резерве.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            returnAssetCardToDepo(assetId);
+            pending.discardedId = assetId;
+            state.setLastPrompt("Сброшен из резерва: " + resolveAssetDisplayNameRu(assetId) + ".");
+            state.setLastSelectedAction(choice);
+            finishAcquireAssetAction(agent);
+            return;
+        }
+        if (ACQUIRE_ASSET_DONE.equalsIgnoreCase(choice) || CANCEL.equalsIgnoreCase(choice)) {
+            finishAcquireAssetAction(agent);
+            return;
+        }
+        state.setLastPrompt("Неверный вариант приобретения активов.");
+        state.setLastSelectedAction("INVALID");
+    }
+
+    private boolean hasMoreAffordableReserveAsset(PendingAcquireAsset pending) {
+        for (String assetId : state.getReserveAssetIds()) {
+            if (!pending.purchasedIds.contains(assetId) && resolveAssetCost(assetId) <= pending.remainingBudget) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void finishAcquireAssetAction(GamePlayer agent) {
+        PendingAcquireAsset pending = pendingAcquireAsset;
+        pendingAcquireAsset = null;
+        refillAssetReserve();
+        String who = formatInvestigatorActorName(agent);
+        String summary;
+        if (pending != null && !pending.purchasedIds.isEmpty()) {
+            String acquiredNames = pending.purchasedIds.stream()
+                    .map(this::resolveAssetDisplayNameRu)
+                    .reduce((a, b) -> a + ", " + b)
+                    .orElse("");
+            summary = who + " приобрёл активы: " + acquiredNames + ". Резерв пополнен ("
+                    + state.getReserveAssetIds().size() + ").";
+        } else if (pending != null && pending.discardedId != null && !pending.discardedId.isBlank()) {
+            summary = who + " сбросил из резерва: " + resolveAssetDisplayNameRu(pending.discardedId)
+                    + ". Резерв пополнен (" + state.getReserveAssetIds().size() + ").";
+        } else {
+            summary = who + " завершил приобретение активов без покупок и сбросов. Резерв: "
+                    + state.getReserveAssetIds().size() + ".";
+        }
+        emitActionCompleted(agent, "ACQUIRE_ASSET");
+        completeAction(agent, "ACQUIRE_ASSET", summary);
+    }
+
+    private void refillAssetReserve() {
+        if (depo == null) {
+            return;
+        }
+        int guard = 0;
+        while (state.getReserveAssetIds().size() < RESERVE_ASSET_COUNT && guard < 64) {
+            guard++;
+            Asset drawn = depo.acquireAsset();
+            if (drawn == null) {
+                break;
+            }
+            String id = drawn.getId();
+            if (id == null || id.isBlank() || state.getReserveAssetIds().contains(id)) {
+                continue;
+            }
+            state.getReserveAssetIds().add(id.trim());
+        }
+    }
+
+    private int resolveAssetCost(String assetId) {
+        if (assetId == null || assetService == null) {
+            return 1;
+        }
+        return assetService.getAssets().stream()
+                .filter(a -> assetId.equals(a.getId()))
+                .findFirst()
+                .map(Asset::getCost)
+                .orElse(1);
+    }
+
+    private String resolveAssetName(String assetId) {
+        if (assetId == null || assetService == null) {
+            return String.valueOf(assetId);
+        }
+        return assetService.getAssets().stream()
+                .filter(a -> assetId.equals(a.getId()))
+                .findFirst()
+                .map(Asset::getName)
+                .orElse(assetId);
+    }
+
+    /** Full implementation of Trade action per {@code Spec/0_EH_rules.txt} L613–618 &amp; {@code Spec/flash-reference.txt} L19–22. */
+    private boolean applyTrade(GamePlayer agent) {
+        List<GamePlayer> partners = coLocatedTradePartners(agent);
+        if (partners.isEmpty()) {
+            state.setLastPrompt("В этой локации нет другого сыщика для обмена.");
+            return false;
+        }
+        pendingTrade = new PendingTrade(agent.getId(), partners.size() == 1 ? partners.get(0).getId() : null);
+        state.setLastPrompt("Обмен: выберите сыщика и предметы для передачи.");
+        return true;
+    }
+
+    private EhDecision buildTradeDecision(GamePlayer agent) {
+        List<String> opts = new ArrayList<>();
+        opts.add(CANCEL);
+        List<Map<String, Object>> itemsMeta = new ArrayList<>();
+        if (pendingTrade.partnerId == null) {
+            for (GamePlayer partner : coLocatedTradePartners(agent)) {
+                opts.add(TRADE_PARTNER_PREFIX + partner.getId());
+                itemsMeta.add(Map.of("agentId", partner.getId(), "nickname",
+                        partner.getNickname() != null ? partner.getNickname() : partner.getId()));
+            }
+        } else {
+            GamePlayer partner = findAgentById(pendingTrade.partnerId);
+            if (partner == null || !isAgentActiveForTurn(partner)) {
+                pendingTrade = null;
+                completeAction(agent, ACTION_TRADE, "Trade partner no longer available.");
+                return EhDecision.autoProgress(NEXT_CYCLE_DELAY_MS);
+            }
+            opts.add(TRADE_DONE);
+            addTradeItemOptions(opts, agent, TRADE_GIVE_PREFIX);
+            addTradeItemOptions(opts, partner, TRADE_TAKE_PREFIX);
+            itemsMeta.add(Map.of("partnerId", partner.getId(), "partnerName",
+                    partner.getNickname() != null ? partner.getNickname() : partner.getId()));
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "trade");
+        ctx.put("partnerId", pendingTrade.partnerId);
+        ctx.put("tradeInfo", itemsMeta);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.trade.title",
+                "interaction.trade.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt(interraction.getPrompt());
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void addTradeItemOptions(List<String> opts, GamePlayer source, String prefix) {
+        if (source.getAssets() != null) {
+            for (String id : source.getAssets()) {
+                opts.add(prefix + "asset:" + id);
+            }
+        }
+        if (source.getClues() != null) {
+            for (String id : source.getClues()) {
+                opts.add(prefix + "clue:" + id);
+            }
+        }
+        if (source.getSpells() != null) {
+            for (String id : source.getSpells()) {
+                opts.add(prefix + "spell:" + id);
+            }
+        }
+        if (source.getTickets() != null) {
+            for (String t : source.getTickets()) {
+                opts.add(prefix + "ticket:" + t);
+            }
+        }
+    }
+
+    private void handleTradeChoice(GamePlayer agent, String choice) {
+        if (CANCEL.equalsIgnoreCase(choice) || TRADE_DONE.equalsIgnoreCase(choice)) {
+            pendingTrade = null;
+            emitActionCompleted(agent, ACTION_TRADE);
+            completeAction(agent, ACTION_TRADE, "Сыщик " + formatAgentDisplayName(agent.getId()) + " завершил обмен.");
+            return;
+        }
+        if (pendingTrade.partnerId == null) {
+            if (choice.regionMatches(true, 0, TRADE_PARTNER_PREFIX, 0, TRADE_PARTNER_PREFIX.length())) {
+                String pid = choice.substring(TRADE_PARTNER_PREFIX.length()).trim();
+                boolean valid = coLocatedTradePartners(agent).stream().anyMatch(p -> p.getId().equals(pid));
+                if (!valid) {
+                    state.setLastPrompt("Неверный выбор партнёра для обмена.");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                pendingTrade.partnerId = pid;
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            state.setLastPrompt("Выберите сыщика для обмена.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        GamePlayer partner = findAgentById(pendingTrade.partnerId);
+        if (partner == null) {
+            pendingTrade = null;
+            completeAction(agent, ACTION_TRADE, "Партнёр по обмену покинул локацию.");
+            return;
+        }
+        boolean give = choice.regionMatches(true, 0, TRADE_GIVE_PREFIX, 0, TRADE_GIVE_PREFIX.length());
+        boolean take = choice.regionMatches(true, 0, TRADE_TAKE_PREFIX, 0, TRADE_TAKE_PREFIX.length());
+        if (!give && !take) {
+            state.setLastPrompt("Неверный выбор предмета для обмена.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        String payload = choice.substring((give ? TRADE_GIVE_PREFIX : TRADE_TAKE_PREFIX).length());
+        int colon = payload.indexOf(':');
+        if (colon <= 0 || colon >= payload.length() - 1) {
+            state.setLastPrompt("Неверный формат предмета обмена.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        String kind = payload.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+        String itemId = payload.substring(colon + 1).trim();
+        GamePlayer from = give ? agent : partner;
+        GamePlayer to = give ? partner : agent;
+        if (transferTradeItem(from, to, kind, itemId)) {
+            String msg = "Передано (" + kind + ") '" + itemId + "' от " + from.getId() + " к " + to.getId() + ".";
+            state.setLastPrompt(msg);
+            state.appendLog(msg);
+            state.setLastSelectedAction(choice);
+        } else {
+            state.setLastPrompt("Предмет недоступен для обмена.");
+            state.setLastSelectedAction("INVALID");
+        }
+    }
+
+    private boolean transferTradeItem(GamePlayer from, GamePlayer to, String kind, String itemId) {
+        return switch (kind) {
+            case "asset" -> {
+                if (from.getAssets() != null && from.getAssets().remove(itemId)) {
+                    to.getAssets().add(itemId);
+                    yield true;
+                }
+                yield false;
+            }
+            case "clue" -> {
+                if (from.getClues() != null && !from.getClues().isEmpty()
+                        && (itemId.isEmpty() || from.getClues().contains(itemId))) {
+                    String actual = itemId.isEmpty() ? from.getClues().get(0) : itemId;
+                    from.getClues().remove(actual);
+                    to.getClues().add(actual);
+                    yield true;
+                }
+                yield false;
+            }
+            case "spell" -> {
+                if (from.getSpells() != null && from.getSpells().remove(itemId)) {
+                    to.getSpells().add(itemId);
+                    yield true;
+                }
+                yield false;
+            }
+            case "ticket" -> {
+                if (from.getTickets() != null && from.getTickets().remove(itemId) && to.getTickets().size() < 2) {
+                    to.getTickets().add(itemId);
+                    yield true;
+                }
+                yield false;
+            }
+            default -> false;
+        };
+    }
+
+    private EhDecision buildConditionActionDecision(GamePlayer agent) {
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        opts.add(CANCEL);
+        labels.add(mythosOrActionOptionMeta(CANCEL, "Отмена"));
+        for (String condId : pendingConditionAction.candidateConditionIds()) {
+            String opt = CONDITION_ACTION_PREFIX + condId;
+            opts.add(opt);
+            labels.add(mythosOrActionOptionMeta(opt, "Выполнить действие: " + resolveConditionDisplayNameRu(condId)));
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "condition_action");
+        ctx.put("candidateConditions", pendingConditionAction.candidateConditionIds());
+        ctx.put("optionLabels", labels);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.conditionAction.title",
+                "interaction.conditionAction.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt("Выберите состояние для выполнения особого действия.");
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void castActionPhaseSpell(GamePlayer agent, String spellId) {
+        if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+            state.setLastPrompt("Нет оставшихся действий в этом ходу.");
+            state.setLastSelectedAction("NO_ACTIONS_LEFT");
+            return;
+        }
+        if (agent.getSpells() == null || !agent.getSpells().contains(spellId) || spellCastingService == null) {
+            state.setLastPrompt("Заклинание " + resolveSpellDisplayNameRu(spellId) + " отсутствует в руке.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        com.eldritch.game.Spell spell = spellService != null ? spellService.findById(spellId) : null;
+        if (spell == null || !"action".equalsIgnoreCase(spell.getPhase())) {
+            state.setLastPrompt("Заклинание " + resolveSpellDisplayNameRu(spellId) + " нельзя разыграть в фазе действий.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        SpellCastingService.SpellTestSpec spec = SpellCastingService.parseSpellTest(spell.getTest());
+        int baseDice = Math.max(1, resolveSkillDiceFor(agent, spec.skill()));
+        boolean alreadyFlipped = agent.getFlippedSpellIds() != null && agent.getFlippedSpellIds().contains(spellId);
+        SpellCastingService.SpellCastOutcome outcome = spellCastingService.castSpell(
+                agent, spellId, "action", baseDice, agent.getCurrentHealth(), agent.getCurrentSanity(), alreadyFlipped);
+        if (outcome.flippedNow() && agent.getFlippedSpellIds() != null && !agent.getFlippedSpellIds().contains(spellId)) {
+            agent.getFlippedSpellIds().add(spellId);
+        }
+        if (outcome.castSucceeded()) {
+            applyActionSpellEffects(agent, outcome.appliedEffects(), outcome.castSuccesses());
+        }
+        completeAction(agent, CAST_SPELL_PREFIX + spellId, outcome.summary());
+    }
+
+    private void applyActionSpellEffects(GamePlayer agent, List<String> effects, int successes) {
+        if (effects == null) {
+            return;
+        }
+        StringBuilder notes = new StringBuilder();
+        for (String eff : effects) {
+            String low = eff != null ? eff.toLowerCase(Locale.ROOT) : "";
+            if (low.contains("gain_asset")) {
+                int budget = Math.max(1, successes);
+                for (String reserveId : new ArrayList<>(state.getReserveAssetIds())) {
+                    if (budget <= 0) {
+                        break;
+                    }
+                    int cost = resolveAssetCost(reserveId);
+                    if (cost <= budget && agent.getAssets() != null && !agent.getAssets().contains(reserveId)) {
+                        state.getReserveAssetIds().remove(reserveId);
+                        agent.getAssets().add(reserveId);
+                        budget -= cost;
+                        notes.append(" Получен актив из резерва: ").append(resolveAssetDisplayNameRu(reserveId)).append(".");
+                    }
+                }
+                refillAssetReserve();
+            } else if ("gain_clue".equals(low)) {
+                applyRandomInvestigatorClue(agent, notes);
+            }
+        }
+        if (!notes.isEmpty()) {
+            state.setLastPrompt(state.getLastPrompt() + notes);
+            state.appendLog(notes.toString());
+        }
+    }
+
+    private void activateComponentActionCard(GamePlayer agent, String cardId) {
+        if (currentTurnActionsTaken >= ACTIONS_PER_TURN) {
+            state.setLastPrompt("Нет оставшихся действий в этом ходу.");
+            state.setLastSelectedAction("NO_ACTIONS_LEFT");
+            return;
+        }
+        if (cardEffectService == null) {
+            state.setLastPrompt("Действия карт недоступны.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        if (agent.getUsedComponentActionsThisRound().contains(cardId)) {
+            state.setLastPrompt("Действие карты " + cardId + " уже использовано в этом раунде.");
+            state.setLastSelectedAction("DUPLICATE_ACTION");
+            return;
+        }
+        StringBuilder notes = new StringBuilder();
+        if (!cardEffectService.executeComponentAction(agent, cardId, state, agents, depo, notes)) {
+            state.setLastPrompt("У карты " + cardId + " нет активного действия.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        agent.getUsedComponentActionsThisRound().add(cardId);
+        completeAction(agent, COMPONENT_ACTION_PREFIX + cardId, "Действие карты (" + cardId + "):" + notes);
+    }
+
+    private void handleConditionActionChoice(GamePlayer agent, String choice) {
+        if (CANCEL.equalsIgnoreCase(choice)) {
+            pendingConditionAction = null;
+            state.setLastPrompt("Действие состояния отменено.");
+            state.setLastSelectedAction("CANCEL");
+            return;
+        }
+        if (!choice.regionMatches(true, 0, CONDITION_ACTION_PREFIX, 0, CONDITION_ACTION_PREFIX.length())) {
+            state.setLastPrompt("Неверный выбор действия состояния.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        String condId = choice.substring(CONDITION_ACTION_PREFIX.length()).trim();
+        if (!pendingConditionAction.candidateConditionIds().contains(condId)) {
+            state.setLastPrompt("Это состояние недоступно для действия.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        pendingConditionAction = null;
+        executeConditionAction(agent, condId);
+        completeAction(agent, ACTION_SPECIAL, state.getLastPrompt());
+    }
+
+    private boolean executeConditionAction(GamePlayer agent, String condId) {
+        Condition c = conditionService != null ? conditionService.findById(condId) : null;
+        if (c == null || !agent.getConditionIds().contains(condId)) {
+            state.setLastPrompt("Состояние " + condId + " отсутствует в руке.");
+            return false;
+        }
+        String act = c.getAction() != null ? c.getAction().trim().toLowerCase(Locale.ROOT) : "";
+        if ("local".equals(act) || "discard".equals(act)) {
+            String test = c.getBasetest() != null && !c.getBasetest().isBlank() ? c.getBasetest().trim().toLowerCase(Locale.ROOT) : "influence";
+            int pool = Math.max(1, resolveSkillDiceFor(agent, test));
+            SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, test, pool);
+            boolean passed = check.successes() >= 1;
+            String condRu = resolveConditionDisplayNameRu(condId);
+            if (passed && c.getBasesuccess() != null && c.getBasesuccess().toLowerCase(Locale.ROOT).contains("discard")) {
+                agent.getConditionIds().remove(condId);
+                returnConditionCardToDepo(condId);
+                String msg = "Действие состояния (" + condRu + "): проверка " + formatSkillNameRu(test)
+                        + " пройдена (" + check.rolls() + "), состояние сброшено.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+            } else {
+                String msg = "Действие состояния (" + condRu + "): проверка " + formatSkillNameRu(test)
+                        + " (" + check.rolls() + ") - " + (passed ? "успех, состояние остаётся" : "провал, состояние остаётся") + ".";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+            }
+            return true;
+        }
+        if ("gain_bless_curse".equals(act)) {
+            String baseSuccess = c.getBasesuccess() != null ? c.getBasesuccess().toLowerCase(Locale.ROOT) : "discard";
+            String baseFailure = c.getBasefailure() != null ? c.getBasefailure().toLowerCase(Locale.ROOT) : "";
+            agent.getConditionIds().remove(condId);
+            returnConditionCardToDepo(condId);
+            if ("flip".equals(baseSuccess) || "flip".equals(baseFailure)) {
+                boolean wasBless = "bless".equalsIgnoreCase(c.getName()) || "boon".equalsIgnoreCase(c.getClassification());
+                String targetName = wasBless ? "bless" : "cursed";
+                String targetRu = wasBless ? "Благословение" : "Проклятие";
+                pickRandomConditionByKey(agent, targetName, new StringBuilder());
+                String msg = "Состояние " + resolveConditionDisplayNameRu(condId) + " заменено на " + targetRu + ".";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+            } else {
+                String msg = "Сброшено состояние " + resolveConditionDisplayNameRu(condId) + " действием.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    // --- Post-Mythos Replacement & Lead Token Transfer (Spec/0_EH_rules.txt L570-572, L1462-1469) ---
+
+    private void preparePostMythosPhaseTransitions() {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        checkAllInvestigatorsDefeated();
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        pendingReplacementAgentIds.clear();
+        pendingLeadTokenChoice = null;
+
+        // Ancient One awakened -> defeated/devoured investigators are permanently eliminated (0_EH_rules.txt L1617-1619)
+        if (state.isAncientOneAwakened()) {
+            for (GamePlayer agent : agents) {
+                if (agent != null && agent.isDefeated() && !agent.isEliminated()) {
+                    agent.setEliminated(true);
+                    state.appendLog("Сыщик " + formatInvestigatorActorName(agent) + " окончательно выбыл из игры (Древний пробудился).");
+                }
+            }
+            checkAllInvestigatorsDefeated();
+            return;
+        }
+
+        // Otherwise queue defeated seats to pick new investigators (0_EH_rules.txt L1462-1469)
+        for (GamePlayer agent : agents) {
+            if (agent != null && agent.isDefeated() && !agent.isEliminated()) {
+                List<InvestigatorTemplate> avail = InvestigatorLifecycleService.availableReplacementTemplates(
+                        agent, agents, investigatorService);
+                if (!avail.isEmpty()) {
+                    if (!pendingReplacementAgentIds.contains(agent.getId())) {
+                        pendingReplacementAgentIds.add(agent.getId());
+                    }
+                } else {
+                    // No free investigator left in roster -> seat eliminated
+                    agent.setEliminated(true);
+                    state.appendLog("Свободных сыщиков не осталось; место " + formatAgentDisplayName(agent.getId()) + " выбыло из игры.");
+                }
+            }
+        }
+        checkAllInvestigatorsDefeated();
+        if (pendingReplacementAgentIds.isEmpty()) {
+            prepareLeadTokenChoiceIfNeeded();
+        }
+    }
+
+    private void prepareLeadTokenChoiceIfNeeded() {
+        List<GamePlayer> eligible = new ArrayList<>();
+        for (GamePlayer a : agents) {
+            if (isAgentActiveForTurn(a)) {
+                eligible.add(a);
+            }
+        }
+        if (eligible.size() <= 1) {
+            if (eligible.size() == 1) {
+                state.setLeadAgentId(eligible.get(0).getId());
+            }
+            pendingLeadTokenChoice = null;
+            return;
+        }
+        GamePlayer lead = leadInvestigator();
+        if (lead != null && isAgentActiveForTurn(lead)) {
+            pendingLeadTokenChoice = new PendingLeadTokenChoice(lead.getId());
+        } else {
+            state.setLeadAgentId(eligible.get(0).getId());
+            pendingLeadTokenChoice = null;
+        }
+    }
+
+    private boolean hasPendingPostMythosChoice() {
+        return !pendingReplacementAgentIds.isEmpty() || pendingLeadTokenChoice != null;
+    }
+
+    private EhDecision buildReplacementInvestigatorDecision() {
+        String seatId = pendingReplacementAgentIds.peek();
+        GamePlayer seat = findAgentById(seatId);
+        List<InvestigatorTemplate> avail = InvestigatorLifecycleService.availableReplacementTemplates(
+                seat, agents, investigatorService);
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        for (InvestigatorTemplate t : avail) {
+            String optId = REPLACE_INVESTIGATOR_PREFIX + t.getId();
+            opts.add(optId);
+            String name = resolveLocalizedStaticName(t.getId(), t.getId());
+            String locName = resolveLocationDisplayNameRu(
+                    locationService != null ? locationService.resolveBoardLocationId(t.getLocation()) : t.getLocation());
+            labels.add(mythosOrActionOptionMeta(optId, name + " (" + t.getId() + ", старт: " + locName + ")"));
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "replace_investigator");
+        ctx.put("candidates", avail.stream().map(InvestigatorTemplate::getId).toList());
+        ctx.put("replacementLabels", labels);
+        putInvestigatorConsoleSnapshot(seat, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.replaceInvestigator.title",
+                "interaction.replaceInvestigator.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(seatId);
+        state.setLastPrompt("Ваш сыщик побеждён - в конце фазы Мифа выберите нового свободного сыщика.");
+        return EhDecision.waitForInput(seatId, interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void handleReplacementInvestigatorChoice(GamePlayer agent, String choice) {
+        if (!choice.regionMatches(true, 0, REPLACE_INVESTIGATOR_PREFIX, 0, REPLACE_INVESTIGATOR_PREFIX.length())) {
+            state.setLastPrompt("Invalid replacement investigator choice.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        String newInvId = choice.substring(REPLACE_INVESTIGATOR_PREFIX.length()).trim();
+        List<InvestigatorTemplate> avail = InvestigatorLifecycleService.availableReplacementTemplates(
+                agent, agents, investigatorService);
+        boolean valid = avail.stream().anyMatch(t -> newInvId.equals(t.getId()));
+        if (!valid) {
+            state.setLastPrompt("Investigator " + newInvId + " is not available.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        StringBuilder notes = new StringBuilder();
+        InvestigatorLifecycleService.replaceInvestigator(
+                agent, newInvId, state, investigatorService, null, depo, notes);
+        String replaceMsg = "Вместо побеждённого сыщика в игру вступает "
+                + resolveLocalizedStaticName(newInvId, newInvId)
+                + " (" + newInvId + ", локация: " + resolveLocationDisplayNameRu(agent.getLocation()) + ").";
+        state.setLastPrompt(replaceMsg);
+        state.setLastOutcome(replaceMsg);
+        state.appendLog(replaceMsg);
+        pendingReplacementAgentIds.poll();
+        state.setLastSelectedAction(choice);
+        if (pendingReplacementAgentIds.isEmpty()) {
+            prepareLeadTokenChoiceIfNeeded();
+            if (!hasPendingPostMythosChoice()) {
+                startNextRoundAfterMythos();
+            }
+        }
+    }
+
+    private void autoReplaceNextDefeatedInvestigator() {
+        String seatId = pendingReplacementAgentIds.poll();
+        GamePlayer seat = findAgentById(seatId);
+        if (seat != null) {
+            List<InvestigatorTemplate> avail = InvestigatorLifecycleService.availableReplacementTemplates(
+                    seat, agents, investigatorService);
+            if (!avail.isEmpty()) {
+                String newId = avail.get(0).getId();
+                InvestigatorLifecycleService.replaceInvestigator(
+                        seat, newId, state, investigatorService, null, depo, new StringBuilder());
+                String replaceMsg = "Вместо побеждённого сыщика в игру вступает "
+                        + resolveLocalizedStaticName(newId, newId)
+                        + " (" + newId + ", локация: " + resolveLocationDisplayNameRu(seat.getLocation()) + ").";
+                state.setLastPrompt(replaceMsg);
+                state.setLastOutcome(replaceMsg);
+                state.appendLog(replaceMsg);
+            }
+        }
+        if (pendingReplacementAgentIds.isEmpty()) {
+            prepareLeadTokenChoiceIfNeeded();
+            if (!hasPendingPostMythosChoice()) {
+                startNextRoundAfterMythos();
+            }
+        }
+    }
+
+    private EhDecision buildPassLeadTokenDecision() {
+        String leadId = pendingLeadTokenChoice.leadAgentId();
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        opts.add(KEEP_LEAD);
+        labels.add(mythosOrActionOptionMeta(KEEP_LEAD, "Оставить жетон ведущего сыщика себе"));
+        for (GamePlayer a : agents) {
+            if (isAgentActiveForTurn(a) && !a.getId().equals(leadId)) {
+                String opt = PASS_LEAD_PREFIX + a.getId();
+                opts.add(opt);
+                labels.add(mythosOrActionOptionMeta(opt,
+                        "Передать жетон ведущего: " + (a.getNickname() != null ? a.getNickname() : a.getId())));
+            }
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "pass_lead_token");
+        ctx.put("currentLeadId", leadId);
+        ctx.put("optionLabels", labels);
+        putInvestigatorConsoleSnapshot(findAgentById(leadId), ctx);
+        Interraction interraction = new Interraction(
+                "interaction.passLeadToken.title",
+                "interaction.passLeadToken.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(leadId);
+        state.setLastPrompt("Жетон ведущего сыщика: оставьте себе или передайте другому сыщику.");
+        return EhDecision.waitForInput(leadId, interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void handleLeadTokenChoice(GamePlayer agent, String choice) {
+        if (PASS_LEAD_PREFIX.regionMatches(true, 0, choice, 0, PASS_LEAD_PREFIX.length())) {
+            String targetId = choice.substring(PASS_LEAD_PREFIX.length()).trim();
+            GamePlayer target = findAgentById(targetId);
+            if (target == null || !isAgentActiveForTurn(target)) {
+                state.setLastPrompt("Invalid lead token target.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            state.setLeadAgentId(target.getId());
+            state.appendLog("Lead Investigator token passed from " + agent.getId() + " to " + target.getId() + ".");
+        } else {
+            state.setLeadAgentId(agent.getId());
+            state.appendLog("Lead Investigator token kept by " + agent.getId() + ".");
+        }
+        pendingLeadTokenChoice = null;
+        state.setLastSelectedAction(choice);
+        startNextRoundAfterMythos();
+    }
+
+    private void autoPassLeadToken() {
+        if (pendingLeadTokenChoice != null) {
+            state.appendLog("Lead Investigator token remains with " + pendingLeadTokenChoice.leadAgentId() + " (timeout).");
+            pendingLeadTokenChoice = null;
+        }
+        startNextRoundAfterMythos();
+    }
+
+    // =========================================================================
+    // Stage 2: Interactive Monster Combat, Gate (Other World), Expedition,
+    //          and Defeated Ally Contact during Encounter Phase
+    // =========================================================================
+
+    private List<BoardMonster> listActiveBoardMonstersAt(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return List.of();
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        List<BoardMonster> out = new ArrayList<>();
+        for (BoardMonster bm : state.getBoardMonsters()) {
+            if (bm != null && !bm.isDefeated() && Objects.equals(resolved, resolveBoardLocationId(bm.getLocationId()))) {
+                out.add(bm);
+            }
+        }
+        return out;
+    }
+
+    private String resolveMonsterDisplayName(String definitionId) {
+        if (definitionId == null || monsterService == null) {
+            return String.valueOf(definitionId);
+        }
+        String id = definitionId.trim();
+        Locale ru = Locale.forLanguageTag("ru");
+        for (Monster m : monsterService.getNormalMonsters(ru)) {
+            if (id.equals(m.getId())) {
+                return m.getLocalizedName();
+            }
+        }
+        for (Monster m : monsterService.getEpicMonsters(ru)) {
+            if (id.equals(m.getId())) {
+                return m.getLocalizedName();
+            }
+        }
+        Monster m = monsterService.findById(id);
+        return m != null ? m.getLocalizedName() : definitionId;
+    }
+
+    private EhDecision buildPendingCombatDecision(GamePlayer agent) {
+        InteractiveCombatEngine.PendingCombatState cs = pendingCombatState;
+        BoardMonster bm = findBoardMonster(cs.getTargetMonsterInstanceId());
+        String monsterRu = bm != null ? resolveMonsterDisplayName(bm.getDefinitionId()) : "монстром";
+        Monster monster = bm != null && monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null;
+        List<String> opts;
+        List<Map<String, Object>> optionLabels = new ArrayList<>();
+        String prompt;
+        if (cs.getStep() == InteractiveCombatEngine.Step.WILL_REROLL) {
+            opts = InteractiveCombatEngine.buildWillRerollOptions(
+                    cs, monster, agent.getClues().size(), agent.getFocusTokens());
+            prompt = "Бой с монстром " + monsterRu
+                    + ": проверка воли, броски " + cs.getCurrentRolls() + " (успехов=" + cs.getCurrentSuccesses()
+                    + "). Перебросить кубик или продолжить.";
+            optionLabels.add(mythosOrActionOptionMeta(
+                    InteractiveCombatEngine.OPT_CONTINUE_WILL,
+                    "Продолжить бой (принять результат воли: успехов " + cs.getCurrentSuccesses() + ")"));
+            for (String opt : opts) {
+                Integer dieIdx = parseCombatDieIndexSafe(opt, InteractiveCombatEngine.PREFIX_REROLL_WILL_CLUE);
+                if (dieIdx != null && dieIdx < cs.getCurrentRolls().size()) {
+                    optionLabels.add(mythosOrActionOptionMeta(opt,
+                            "Перебросить кубик #" + (dieIdx + 1) + " (выпало " + cs.getCurrentRolls().get(dieIdx)
+                                    + ") - потратить улику (улик: " + agent.getClues().size() + ")"));
+                } else {
+                    dieIdx = parseCombatDieIndexSafe(opt, InteractiveCombatEngine.PREFIX_REROLL_WILL_FOCUS);
+                    if (dieIdx != null && dieIdx < cs.getCurrentRolls().size()) {
+                        optionLabels.add(mythosOrActionOptionMeta(opt,
+                                "Перебросить кубик #" + (dieIdx + 1) + " (выпало " + cs.getCurrentRolls().get(dieIdx)
+                                        + ") - потратить 1 фокус (фокус: " + agent.getFocusTokens() + ")"));
+                    }
+                }
+            }
+        } else if (cs.getStep() == InteractiveCombatEngine.Step.STRENGTH_REROLL) {
+            opts = InteractiveCombatEngine.buildStrengthRerollOptions(
+                    cs, monster, agent.getClues().size(), agent.getFocusTokens());
+            prompt = "Бой с монстром " + monsterRu
+                    + ": проверка силы, броски " + cs.getCurrentRolls() + " (успехов=" + cs.getCurrentSuccesses()
+                    + "). Перебросить кубик или продолжить.";
+            optionLabels.add(mythosOrActionOptionMeta(
+                    InteractiveCombatEngine.OPT_CONTINUE_STRENGTH,
+                    "Продолжить бой (принять результат силы: успехов " + cs.getCurrentSuccesses() + ")"));
+            for (String opt : opts) {
+                Integer dieIdx = parseCombatDieIndexSafe(opt, InteractiveCombatEngine.PREFIX_REROLL_STRENGTH_CLUE);
+                if (dieIdx != null && dieIdx < cs.getCurrentRolls().size()) {
+                    optionLabels.add(mythosOrActionOptionMeta(opt,
+                            "Перебросить кубик #" + (dieIdx + 1) + " (выпало " + cs.getCurrentRolls().get(dieIdx)
+                                    + ") - потратить улику (улик: " + agent.getClues().size() + ")"));
+                } else {
+                    dieIdx = parseCombatDieIndexSafe(opt, InteractiveCombatEngine.PREFIX_REROLL_STRENGTH_FOCUS);
+                    if (dieIdx != null && dieIdx < cs.getCurrentRolls().size()) {
+                        optionLabels.add(mythosOrActionOptionMeta(opt,
+                                "Перебросить кубик #" + (dieIdx + 1) + " (выпало " + cs.getCurrentRolls().get(dieIdx)
+                                        + ") - потратить 1 фокус (фокус: " + agent.getFocusTokens() + ")"));
+                    }
+                }
+            }
+        } else {
+            List<BoardMonster> monstersHere = listActiveBoardMonstersAt(agent.getLocation());
+            opts = new ArrayList<>();
+            for (BoardMonster m : monstersHere) {
+                String optId = InteractiveCombatEngine.fightOptionId(m);
+                opts.add(optId);
+                String mName = resolveMonsterDisplayName(m.getDefinitionId());
+                optionLabels.add(mythosOrActionOptionMeta(optId, "Бой с монстром: " + mName + " (стойкость " + m.getRemainingToughness() + ")"));
+            }
+            prompt = "Выберите монстра для боя.";
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "combat_encounter");
+        ctx.put("combatStep", cs.getStep().name());
+        ctx.put("targetMonsterInstanceId", cs.getTargetMonsterInstanceId());
+        ctx.put("currentRolls", cs.getCurrentRolls());
+        ctx.put("currentSuccesses", cs.getCurrentSuccesses());
+        ctx.put("options", opts);
+        ctx.put("optionLabels", optionLabels);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction("interaction.combat.title", prompt, opts, ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt(prompt);
+        state.setLastOutcome(prompt);
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private static Integer parseCombatDieIndexSafe(String opt, String prefix) {
+        if (opt == null || !opt.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(opt.substring(prefix.length()).trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private void startMonsterCombatRound(GamePlayer agent, BoardMonster target) {
+        if (agent == null || target == null) {
+            return;
+        }
+        String monsterRu = resolveMonsterDisplayName(target.getDefinitionId());
+        Monster monster = monsterService != null ? monsterService.findById(target.getDefinitionId()) : null;
+        if (monster == null) {
+            // Unknown monster definition: remove gracefully
+            state.getBoardMonsters().remove(target);
+            advanceEncounterQueue();
+            return;
+        }
+        StringBuilder combatLog = new StringBuilder();
+        // Epic Wind Walker special: before Will test spend 1 clue or lose 1 health and 1 sanity
+        if (monster.getSpecial() != null
+                && monster.getSpecial().toLowerCase(Locale.ROOT).contains("before_will_test_spend_clue_or_lose_sanity_health_1")) {
+            if (!agent.getClues().isEmpty()) {
+                String spent = agent.getClues().remove(agent.getClues().size() - 1);
+                returnClueCardToDepo(spent);
+                combatLog.append(" Ходящий по ветру: потрачена 1 улика.");
+            } else {
+                applyHealthDelta(agent, -1, combatLog);
+                applySanityDelta(agent, -1, combatLog);
+                combatLog.append(" Ходящий по ветру: потеряно 1 здоровье и 1 рассудок.");
+                if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+                    String msg = "Бой с монстром " + monsterRu + ":" + combatLog;
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    pendingCombatState = null;
+                    advanceEncounterQueue();
+                    return;
+                }
+            }
+        }
+
+        InteractiveCombatEngine.PendingCombatState cs =
+                new InteractiveCombatEngine.PendingCombatState(agent.getId(), InteractiveCombatEngine.Step.WILL_REROLL);
+        cs.setTargetMonsterInstanceId(target.getInstanceId());
+        cs.resetRerolls();
+
+        Monster.DerivedProfile derived = monster.resolveDerived(resolveCurrentCultistsProfile());
+        int willMod = derived != null ? derived.will() : (monster.getTestWillModifier() != null ? monster.getTestWillModifier() : 0);
+        InteractiveCombatEngine.WeaponCombatBonuses bonuses = InteractiveCombatEngine.computeCombatBonuses(agent.getAssets());
+        int willPool = Math.max(1, resolveSkillDiceFor(agent, "will") + willMod + bonuses.bestWillBonus());
+        SkillCheckService.SkillCheckResult willCheck = rollSkillCheckForAgent(agent, "will", willPool);
+
+        cs.setCurrentDicePool(willPool);
+        cs.setCurrentRolls(willCheck.rolls());
+        cs.setCurrentSuccesses(willCheck.successes());
+        pendingCombatState = cs;
+
+        List<String> rerollOpts = InteractiveCombatEngine.buildWillRerollOptions(
+                cs, monster, agent.getClues().size(), agent.getFocusTokens());
+        if (rerollOpts.size() > 1 && willCheck.successes() == 0) {
+            String msg = "Бой с монстром " + monsterRu + ": проверка воли, броски "
+                    + willCheck.rolls() + " (успехов=0)." + combatLog;
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+        } else {
+            // Auto-continue when player has no useful reroll (e.g., already succeeded or no clues/focus)
+            applyWillOutcomeAndProceed(agent, combatLog);
+        }
+    }
+
+    private void handlePendingCombatChoice(GamePlayer agent, String choice) {
+        InteractiveCombatEngine.PendingCombatState cs = pendingCombatState;
+        if (cs == null) {
+            advanceEncounterQueue();
+            return;
+        }
+        BoardMonster bm = findBoardMonster(cs.getTargetMonsterInstanceId());
+        Monster monster = bm != null && monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null;
+        if (bm == null || monster == null) {
+            pendingCombatState = null;
+            advanceEncounterQueue();
+            return;
+        }
+        if (cs.getStep() == InteractiveCombatEngine.Step.WILL_REROLL) {
+            int clueIdx = InteractiveCombatEngine.parseRerollDieIndex(choice, InteractiveCombatEngine.PREFIX_REROLL_WILL_CLUE);
+            int focusIdx = InteractiveCombatEngine.parseRerollDieIndex(choice, InteractiveCombatEngine.PREFIX_REROLL_WILL_FOCUS);
+            if (clueIdx >= 0 && clueIdx < cs.getCurrentRolls().size() && !agent.getClues().isEmpty()
+                    && !InteractiveCombatEngine.forbidsClueRerolls(monster)) {
+                String spent = agent.getClues().remove(agent.getClues().size() - 1);
+                returnClueCardToDepo(spent);
+                rerollCombatDie(cs, agent, monster, clueIdx);
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            if (focusIdx >= 0 && focusIdx < cs.getCurrentRolls().size() && agent.getFocusTokens() > 0) {
+                agent.addFocusTokens(-1);
+                rerollCombatDie(cs, agent, monster, focusIdx);
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            if (InteractiveCombatEngine.OPT_CONTINUE_WILL.equalsIgnoreCase(choice)) {
+                applyWillOutcomeAndProceed(agent, new StringBuilder());
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            state.setLastPrompt("Недоступный выбор в бою.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        if (cs.getStep() == InteractiveCombatEngine.Step.STRENGTH_REROLL) {
+            int clueIdx = InteractiveCombatEngine.parseRerollDieIndex(choice, InteractiveCombatEngine.PREFIX_REROLL_STRENGTH_CLUE);
+            int focusIdx = InteractiveCombatEngine.parseRerollDieIndex(choice, InteractiveCombatEngine.PREFIX_REROLL_STRENGTH_FOCUS);
+            if (clueIdx >= 0 && clueIdx < cs.getCurrentRolls().size() && !agent.getClues().isEmpty()
+                    && !InteractiveCombatEngine.forbidsClueRerolls(monster)) {
+                String spent = agent.getClues().remove(agent.getClues().size() - 1);
+                returnClueCardToDepo(spent);
+                rerollCombatDie(cs, agent, monster, clueIdx);
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            if (focusIdx >= 0 && focusIdx < cs.getCurrentRolls().size() && agent.getFocusTokens() > 0) {
+                agent.addFocusTokens(-1);
+                rerollCombatDie(cs, agent, monster, focusIdx);
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            if (InteractiveCombatEngine.OPT_CONTINUE_STRENGTH.equalsIgnoreCase(choice)) {
+                finishStrengthCombatRound(agent, new StringBuilder());
+                state.setLastSelectedAction(choice);
+                return;
+            }
+            state.setLastPrompt("Недоступный выбор в бою.");
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        pendingCombatState = null;
+    }
+
+    private void rerollCombatDie(InteractiveCombatEngine.PendingCombatState cs,
+                                 GamePlayer agent,
+                                 Monster monster,
+                                 int dieIndex) {
+        List<Integer> rolls = new ArrayList<>(cs.getCurrentRolls());
+        int newVal = new java.security.SecureRandom().nextInt(6) + 1;
+        rolls.set(dieIndex, newVal);
+        cs.setCurrentRolls(rolls);
+        cs.incrementRerolls();
+        List<String> activeConds = agent.getConditionIds() != null ? agent.getConditionIds() : List.of();
+        java.util.Collection<Integer> faces = List.of(5, 6);
+        if (activeConds.stream().anyMatch(c -> c.equalsIgnoreCase("cursed") || c.equalsIgnoreCase("condition25")
+                || c.equalsIgnoreCase("cond25") || c.equalsIgnoreCase("condition16") || c.equalsIgnoreCase("condition17"))) {
+            faces = List.of(6);
+        } else if (activeConds.stream().anyMatch(c -> c.equalsIgnoreCase("bless") || c.equalsIgnoreCase("condition22")
+                || c.equalsIgnoreCase("condition23") || c.equalsIgnoreCase("condition24"))) {
+            faces = List.of(4, 5, 6);
+        }
+        int succ = 0;
+        for (int r : rolls) {
+            if (faces.contains(r)) {
+                succ++;
+            }
+        }
+        cs.setCurrentSuccesses(succ);
+        // If we reached successes or exhausted rerolls, immediately finish this step so bots never stall
+        if (cs.getStep() == InteractiveCombatEngine.Step.WILL_REROLL) {
+            if (succ > 0 || InteractiveCombatEngine.buildWillRerollOptions(cs, monster, agent.getClues().size(), agent.getFocusTokens()).size() <= 1) {
+                applyWillOutcomeAndProceed(agent, new StringBuilder());
+            }
+        } else if (cs.getStep() == InteractiveCombatEngine.Step.STRENGTH_REROLL) {
+            if (succ > 0 || InteractiveCombatEngine.buildStrengthRerollOptions(cs, monster, agent.getClues().size(), agent.getFocusTokens()).size() <= 1) {
+                finishStrengthCombatRound(agent, new StringBuilder());
+            }
+        }
+    }
+
+    private void applyWillOutcomeAndProceed(GamePlayer agent, StringBuilder combatLog) {
+        InteractiveCombatEngine.PendingCombatState cs = pendingCombatState;
+        BoardMonster bm = cs != null ? findBoardMonster(cs.getTargetMonsterInstanceId()) : null;
+        String monsterRu = bm != null ? resolveMonsterDisplayName(bm.getDefinitionId()) : "монстром";
+        Monster monster = bm != null && monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null;
+        if (cs == null || bm == null || monster == null) {
+            pendingCombatState = null;
+            advanceEncounterQueue();
+            return;
+        }
+        Monster.DerivedProfile derived = monster.resolveDerived(resolveCurrentCultistsProfile());
+        int horror = derived != null ? derived.horror() : (monster.getHorror() != null ? monster.getHorror() : 0);
+        int willSuccesses = cs.getCurrentSuccesses();
+        int sanityLoss = Math.max(0, horror - willSuccesses);
+        cs.setWillCheckFailed(sanityLoss > 0);
+
+        combatLog.append(" Воля ").append(cs.getCurrentRolls()).append(" (успехов=").append(willSuccesses)
+                .append("): потеря рассудка ").append(sanityLoss).append(".");
+
+        String special = monster.getSpecial() != null ? monster.getSpecial().toLowerCase(Locale.ROOT) : "";
+        if (sanityLoss > 0) {
+            applySanityDelta(agent, -sanityLoss, combatLog);
+            if (special.contains("if_will_test_fail_gain:cursed")) {
+                pickRandomConditionByKey(agent, "cursed", combatLog);
+            }
+            if (special.contains("if_will_test_fail_lose_health_1")) {
+                applyHealthDelta(agent, -1, combatLog);
+            }
+        }
+        if (special.contains("sanity_loss_to_ancient_one") && sanityLoss > 0) {
+            state.addElderTokensOnCurrentMystery(sanityLoss);
+        }
+
+        if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+            pendingCombatState = null;
+            String msg = "Бой с монстром " + monsterRu + ":" + combatLog;
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            advanceEncounterQueue();
+            return;
+        }
+
+        // Special: Ghost (if_test_will_success_monster_success_burn) — if Will succeeds, monster takes damage = will successes
+        if (special.contains("if_test_will_success_monster_success_burn") && willSuccesses > 0) {
+            bm.setRemainingToughness(bm.getRemainingToughness() - willSuccesses);
+            if (bm.isDefeated()) {
+                completeMonsterCombatVictory(agent, bm, monster, combatLog);
+                return;
+            }
+        }
+
+        // Special: Spinner of Webs / Vampire — if Will test failed, skip Strength test!
+        if (cs.isWillCheckFailed() && InteractiveCombatEngine.skipsStrengthOnWillFailure(monster)) {
+            String msg = "Бой с монстром " + monsterRu + ":" + combatLog + " Проверка силы пропущена.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+            finishCombatCheckRemainingMonstersOrBonusContact(agent, combatLog);
+            return;
+        }
+
+        // Azathoth front sheet cultists (azathoth1.png):
+        // «После проверки [ужаса]: потеряйте 1 здоровье, и вы побеждаете этого монстра.»
+        boolean isCultist = monster.isDerivedProfile() || isCultistMonster(bm.getDefinitionId());
+        if (isCultist && !state.isAncientOneAwakened() && isAzathoth()) {
+            combatLog.append(" Культист Азатота: после проверки ужаса потеряно 1 здоровье, культист побеждён.");
+            applyHealthDelta(agent, -1, combatLog);
+            if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+                pendingCombatState = null;
+                String msg = "Бой с монстром " + monsterRu + ":" + combatLog;
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
+                advanceEncounterQueue();
+                return;
+            }
+            completeMonsterCombatVictory(agent, bm, monster, combatLog);
+            return;
+        }
+
+        // Ancient One cultist special effects BEFORE Strength check (cthulhu1/2.png, yog2.png)
+        if (isCultist) {
+            AncientOne curAo = currentAncientOne();
+            String cultistSpecial = curAo != null
+                    ? (state.isAncientOneAwakened() ? curAo.getAwakenedCultistsSpecial() : curAo.getCultistsSpecial())
+                    : null;
+            if (cultistSpecial == null || cultistSpecial.isBlank()) {
+                if (isCthulhu()) {
+                    cultistSpecial = state.isAncientOneAwakened() ? "before_strength_lose_2_sanity" : "before_strength_lose_1_sanity";
+                } else if (isYog() && state.isAncientOneAwakened()) {
+                    cultistSpecial = "before_strength_lose_1_sanity_per_spell";
+                }
+            }
+            if (cultistSpecial != null && !cultistSpecial.isBlank()) {
+                String sp = cultistSpecial.trim().toLowerCase(Locale.ROOT);
+                if (sp.contains("before_strength_lose_2_sanity")) {
+                    combatLog.append(" Перед проверкой силы потеряно 2 рассудка (культист Ктулху).");
+                    applySanityDelta(agent, -2, combatLog);
+                } else if (sp.contains("before_strength_lose_1_sanity_per_spell")) {
+                    int spellCount = agent.getSpells() != null ? agent.getSpells().size() : 0;
+                    if (spellCount > 0) {
+                        combatLog.append(" Перед проверкой силы потеряно рассудка: ").append(spellCount)
+                                .append(" (по числу заклинаний, культист Йог-Сотота).");
+                        applySanityDelta(agent, -spellCount, combatLog);
+                    }
+                } else if (sp.contains("before_strength_lose_1_sanity")) {
+                    combatLog.append(" Перед проверкой силы потеряно 1 рассудок (культист Ктулху).");
+                    applySanityDelta(agent, -1, combatLog);
+                }
+                if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+                    pendingCombatState = null;
+                    String msg = "Бой с монстром " + monsterRu + ":" + combatLog;
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    state.appendLog(msg);
+                    advanceEncounterQueue();
+                    return;
+                }
+            }
+        }
+
+        // Roll Strength check
+        cs.setStep(InteractiveCombatEngine.Step.STRENGTH_REROLL);
+        cs.resetRerolls();
+        int strMod = derived != null ? derived.strength() : (monster.getTestStrengthModifier() != null ? monster.getTestStrengthModifier() : 0);
+        InteractiveCombatEngine.WeaponCombatBonuses bonuses = InteractiveCombatEngine.computeCombatBonuses(agent.getAssets());
+        int strPool = Math.max(1, resolveSkillDiceFor(agent, "strength") + strMod + bonuses.bestStrengthBonus());
+        SkillCheckService.SkillCheckResult strCheck = rollSkillCheckForAgent(agent, "strength", strPool);
+        cs.setCurrentDicePool(strPool);
+        cs.setCurrentRolls(strCheck.rolls());
+        cs.setCurrentSuccesses(strCheck.successes());
+
+        List<String> strRerollOpts = InteractiveCombatEngine.buildStrengthRerollOptions(
+                cs, monster, agent.getClues().size(), agent.getFocusTokens());
+        if (strRerollOpts.size() > 1 && strCheck.successes() == 0) {
+            String msg = "Бой с монстром " + monsterRu + ":" + combatLog
+                    + " Проверка силы, броски " + strCheck.rolls() + " (успехов=0). Перебросить кубик или продолжить.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+        } else {
+            finishStrengthCombatRound(agent, combatLog);
+        }
+    }
+
+    private void finishStrengthCombatRound(GamePlayer agent, StringBuilder combatLog) {
+        InteractiveCombatEngine.PendingCombatState cs = pendingCombatState;
+        BoardMonster bm = cs != null ? findBoardMonster(cs.getTargetMonsterInstanceId()) : null;
+        String monsterRu = bm != null ? resolveMonsterDisplayName(bm.getDefinitionId()) : "монстром";
+        Monster monster = bm != null && monsterService != null ? monsterService.findById(bm.getDefinitionId()) : null;
+        if (cs == null || bm == null || monster == null) {
+            pendingCombatState = null;
+            advanceEncounterQueue();
+            return;
+        }
+        Monster.DerivedProfile derived = monster.resolveDerived(resolveCurrentCultistsProfile());
+        int damage = derived != null ? derived.damage() : (monster.getDamage() != null ? monster.getDamage() : 0);
+        InteractiveCombatEngine.WeaponCombatBonuses bonuses = InteractiveCombatEngine.computeCombatBonuses(agent.getAssets());
+        if (bonuses.reducesMonsterDamageBy1() && damage > 1) {
+            damage--;
+        }
+        int strSuccesses = cs.getCurrentSuccesses();
+        int healthLoss = Math.max(0, damage - strSuccesses);
+        int monsterDamage = strSuccesses;
+        String special = monster.getSpecial() != null ? monster.getSpecial().toLowerCase(Locale.ROOT) : "";
+
+        combatLog.append(" Сила ").append(cs.getCurrentRolls()).append(" (успехов=").append(strSuccesses)
+                .append("): потеря здоровья ").append(healthLoss).append(", урон монстру ").append(monsterDamage).append(".");
+
+        if (healthLoss > 0) {
+            // Maniac / Zombie Horde: may discard 1 Ally instead of losing 1 health
+            if (special.contains("discard_ally_or_lose_health") || special.contains("if_you_lose_health_discard_ally_1")) {
+                if (agent.getAssets() != null && agent.getAssets().stream().anyMatch(this::isAllyAssetId)) {
+                    discardOneAllyAssetForMythos(agent);
+                    combatLog.append(" Вместо 1 урона здоровья сброшен 1 союзник.");
+                    healthLoss = Math.max(0, healthLoss - 1);
+                }
+            }
+            if (healthLoss > 0) {
+                applyHealthDelta(agent, -healthLoss, combatLog);
+                if (special.contains("if_you_lose_health_gain_paranoia")) {
+                    pickRandomConditionByKey(agent, "paranoia", combatLog);
+                }
+            }
+        }
+        if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+            pendingCombatState = null;
+            String msg = "Бой с монстром " + monsterRu + ":" + combatLog;
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            advanceEncounterQueue();
+            return;
+        }
+
+        if (!InteractiveCombatEngine.isInvulnerable(monster, state.getMysteriesSolved())) {
+            bm.setRemainingToughness(bm.getRemainingToughness() - monsterDamage);
+        } else {
+            combatLog.append(" Монстр неуязвим, пока не разгаданы 3 тайны.");
+        }
+
+        // Star Vampire special: after Strength test roll 1 die, 5-6 defeats monster
+        if (special.contains("after_strength_test_roll_die_5_6_defeat") && bm.getRemainingToughness() > 0) {
+            int bonusDie = new java.security.SecureRandom().nextInt(6) + 1;
+            combatLog.append(" Бросок Звёздного вампира=").append(bonusDie);
+            if (bonusDie >= 5) {
+                bm.setRemainingToughness(0);
+            }
+        }
+
+        if (bm.isDefeated()) {
+            completeMonsterCombatVictory(agent, bm, monster, combatLog);
+            return;
+        }
+
+        // Vampire special: if investigator lost health and monster undefeated, monster heals 2
+        if (healthLoss > 0 && special.contains("if_lose_health_if_undefeated_monster_recover_by_2")) {
+            healBoardMonsterToFull(bm);
+            combatLog.append(" Вампир восстановил стойкость.");
+        }
+
+        pendingCombatState = null;
+        String msg = "Бой с монстром " + monsterRu + ":" + combatLog
+                + " Монстр выжил (осталось стойкости: " + bm.getRemainingToughness() + ").";
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
+        finishCombatCheckRemainingMonstersOrBonusContact(agent, combatLog);
+    }
+
+    private void completeMonsterCombatVictory(GamePlayer agent, BoardMonster bm, Monster monster, StringBuilder combatLog) {
+        String monsterRu = resolveMonsterDisplayName(bm.getDefinitionId());
+        state.getBoardMonsters().remove(bm);
+        if (!InteractiveCombatEngine.isMonsterEpic(monster) && depo != null && monsterService != null) {
+            Monster poolEntry = monsterService.getNormalMonsters().stream()
+                    .filter(m -> bm.getDefinitionId().equals(m.getId()))
+                    .findFirst()
+                    .orElse(null);
+            if (poolEntry != null) {
+                depo.returnMonster(poolEntry);
+            }
+        }
+        combatLog.append(" Побеждён монстр ").append(monsterRu).append(" (").append(bm.getDefinitionId()).append(").");
+        applyMonsterOnDefeatEffects(agent, monster, combatLog);
+        notifyMonsterDefeatedForMythos(agent, bm);
+        boolean isCultist = monster.isDerivedProfile() || isCultistMonster(bm.getDefinitionId());
+        if (isCultist && !state.isAncientOneAwakened() && isYog()) {
+            // Yog-Sothoth front sheet cultists (yog1.png):
+            // «Победив этого монстра в ходе боевого контакта, потеряйте 1 рассудок и возьмите 1 заклинание.»
+            combatLog.append(" Культист Йог-Сотота: потеряно 1 рассудок и получено 1 заклинание.");
+            applySanityDelta(agent, -1, combatLog);
+            grantRandomSpellToAgentFromDeck(agent, combatLog);
+        }
+        if (InteractiveCombatEngine.isMonsterEpic(monster)) {
+            onEpicMonsterDefeatedForMystery(monster.getName(), bm.getDefinitionId());
+        } else if (state.getActiveMysteryId() != null && !state.getActiveMysteryId().startsWith("final_")) {
+            state.addMonsterTokensOnMystery(1);
+        }
+        pendingCombatState = null;
+        String msg = "Победа в бою с монстром " + monsterRu + ":" + combatLog;
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
+        finishCombatCheckRemainingMonstersOrBonusContact(agent, combatLog);
+    }
+
+    private void applyMonsterOnDefeatEffects(GamePlayer agent, Monster monster, StringBuilder combatLog) {
+        if (agent == null || monster == null || monster.getOnDefeat() == null || monster.getOnDefeat().isBlank()) {
+            return;
+        }
+        String onDefeat = monster.getOnDefeat().trim().toLowerCase(Locale.ROOT);
+        if (onDefeat.contains("gain_axe")) {
+            grantAssetById(agent, "asset25", combatLog);
+        } else if (onDefeat.contains("gain_random_artifact")) {
+            grantRandomArtifactToAgent(agent, combatLog);
+        } else if (onDefeat.contains("recover_sanity_1")) {
+            applySanityDelta(agent, 1, combatLog);
+        } else if (onDefeat.contains("discard:cursed")) {
+            agent.getConditionIds().removeIf(c -> {
+                boolean match = c != null && (c.equalsIgnoreCase("cursed") || c.equalsIgnoreCase("condition25")
+                        || c.equalsIgnoreCase("condition16") || c.equalsIgnoreCase("condition17"));
+                if (match) {
+                    returnConditionCardToDepo(c);
+                }
+                return match;
+            });
+            combatLog.append(" Сброшено состояние Проклятие.");
+        }
+    }
+
+    private void grantAssetById(GamePlayer agent, String assetId, StringBuilder notes) {
+        if (agent == null || assetId == null || agent.getAssets() == null) {
+            return;
+        }
+        if (!agent.getAssets().contains(assetId)) {
+            agent.getAssets().add(assetId);
+            notes.append(" Получен актив: ").append(resolveAssetDisplayNameRu(assetId)).append(".");
+        }
+    }
+
+    private void grantRandomArtifactToAgent(GamePlayer agent, StringBuilder notes) {
+        if (agent == null) {
+            return;
+        }
+        if (depo != null) {
+            Artifact drawn = depo.acquireArtifact();
+            if (drawn != null && drawn.getId() != null && !drawn.getId().isBlank()) {
+                grantArtifactAlreadyTakenFromDepo(agent, drawn, notes);
+                return;
+            }
+            notes.append(" Колода артефактов пуста.");
+            return;
+        }
+        grantRandomArtifactFromPool(agent, "", notes);
+    }
+
+    private void grantRandomSpellToAgentFromDeck(GamePlayer agent, StringBuilder notes) {
+        if (agent == null) {
+            return;
+        }
+        String spellId = null;
+        if (depo != null) {
+            Spell drawn = depo.acquireSpell();
+            if (drawn != null && drawn.getId() != null && !drawn.getId().isBlank()) {
+                spellId = drawn.getId().trim();
+            }
+        }
+        if (spellId == null && spellService != null && !spellService.getSpells().isEmpty()) {
+            List<Spell> list = spellService.getSpells();
+            Spell drawn = list.get(new java.security.SecureRandom().nextInt(list.size()));
+            if (drawn != null && drawn.getId() != null && !drawn.getId().isBlank()) {
+                spellId = drawn.getId().trim();
+            }
+        }
+        if (spellId != null && agent.getSpells() != null) {
+            agent.getSpells().add(spellId);
+            notes.append(" Получено заклинание: ").append(resolveSpellDisplayNameRu(spellId)).append(".");
+        }
+    }
+
+    private void finishCombatCheckRemainingMonstersOrBonusContact(GamePlayer agent, StringBuilder combatLog) {
+        if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated()) {
+            advanceEncounterQueue();
+            return;
+        }
+        List<BoardMonster> remaining = listActiveBoardMonstersAt(agent.getLocation());
+        if (!remaining.isEmpty()) {
+            // Investigator MUST fight remaining monsters at this location (0_EH_rules.txt L776-777)
+            return;
+        }
+        // All monsters at location cleared! Grant bonus contact per 0_EH_rules.txt L782-783
+        agentsClearedMonstersForBonusContact.add(agent.getId());
+        waitingForBonusContactAfterCombat = true;
+        String updated = state.getLastPrompt() + " Локация очищена от монстров - выберите дополнительный контакт или пропустите.";
+        state.setLastPrompt(updated);
+        state.setLastOutcome(updated);
+    }
+
+    private void autoResolvePendingCombatTimeout(GamePlayer agent) {
+        InteractiveCombatEngine.PendingCombatState cs = pendingCombatState;
+        if (cs == null) {
+            advanceEncounterQueue();
+            return;
+        }
+        if (cs.getStep() == InteractiveCombatEngine.Step.WILL_REROLL) {
+            applyWillOutcomeAndProceed(agent, new StringBuilder());
+        } else if (cs.getStep() == InteractiveCombatEngine.Step.STRENGTH_REROLL) {
+            finishStrengthCombatRound(agent, new StringBuilder());
+        } else {
+            List<BoardMonster> monstersHere = listActiveBoardMonstersAt(agent.getLocation());
+            if (!monstersHere.isEmpty()) {
+                startMonsterCombatRound(agent, monstersHere.get(0));
+            } else {
+                pendingCombatState = null;
+                advanceEncounterQueue();
+            }
+        }
+    }
+
+    private boolean hasVisiblePortalAtLocation(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return false;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        for (Portal p : state.getVisiblePortals()) {
+            if (p != null && p.getCityId() != null && resolved.equals(resolveBoardLocationId(p.getCityId()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void handleOtherWorldGateEncounter(GamePlayer agent, String loc) {
+        if (!hasVisiblePortalAtLocation(loc)) {
+            state.setLastPrompt("No gate token at this location.");
+            return;
+        }
+        String resolvedLoc = resolveBoardLocationId(loc);
+        boolean ruleApplied = false;
+        boolean pausedForChoice = false;
+        if (contactDeckService != null && locationContactRuleService != null) {
+            ContactDeckService.ContactDraw draw = contactDeckService.drawFromDeckKey("another", new java.security.SecureRandom());
+            state.setLastLocationContactDeckKey(draw.deckKey());
+            state.setLastLocationContactId(draw.contactId());
+            state.setLastLocationContactAssetPath(draw.assetPath());
+            Optional<SearchContactDefinition> rule = locationContactRuleService.findRule(
+                    draw.deckKey(), draw.contactId(), resolvedLoc, "any");
+            if (rule.isPresent()) {
+                ruleApplied = true;
+                pausedForChoice = !applyContactSkillRule(
+                        agent, resolvedLoc, null, " Other World contact " + draw.contactId() + ".",
+                        rule.get(), draw.deckKey(), draw.contactId(), "another");
+            }
+        }
+        if (pausedForChoice) {
+            return;
+        }
+        // Fallback Other World Lore-1 test when no another-deck rule matched
+        if (!ruleApplied) {
+            int lorePool = Math.max(1, resolveSkillDiceFor(agent, "lore") - 1);
+            SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "lore", lorePool);
+            StringBuilder notes = new StringBuilder();
+            if (check.isSuccess()) {
+                if (closeGateAtBoardLocation(resolvedLoc)) {
+                    state.setDoom(Math.max(0, state.getDoom() - 1));
+                    onGateClosedForMystery(agent, resolvedLoc);
+                    notes.append(" Other World success (lore-1 ").append(check.rolls()).append("): closed gate at ")
+                            .append(resolvedLoc).append(", Doom -1 (").append(state.getDoom()).append("/").append(state.getMaxDoom()).append(").");
+                } else {
+                    applyRandomInvestigatorClue(agent, notes);
+                    notes.append(describeCannotCloseGateReasonRu(resolvedLoc)).append(" Вместо этого получена улика.");
+                }
+            } else {
+                applySanityDelta(agent, -2, notes);
+                notes.append(" Other World failed (lore-1 ").append(check.rolls()).append("): lost 2 Sanity.");
+            }
+            state.setLastPrompt(state.getLastPrompt() + notes);
+            state.appendLog(state.getLastPrompt());
+        }
+    }
+
+    private void onGateClosedForMystery(GamePlayer agent, String locationId) {
+        if (state.getActiveMysteryId() == null) {
+            return;
+        }
+        state.addGateTokensOnMystery(1);
+        if (state.getActiveMysteryId().startsWith("yog_myst02")) {
+            if (agent != null && agent.getSpells() != null && agent.getSpells().size() >= 2) {
+                state.addElderTokensOnCurrentMystery(1);
+            }
+        } else if (state.getActiveMysteryId().startsWith("azathoth_myst03")) {
+            if (agent != null && agent.getClues() != null && !agent.getClues().isEmpty()) {
+                agent.getClues().remove(agent.getClues().size() - 1);
+                state.addElderTokensOnCurrentMystery(1);
+                state.appendLog("Тайна «Врата открываются»: потрачена 1 улика, жетон Древних +1 на тайне.");
+            }
+        }
+        syncActiveMysteryProgressAndGoal();
+    }
+
+    private boolean isAtCurrentExpeditionLocation(String locationId) {
+        if (locationId == null || state.getCurrentExpeditionLocation() == null) {
+            return false;
+        }
+        return Objects.equals(resolveBoardLocationId(locationId), resolveBoardLocationId(state.getCurrentExpeditionLocation()));
+    }
+
+    private void handleExpeditionEncounter(GamePlayer agent, String loc) {
+        String resolvedLoc = resolveBoardLocationId(loc);
+        if (!isAtCurrentExpeditionLocation(resolvedLoc)) {
+            state.setLastPrompt("No active expedition at this location.");
+            return;
+        }
+        if (contactDeckService != null) {
+            String deckKey = "expedition:" + resolvedLoc;
+            ContactDeckService.ContactDraw draw = contactDeckService.drawFromDeckKey(deckKey, new java.security.SecureRandom());
+            state.setLastLocationContactDeckKey(draw.deckKey());
+            state.setLastLocationContactId(draw.contactId());
+            state.setLastLocationContactAssetPath(draw.assetPath());
+            String boardSpace = locationService.findById(resolvedLoc)
+                    .map(Location::getSpace)
+                    .map(EhLogic::normalizeContactSpace)
+                    .orElse("wild");
+            Optional<SearchContactDefinition> rule = locationContactRuleService != null
+                    ? locationContactRuleService.findRule(draw.deckKey(), draw.contactId(), resolvedLoc, boardSpace)
+                    : Optional.empty();
+            if (rule.isPresent()) {
+                boolean paused = !applyContactSkillRule(
+                        agent, resolvedLoc, null, " [экспедиция " + draw.contactId() + "]",
+                        rule.get(), draw.deckKey(), draw.contactId(), "expedition");
+                if (paused) {
+                    advanceExpeditionLocation();
+                    return;
+                }
+            } else {
+                // Fallback expedition lore test: pass -> gain 1 clue & 1 focus; fail -> lose 1 health
+                int lorePool = Math.max(1, resolveSkillDiceFor(agent, "lore"));
+                SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "lore", lorePool);
+                StringBuilder notes = new StringBuilder();
+                if (check.isSuccess()) {
+                    applyRandomInvestigatorClue(agent, notes);
+                    agent.addFocusTokens(1);
+                    String msg = "Экспедиция (успех) " + formatLocationPrepositionalRu(resolvedLoc)
+                            + " (броски=" + check.rolls() + ")." + notes;
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    state.appendLog(msg);
+                } else {
+                    applyHealthDelta(agent, -1, notes);
+                    String msg = "Экспедиция (провал) " + formatLocationPrepositionalRu(resolvedLoc)
+                            + " (броски=" + check.rolls() + ")." + notes;
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    state.appendLog(msg);
+                }
+            }
+        }
+        advanceExpeditionLocation();
+    }
+
+    private void advanceExpeditionLocation() {
+        advanceExpeditionLocation(true);
+    }
+
+    private void advanceExpeditionLocation(boolean logMove) {
+        String cur = state.getCurrentExpeditionLocation();
+        int idx = EXPEDITION_LOCATIONS.indexOf(cur);
+        if (idx >= 0 && !EXPEDITION_LOCATIONS.isEmpty()) {
+            String next = EXPEDITION_LOCATIONS.get((idx + 1) % EXPEDITION_LOCATIONS.size());
+            state.setCurrentExpeditionLocation(next);
+            if (logMove) {
+                state.appendLog("Жетон экспедиции перемещён в " + resolveLocationDisplayNameRu(next) + ".");
+            }
+        }
+    }
+
+    private List<GamePlayer> defeatedAlliesAtSameLocation(GamePlayer agent) {
+        if (agent == null || agent.getLocation() == null || agents == null) {
+            return List.of();
+        }
+        String loc = resolveBoardLocationId(agent.getLocation());
+        List<GamePlayer> out = new ArrayList<>();
+        for (GamePlayer other : agents) {
+            if (other == null || other.getId().equals(agent.getId())) {
+                continue;
+            }
+            if (other.isDefeated() && !other.isEliminated()
+                    && Objects.equals(loc, resolveBoardLocationId(other.getLocation()))) {
+                out.add(other);
+            }
+        }
+        return out;
+    }
+
+    /** Contact with a defeated investigator in the same space per {@code Spec/0_EH_rules.txt} L821–824, L1375–1408. */
+    private void handleDefeatedInvestigatorContact(GamePlayer rescuer, String defeatedSeatId) {
+        GamePlayer defeated = findAgentById(defeatedSeatId);
+        if (defeated == null || !defeated.isDefeated() || !Objects.equals(
+                resolveBoardLocationId(rescuer.getLocation()), resolveBoardLocationId(defeated.getLocation()))) {
+            state.setLastPrompt("Defeated investigator not at this location.");
+            return;
+        }
+        boolean sanityCause = "sanity".equalsIgnoreCase(defeated.getDefeatCause());
+        String skill = sanityCause ? "will" : "strength";
+        int pool = Math.max(1, resolveSkillDiceFor(rescuer, skill));
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(rescuer, skill, pool);
+        StringBuilder notes = new StringBuilder();
+
+        if (check.isSuccess() || !agentsUsedDefeatedRecoveryThisTurn.contains(defeated.getId())) {
+            agentsUsedDefeatedRecoveryThisTurn.add(defeated.getId());
+            // Recover retained possessions
+            if (!defeated.getRetainedAssets().isEmpty()) {
+                rescuer.getAssets().addAll(defeated.getRetainedAssets());
+                notes.append(" Recovered assets ").append(defeated.getRetainedAssets()).append(".");
+                defeated.getRetainedAssets().clear();
+            }
+            if (!defeated.getRetainedSpells().isEmpty()) {
+                rescuer.getSpells().addAll(defeated.getRetainedSpells());
+                notes.append(" Recovered spells ").append(defeated.getRetainedSpells()).append(".");
+                defeated.getRetainedSpells().clear();
+            }
+            if (!defeated.getRetainedClues().isEmpty()) {
+                rescuer.getClues().addAll(defeated.getRetainedClues());
+                notes.append(" Recovered clues ").append(defeated.getRetainedClues()).append(".");
+                defeated.getRetainedClues().clear();
+            }
+            if (!defeated.getRetainedTickets().isEmpty()) {
+                for (String t : defeated.getRetainedTickets()) {
+                    if (rescuer.getTickets().size() < 2) {
+                        rescuer.getTickets().add(t);
+                    }
+                }
+                notes.append(" Recovered tickets ").append(defeated.getRetainedTickets()).append(".");
+                defeated.getRetainedTickets().clear();
+            }
+            state.setDoom(Math.max(0, state.getDoom() - 1));
+            notes.append(" Doom -1 (").append(state.getDoom()).append("/").append(state.getMaxDoom()).append(").");
+        }
+        String msg = "Contact with defeated investigator " + defeated.getId() + " (" + skill + " " + check.rolls()
+                + ")." + notes;
+        state.setLastPrompt(msg);
+        state.appendLog(msg);
     }
 
     private EhDecision buildMythosPhaseDecision(GamePlayer chooser) {
@@ -3647,16 +9040,43 @@ public class EhLogic {
         ctx.put("phase", "mythos_choice");
         ctx.put("mythosCardId", pendingMythosCard != null ? pendingMythosCard.getId() : null);
         ctx.put("mythosCardName", pendingMythosCard != null ? pendingMythosCard.getName() : null);
+        ctx.put("mythosCardIntro", pendingMythosCard != null ? pendingMythosCard.getIntro() : null);
+        ctx.put("mythosCardEffect", pendingMythosCard != null ? pendingMythosCard.getEffect() : null);
         ctx.put("choiceKind", pendingMythosChoice.kind().name());
-        putInvestigatorConsoleSnapshot(chooser, ctx);
         List<String> options = buildMythosChoiceOptions(chooser);
+        ctx.put("mythosOptionLabels", buildMythosOptionLabels(chooser, options));
+        putInvestigatorConsoleSnapshot(chooser, ctx);
         Interraction interraction = new Interraction(
                 "interaction.mythos.title",
                 "interaction.mythos.choose",
                 options,
                 ctx);
         state.setActiveAgentId(chooser.getId());
-        state.setLastPrompt(interraction.getPrompt());
+        if (activeConditionReckoningChoice != null) {
+            String condPrompt = buildConditionReckoningPromptRu(activeConditionReckoningChoice);
+            ctx.put("mythosCardEffect", condPrompt);
+            state.setLastPrompt(condPrompt);
+        } else if (pendingMythosChoice.kind() == MythosChoiceKind.PICK_OMEN) {
+            String cardTitle = pendingMythosCard != null && pendingMythosCard.getName() != null && !pendingMythosCard.getName().isBlank()
+                    ? ("«" + pendingMythosCard.getName().trim() + "» (" + pendingMythosCard.getId() + ")")
+                    : (pendingMythosCard != null ? pendingMythosCard.getId() : "");
+            String omenPrompt = "Фаза мифа: " + cardTitle + " - ведущий сыщик ("
+                    + formatInvestigatorActorName(chooser) + ") выбирает положение жетона знамений (без роста безысходности).";
+            if (pendingMythosPromptPrefix != null && !pendingMythosPromptPrefix.isBlank()
+                    && !pendingMythosPromptPrefix.startsWith("interaction.")) {
+                state.setLastPrompt("[Контакт: " + pendingMythosPromptPrefix.trim() + "] " + omenPrompt);
+            } else {
+                state.setLastPrompt(omenPrompt);
+            }
+        } else if (pendingMythosCard != null) {
+            String cardTitle = pendingMythosCard.getName() != null && !pendingMythosCard.getName().isBlank()
+                    ? ("«" + pendingMythosCard.getName().trim() + "» (" + pendingMythosCard.getId() + ")")
+                    : pendingMythosCard.getId();
+            String effect = pendingMythosCard.getEffect() != null ? pendingMythosCard.getEffect().trim() : "";
+            state.setLastPrompt("Фаза мифа: " + cardTitle + (effect.isEmpty() ? "" : " - " + effect) + " Выберите вариант.");
+        } else {
+            state.setLastPrompt("Фаза мифа: выберите вариант.");
+        }
         return EhDecision.waitForInput(chooser.getId(), interraction, NEXT_CYCLE_DELAY_MS);
     }
 
@@ -3670,11 +9090,25 @@ public class EhLogic {
             case PICK_GATE -> buildMythosGateOptions();
             case PICK_MONSTER -> buildMythosMonsterOptions();
             case PICK_INVESTIGATOR -> buildMythosInvestigatorOptions(chooser);
+            case PICK_OMEN -> List.of(
+                    CANCEL,
+                    MYTHOS_PICK_OMEN_PREFIX + 0,
+                    MYTHOS_PICK_OMEN_PREFIX + 1,
+                    MYTHOS_PICK_OMEN_PREFIX + 2,
+                    MYTHOS_PICK_OMEN_PREFIX + 3);
         };
     }
 
     private List<String> buildMythosSelectOptions(List<String> dslOptions) {
         List<String> out = new ArrayList<>();
+        if (activeConditionReckoningChoice != null) {
+            for (String opt : dslOptions) {
+                if (opt != null && !opt.isBlank()) {
+                    out.add(opt.trim());
+                }
+            }
+            return out;
+        }
         out.add(CANCEL);
         for (String opt : dslOptions) {
             if ("group_spend_half_IC_clues".equalsIgnoreCase(opt)
@@ -3698,7 +9132,7 @@ public class EhLogic {
     private List<String> buildMythosMonsterOptions() {
         List<String> out = new ArrayList<>();
         out.add(CANCEL);
-        for (BoardMonster m : listActiveBoardMonsters()) {
+        for (BoardMonster m : listNonEpicBoardMonsters()) {
             out.add(MYTHOS_PICK_MONSTER_PREFIX + m.getInstanceId());
         }
         return out;
@@ -3737,10 +9171,30 @@ public class EhLogic {
 
     private boolean tryGroupSpendHalfInvestigatorClues() {
         int need = (investigatorCount() + 1) / 2;
-        if (!canGroupSpendHalfInvestigatorClues()) {
+        if (!canGroupSpendHalfInvestigatorClues() || agents == null) {
             return false;
         }
-        return spendInvestigatorCluesTotal(need);
+        int remaining = need;
+        List<String> spentDetails = new ArrayList<>();
+        for (GamePlayer agent : agents) {
+            if (agent == null || agent.getClues() == null || remaining <= 0) {
+                continue;
+            }
+            int spentHere = 0;
+            while (remaining > 0 && !agent.getClues().isEmpty()) {
+                agent.getClues().remove(agent.getClues().size() - 1);
+                remaining--;
+                spentHere++;
+            }
+            if (spentHere > 0) {
+                spentDetails.add(formatInvestigatorActorName(agent) + " потратил(а) " + spentHere + " ул. (осталось " + agent.getClues().size() + ")");
+            }
+        }
+        if (remaining > 0) {
+            return false;
+        }
+        lastGroupSpendCluesSummaryRu = "совместно потрачены улики (половина сыщиков): " + String.join(", ", spentDetails);
+        return true;
     }
 
     private boolean tryGroupSpendHalfCluesMinusHealthTokens(int healthTokens) {
@@ -3786,7 +9240,20 @@ public class EhLogic {
 
             @Override
             public void investigatorsLose(String reason) {
-                finishGame("defeat", reason != null ? reason : "Investigators lose.");
+                String localized = reason;
+                if (reason != null && (reason.startsWith("Mythos rumor failed:") || reason.contains("провален"))) {
+                    String cardId = extractRumorCardIdFromReason(reason);
+                    String title = describeMythosProcessTitleOnlyRu(cardId);
+                    localized = "Слух «" + title + "» (" + cardId + ") провален (на карте закончились жетоны Древних) — сыщики проиграли!";
+                    List<EhState.ActiveMythosProcess> failed = state.getActiveMythosProcesses().stream()
+                            .filter(p -> p != null && cardId.equalsIgnoreCase(p.getMythosCardId()))
+                            .toList();
+                    for (EhState.ActiveMythosProcess p : failed) {
+                        discardActiveMythosProcess(p);
+                    }
+                    state.getRumorTokens().removeIf(r -> r != null && cardId.equalsIgnoreCase(r.getRumorKey()));
+                }
+                finishGame("defeat", localized != null ? localized : "Сыщики проиграли.");
             }
         };
     }
@@ -3887,11 +9354,47 @@ public class EhLogic {
         return true;
     }
 
+    private String describeCannotCloseGateReasonRu(String locationId) {
+        if (state.isMythosGatesCloseForbidden()) {
+            String rumorDescRu = "активный слух запрещает закрывать врата";
+            if (state.getActiveMythosProcesses() != null) {
+                for (EhState.ActiveMythosProcess process : state.getActiveMythosProcesses()) {
+                    if (process != null && process.getRumorKey() != null
+                            && "non_closeable_gates".equalsIgnoreCase(process.getRumorKey().trim())) {
+                        String id = process.getMythosCardId();
+                        rumorDescRu = "действует слух «" + describeMythosProcessTitleOnlyRu(id) + "» (" + id + "), запрещающий закрывать врата";
+                        break;
+                    }
+                }
+            }
+            if (hasGateAtLocation(locationId)) {
+                return " Врата " + formatLocationPrepositionalRu(locationId) + " нельзя закрыть: " + rumorDescRu + ".";
+            }
+            return " Нет врат для закрытия (" + rumorDescRu + ").";
+        }
+        return " Нет врат для закрытия.";
+    }
+
+    private String buildRumorContactOptionLabelRu(EhState.ActiveMythosProcess process) {
+        if (process == null) {
+            return "Контакт слуха";
+        }
+        String id = process.getMythosCardId();
+        String title = describeMythosProcessTitleOnlyRu(id);
+        if (MythosRumorResolver.isContactAnother(process.getContactSpec())) {
+            return "Контакт слуха «" + title + "» (" + id + "): древний портал Му (контакт в Ином мире)";
+        }
+        if (process.getTestSkill() != null && !process.getTestSkill().isBlank()) {
+            return "Контакт слуха «" + title + "» (" + id + "): проверка " + formatSkillGenitiveRu(process.getTestSkill());
+        }
+        return "Контакт слуха «" + title + "» (" + id + ")";
+    }
+
     private boolean resolveRumorAnotherWorldContact(
             GamePlayer agent,
             EhState.ActiveMythosProcess process,
             List<String> rumorLog) {
-        if (agent == null || process == null || contactDeckService == null || locationContactRuleService == null) {
+        if (agent == null || process == null) {
             return false;
         }
         String spec = process.getContactSpec();
@@ -3903,51 +9406,80 @@ public class EhLogic {
             rumorLog.add("rumor:another:wrong_location");
             return false;
         }
-        if (!hasGateAtLocation(agent.getLocation())) {
-            rumorLog.add("rumor:another:no_gate");
-            return false;
-        }
-        String deckKey = MythosRumorResolver.contactDeckKey(spec);
-        ContactDeckService.ContactDraw draw =
-                contactDeckService.drawFromDeckKey(deckKey, new java.security.SecureRandom());
-        state.setLastLocationContactDeckKey(draw.deckKey());
-        state.setLastLocationContactId(draw.contactId());
-        state.setLastLocationContactAssetPath(draw.assetPath());
-        String contactNote = " Rumor another-world " + draw.deckKey() + "/" + draw.contactId() + ".";
-        String boardSpace = locationService.findById(agent.getLocation())
-                .map(Location::getSpace)
-                .map(EhLogic::normalizeContactSpace)
-                .orElse("");
-        Optional<SearchContactDefinition> rule = locationContactRuleService.findRule(
-                draw.deckKey(), draw.contactId(), boardLoc, boardSpace);
-        if (rule.isEmpty()) {
-            rumorLog.add("rumor:another:no_rule");
-            return false;
-        }
+        // blue/myth05.png («Расколотая реальность»): «войти в древний портал, созданный давно умершим чародеем
+        // с континента Му: он разыгрывает контакт в Ином мире» — открытые врата в локации НЕ требуются!
         String processId = process.getMythosCardId();
+        String processTitle = describeMythosProcessTitleOnlyRu(processId);
         pendingRumorMythosProcess = process;
         pendingRumorProcess = process;
         pendingRumorLog = rumorLog;
-        boolean advance = applyContactSkillRule(
-                agent,
-                boardLoc,
-                null,
-                contactNote,
-                rule.get(),
-                draw.deckKey(),
-                draw.contactId(),
-                "rumor_another");
-        rumorLog.add("rumor:another:contact:" + draw.contactId());
-        if (pendingRumorChoice != null || hasPendingContactChoiceFor(agent)) {
-            return true;
+        if (contactDeckService != null && locationContactRuleService != null) {
+            String deckKey = MythosRumorResolver.contactDeckKey(spec);
+            ContactDeckService.ContactDraw draw =
+                    contactDeckService.drawFromDeckKey(deckKey, new java.security.SecureRandom());
+            state.setLastLocationContactDeckKey(draw.deckKey());
+            state.setLastLocationContactId(draw.contactId());
+            state.setLastLocationContactAssetPath(draw.assetPath());
+            String contactNote = " [древний портал Му — контакт в Ином мире " + draw.deckKey() + "/" + draw.contactId() + "]";
+            String boardSpace = locationService.findById(agent.getLocation())
+                    .map(Location::getSpace)
+                    .map(EhLogic::normalizeContactSpace)
+                    .orElse("");
+            Optional<SearchContactDefinition> rule = locationContactRuleService.findRule(
+                    draw.deckKey(), draw.contactId(), boardLoc, boardSpace);
+            if (rule.isPresent()) {
+                boolean advance = applyContactSkillRule(
+                        agent,
+                        boardLoc,
+                        null,
+                        contactNote,
+                        rule.get(),
+                        draw.deckKey(),
+                        draw.contactId(),
+                        "rumor_another");
+                rumorLog.add("rumor:another:contact:" + draw.contactId());
+                if (pendingRumorChoice != null || hasPendingContactChoiceFor(agent)) {
+                    return true;
+                }
+                if (!advance) {
+                    return true;
+                }
+                if (pendingRumorMythosProcess != null
+                        && pendingRumorMythosProcess.getMythosCardId().equals(processId)) {
+                    pendingRumorMythosProcess = null;
+                }
+                pendingRumorProcess = null;
+                pendingRumorLog = null;
+                return false;
+            }
         }
-        if (!advance) {
-            return true;
+        // Fallback Other World Lore-1 test for ancient Mu portal when contactDeckService/rule is unavailable
+        int lorePool = Math.max(1, resolveSkillDiceFor(agent, "lore") - 1);
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "lore", lorePool);
+        StringBuilder notes = new StringBuilder();
+        String locRu = resolveLocationDisplayNameRu(boardLoc);
+        if (check.isSuccess()) {
+            EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess;
+            if (rumor != null && rumor.getMythosCardId().equals(processId)) {
+                solveActiveMythosProcess(rumor, rumorLog);
+                pendingRumorMythosProcess = null;
+                notes.append(" Древний портал Му (знание-1 ").append(check.rolls())
+                        .append("): контакт в Ином мире удался — слух «").append(processTitle)
+                        .append("» (").append(processId).append(") прекращён!");
+                state.getVisiblePortals().removeIf(p -> p != null && p.getCityId() != null
+                        && resolveBoardLocationId(boardLoc).equals(resolveBoardLocationId(p.getCityId())));
+            }
+        } else {
+            applySanityDelta(agent, -2, notes);
+            notes.append(" Древний портал Му (знание-1 ").append(check.rolls())
+                    .append("): проверка провалена, потеряно 2 рассудка — слух «")
+                    .append(processTitle).append("» (").append(processId).append(") в локации ")
+                    .append(locRu).append(" остаётся в игре.");
         }
-        if (pendingRumorMythosProcess != null
-                && pendingRumorMythosProcess.getMythosCardId().equals(processId)) {
-            pendingRumorMythosProcess = null;
-        }
+        String msg = "Контакт слуха «" + processTitle + "» (" + processId + ") в локации " + locRu + ":" + notes;
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
         pendingRumorProcess = null;
         pendingRumorLog = null;
         return false;
@@ -4029,7 +9561,14 @@ public class EhLogic {
         if (pendingRumorProcess == null) {
             pendingRumorProcess = pendingRumorMythosProcess;
         }
-        notes.append(" Выберите: закрыть врата (снять слух) или взять улику.");
+        boolean isAnotherRumor = pendingRumorProcess != null
+                && MythosRumorResolver.isContactAnother(pendingRumorProcess.getContactSpec());
+        if (isAnotherRumor) {
+            String title = describeMythosProcessTitleOnlyRu(pendingRumorProcess.getMythosCardId());
+            notes.append(" Выберите: прекратить слух «").append(title).append("» вместо закрытия врат или взять улику.");
+        } else {
+            notes.append(" Выберите: закрыть врата (снять слух) или взять улику.");
+        }
         return true;
     }
 
@@ -4102,14 +9641,23 @@ public class EhLogic {
             }
             case CLUE_OR_CLOSE_GATE -> {
                 StringBuilder notes = new StringBuilder();
+                EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess != null ? pendingRumorMythosProcess : pendingRumorProcess;
                 if (RUMOR_CLOSE_GATE.equalsIgnoreCase(choice)) {
-                    if (closeGateAtBoardLocation(agent.getLocation())) {
+                    if (rumor != null && MythosRumorResolver.isContactAnother(rumor.getContactSpec())) {
+                        String title = describeMythosProcessTitleOnlyRu(rumor.getMythosCardId());
+                        String rid = rumor.getMythosCardId();
+                        ops.solveProcess(rumor, log);
+                        pendingRumorMythosProcess = null;
+                        solved = true;
+                        notes.append(" Слух «").append(title).append("» (").append(rid).append(") прекращён вместо закрытия врат.");
+                    } else if (closeGateAtBoardLocation(agent.getLocation())) {
                         notes.append(" Врата закрыты.");
-                        EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess;
                         if (rumor != null) {
                             ops.solveProcess(rumor, log);
                             solved = true;
                         }
+                    } else {
+                        notes.append(describeCannotCloseGateReasonRu(agent.getLocation()));
                     }
                 } else if (RUMOR_GAIN_CLUE.equalsIgnoreCase(choice)) {
                     applyGrantInvestigatorClue(agent, "random", notes);
@@ -4120,7 +9668,10 @@ public class EhLogic {
                     return;
                 }
                 pendingRumorMythosProcess = null;
-                state.setLastPrompt(state.getLastPrompt() + notes);
+                String outcomeMsg = "Контакт слуха:" + notes;
+                state.setLastPrompt(outcomeMsg);
+                state.setLastOutcome(outcomeMsg);
+                state.appendLog(outcomeMsg);
             }
             default -> {
             }
@@ -4150,14 +9701,55 @@ public class EhLogic {
             List<String> log,
             boolean solved) {
         String id = process != null ? process.getMythosCardId() : "?";
-        String loc = agent != null ? agent.getLocation() : "?";
-        if (solved) {
-            state.setLastPrompt("Rumor solved at " + loc + ": " + id + " (" + String.join(", ", log) + ").");
-        } else {
-            state.setLastPrompt("Rumor encounter at " + loc + " failed or declined: " + id
-                    + " (" + String.join(", ", log) + ").");
+        String title = describeMythosProcessTitleOnlyRu(id);
+        String loc = agent != null ? resolveLocationDisplayNameRu(agent.getLocation()) : "?";
+        String existingPrompt = state.getLastPrompt();
+        if (solved && existingPrompt != null && existingPrompt.contains("прекращён слух")) {
+            state.setLastOutcome(existingPrompt);
+            state.appendLog(existingPrompt);
+            clearRumorEncounterState();
+            return;
         }
+        String msg;
+        if (solved) {
+            msg = "Контакт слуха «" + title + "» (" + id + ") в локации " + loc + " успешен — слух прекращён.";
+        } else {
+            String reasonRu = describeRumorEncounterFailureRu(log);
+            msg = "Контакт слуха «" + title + "» (" + id + ") в локации " + loc + ": " + reasonRu;
+        }
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
         clearRumorEncounterState();
+    }
+
+    private String describeRumorEncounterFailureRu(List<String> log) {
+        if (log != null) {
+            for (String entry : log) {
+                if (entry == null) continue;
+                String t = entry.trim().toLowerCase(Locale.ROOT);
+                if (t.startsWith("rumor:another:no_gate")) {
+                    return "в этой локации нет открытых врат — контакт не состоялся, слух остаётся в игре.";
+                }
+                if (t.startsWith("rumor:another:wrong_location")) {
+                    return "сыщик находится не в локации слуха — контакт не состоялся.";
+                }
+                if (t.startsWith("rumor:another:no_rule")) {
+                    return "не удалось найти правило карты контакта в Ином мире — слух остаётся в игре.";
+                }
+                if (t.startsWith("rumor:test:")) {
+                    String body = entry.trim().substring("rumor:test:".length());
+                    return "проверка (" + body + ") провалена — слух остаётся в игре.";
+                }
+                if (t.contains("declined") || t.contains("отмен")) {
+                    return "сыщик отказался от выполнения контакта — слух остаётся в игре.";
+                }
+                if (t.contains("no_clue") || t.contains("cannot_afford")) {
+                    return "недостаточно улик для выполнения условия слуха — слух остаётся в игре.";
+                }
+            }
+        }
+        return "контакт не привёл к прекращению слуха — слух остаётся в игре.";
     }
 
     private void clearRumorEncounterState() {
@@ -4354,17 +9946,37 @@ public class EhLogic {
             return 0;
         }
         int players = investigatorCount();
-        Optional<Monster> normal = monsterService.getNormalMonsters().stream()
-                .filter(m -> definitionId.equals(m.getId()))
-                .findFirst();
-        if (normal.isPresent()) {
-            return normal.get().calculateToughness(players);
+        Monster monster = monsterService.findById(definitionId);
+        if (monster == null) {
+            return 0;
         }
-        return monsterService.getEpicMonsters().stream()
-                .filter(m -> definitionId.equals(m.getId()))
-                .findFirst()
-                .map(m -> m.calculateToughness(players))
-                .orElse(0);
+        return calculateBoardMonsterToughness(monster, players);
+    }
+
+    private int calculateBoardMonsterToughness(Monster monster, int investigatorCount) {
+        if (monster == null) {
+            return 1;
+        }
+        int players = Math.max(1, investigatorCount);
+        if (monster.isDerivedProfile()) {
+            Monster.DerivedProfile cultists = resolveCurrentCultistsProfile();
+            if (cultists != null) {
+                return Math.max(1, cultists.toughness());
+            }
+            Monster.DerivedProfile fallback = monster.resolveDerived(null);
+            return fallback != null ? Math.max(1, fallback.toughness()) : 1;
+        }
+        return Math.max(1, monster.calculateToughness(players));
+    }
+
+    private Monster.DerivedProfile resolveCurrentCultistsProfile() {
+        if (ancientOneService == null || state == null || state.getAncientOneId() == null) {
+            return null;
+        }
+        boolean awakened = state.isAncientOneAwakened();
+        return ancientOneService.findById(state.getAncientOneId())
+                .map(ao -> awakened ? ao.getAwakenedCultistsProfile() : ao.getCultistsProfile())
+                .orElse(null);
     }
 
     private String resolveMonsterEpicName(String definitionId) {
@@ -4403,9 +10015,14 @@ public class EhLogic {
         MythosGameOps ops = createMythosGameOps();
         List<String> log = pendingMythosAppliedLog != null ? pendingMythosAppliedLog : new ArrayList<>();
 
+        if (activeConditionReckoningChoice != null) {
+            handleConditionReckoningChoice(agent, choice, log);
+            return;
+        }
+
         if (CANCEL.equalsIgnoreCase(choice)) {
             pendingMythosChoice = null;
-            state.setLastPrompt("Mythos choice cancelled.");
+            state.setLastPrompt("Выбор в фазе Мифа отменён.");
             state.setLastSelectedAction("CANCEL");
             completeMythosPhaseAfterChoice();
             return;
@@ -4457,22 +10074,44 @@ public class EhLogic {
                 }
                 String instanceId = choice.substring(MYTHOS_PICK_MONSTER_PREFIX.length()).trim();
                 BoardMonster target = findBoardMonster(instanceId);
-                if (target == null) {
+                if (target == null || target.isDefeated()) {
                     state.setLastPrompt("interaction.mythos.invalidChoice");
                     state.setLastSelectedAction("INVALID");
                     return;
                 }
+                if (!isNonEpicBoardMonster(target)) {
+                    state.setLastPrompt("Эпического монстра нельзя сбросить с поля по правилам.");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
                 int tough = target.getRemainingToughness();
-                ops.discardBoardMonster(instanceId);
+                String mName = resolveMonsterDisplayName(target.getDefinitionId());
+                String locName = resolveLocationDisplayNameRu(target.getLocationId());
+                state.getBoardMonsters().remove(target);
+                returnNormalMonsterToDepo(target.getDefinitionId());
+                String cardLabel = pendingMythosCard != null && pendingMythosCard.getName() != null
+                        ? ("«" + pendingMythosCard.getName().trim() + "»")
+                        : "";
+                String discardSummary = "Сброшен монстр " + mName + " в " + locName + " (стойкость " + tough + ").";
                 log.add("select_discard_monster:" + instanceId);
+                StringBuilder inlineNotes = new StringBuilder();
                 if (pending.afterPickInlineExpr() != null && !pending.afterPickInlineExpr().isBlank()) {
                     if ("lose_health:discarded_monster_toughness".equalsIgnoreCase(pending.afterPickInlineExpr())) {
+                        int hpBefore = agent.getCurrentHealth();
                         ops.loseHealth(agent, tough);
+                        int hpAfter = agent.getCurrentHealth();
+                        String hpMsg = formatInvestigatorActorName(agent);
+                        inlineNotes.append(" ").append(hpMsg).append(" теряет ").append(tough)
+                                .append(" здоровья (").append(hpBefore).append(" -> ").append(hpAfter)
+                                .append("/").append(agent.getMaxHealth()).append(").");
                         log.add("lose_health:discarded_monster_toughness:" + tough);
                     } else {
                         executor.applyInlineExpr(pending.afterPickInlineExpr(), agent, ops, log);
                     }
                 }
+                String eventMsg = "Миф " + cardLabel + ": " + discardSummary + inlineNotes;
+                state.appendLog(eventMsg);
+                state.setLastOutcome(eventMsg);
             }
             case PICK_INVESTIGATOR -> {
                 if (!choice.startsWith(MYTHOS_PICK_INVESTIGATOR_PREFIX)) {
@@ -4490,6 +10129,31 @@ public class EhLogic {
                 ops.applyDelayed(picked);
                 log.add("delayed:" + picked.getId());
             }
+            case PICK_OMEN -> {
+                if (CANCEL.equalsIgnoreCase(choice)) {
+                    log.add("omen_kept:" + state.getCurrentOmenTrackIndex());
+                    break;
+                }
+                if (!choice.startsWith(MYTHOS_PICK_OMEN_PREFIX)) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+                try {
+                    int idx = Integer.parseInt(choice.substring(MYTHOS_PICK_OMEN_PREFIX.length()).trim());
+                    if (idx < 0 || idx >= OmenTrack.POSITION_SYMBOLS.size()) {
+                        state.setLastPrompt("interaction.mythos.invalidChoice");
+                        state.setLastSelectedAction("INVALID");
+                        return;
+                    }
+                    state.setCurrentOmenTrackIndex(idx);
+                    log.add("set_omen:" + idx);
+                } catch (NumberFormatException ex) {
+                    state.setLastPrompt("interaction.mythos.invalidChoice");
+                    state.setLastSelectedAction("INVALID");
+                    return;
+                }
+            }
             default -> {
             }
         }
@@ -4502,8 +10166,142 @@ public class EhLogic {
         completeMythosPhaseAfterChoice();
     }
 
+    private void handleConditionReckoningChoice(GamePlayer agent, String choice, List<String> log) {
+        PendingConditionReckoningChoice active = activeConditionReckoningChoice;
+        String chosenToken;
+        if (choice != null && choice.regionMatches(true, 0, RECKONING_CONDITION_PREFIX, 0, RECKONING_CONDITION_PREFIX.length())) {
+            chosenToken = choice.substring(RECKONING_CONDITION_PREFIX.length()).trim();
+        } else if (choice != null && !CANCEL.equalsIgnoreCase(choice) && !choice.isBlank()) {
+            chosenToken = choice.trim();
+        } else {
+            // On cancel/timeout, prefer non-catastrophic option (detained test / increase_doom_1) over clue spend or dark pact.
+            chosenToken = active.options().stream()
+                    .filter(o -> "test".equalsIgnoreCase(o) || "increase_doom_1".equalsIgnoreCase(o))
+                    .findFirst()
+                    .orElse(active.options().get(active.options().size() - 1));
+        }
+
+        String condRu = resolveConditionDisplayNameRu(active.conditionId());
+        StringBuilder outcome = new StringBuilder("Расплата состояния \"").append(condRu).append("\": ");
+        if (active.detainedSkillTestRaw() != null && !active.detainedSkillTestRaw().isBlank()) {
+            if ("spend_clue".equalsIgnoreCase(chosenToken) && agent.getClues() != null && !agent.getClues().isEmpty()) {
+                String spentId = agent.getClues().remove(agent.getClues().size() - 1);
+                outcome.append("потрачена улика ").append(spentId != null && !spentId.isBlank() ? spentId : "1");
+                log.add("reckoning:condition:" + active.conditionId() + ":spent_clue:" + spentId);
+            } else {
+                int hpBefore = agent.getCurrentHealth();
+                int sanBefore = agent.getCurrentSanity();
+                List<String> condsBefore = agent.getConditionIds() != null ? new ArrayList<>(agent.getConditionIds()) : List.of();
+                String rawTest = active.detainedSkillTestRaw().trim();
+                String skillKey = parseReckoningSkillKey(rawTest);
+                int mod = parseReckoningSkillModifier(rawTest);
+                int rawSucc = runReckoningSkillTest(agent, skillKey);
+                int succ = Math.max(0, rawSucc + mod);
+                log.add("reckoning:condition:" + active.conditionId() + ":test:" + rawTest + ":successes=" + succ);
+                String testGenRu = formatSkillGenitiveRu(skillKey) + (mod < 0 ? " " + mod : "");
+                if (succ > 0) {
+                    outcome.append("проверка ").append(testGenRu).append(" пройдена (успехов: ").append(succ).append(")");
+                } else {
+                    List<String> failLog = new ArrayList<>();
+                    if (isNonBlank(active.detainedFailureRaw())) {
+                        ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+                        executor.executeConditionTokensPublic(agent, active.detainedFailureRaw(), createReckoningGameOps(), failLog);
+                    }
+                    List<String> failDetails = new ArrayList<>();
+                    if (agent.getCurrentHealth() != hpBefore) {
+                        failDetails.add("здоровье " + hpBefore + " -> " + agent.getCurrentHealth() + "/" + agent.getMaxHealth());
+                    }
+                    if (agent.getCurrentSanity() != sanBefore) {
+                        failDetails.add("рассудок " + sanBefore + " -> " + agent.getCurrentSanity() + "/" + agent.getMaxSanity());
+                    }
+                    List<String> condsNow = agent.getConditionIds() != null ? agent.getConditionIds() : List.of();
+                    for (String added : condsNow) {
+                        if (!condsBefore.contains(added)) {
+                            failDetails.add("получено " + resolveConditionDisplayNameRu(added));
+                        }
+                    }
+                    outcome.append("проверка ").append(testGenRu).append(" провалена (успехов: 0)");
+                    if (!failDetails.isEmpty()) {
+                        outcome.append(", ").append(String.join(", ", failDetails));
+                    }
+                    log.addAll(failLog);
+                }
+            }
+        } else if ("gain_dark_pact".equalsIgnoreCase(chosenToken)) {
+            StringBuilder condNotes = new StringBuilder();
+            pickRandomConditionByKey(agent, "dark_pact", condNotes);
+            outcome.append("получено состояние Тёмный пакт").append(condNotes);
+            log.add("reckoning:condition:" + active.conditionId() + ":choice:gain_dark_pact:" + agent.getId());
+        } else if ("increase_doom_1".equalsIgnoreCase(chosenToken)) {
+            int before = state.getDoom();
+            int next = Math.min(state.getMaxDoom(), before + 1);
+            state.setDoom(next);
+            outcome.append("безысходность +1 (").append(next).append("/").append(state.getMaxDoom()).append(")");
+            log.add("reckoning:condition:" + active.conditionId() + ":choice:increase_doom_1:" + agent.getId());
+        } else {
+            ReckoningExecutor executor = reckoningExecutor != null ? reckoningExecutor : new ReckoningExecutor();
+            executor.executeConditionTokenPublic(agent, chosenToken, createReckoningGameOps(), log);
+            outcome.append("применён эффект ").append(chosenToken);
+        }
+        if (active.discardConditionAfter() && agent.getConditionIds() != null) {
+            boolean removed = agent.getConditionIds().removeIf(c -> active.conditionId().equalsIgnoreCase(c));
+            if (removed) {
+                returnConditionCardToDepo(active.conditionId());
+                outcome.append(", состояние сброшено");
+            }
+        }
+        outcome.append(".");
+        String msg = outcome.toString();
+        state.appendLog(msg);
+        String prevOutcomeBeforeCond = state.getLastOutcome();
+        if (prevOutcomeBeforeCond != null && prevOutcomeBeforeCond.contains("(до выбора)")) {
+            state.setLastOutcome(prevOutcomeBeforeCond.trim() + " " + msg);
+        } else {
+            state.setLastOutcome(msg);
+        }
+        log.add(msg);
+
+        activeConditionReckoningChoice = null;
+        pendingMythosChoice = null;
+        state.setLastSelectedAction(choice != null ? choice : (RECKONING_CONDITION_PREFIX + chosenToken));
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        completeMythosPhaseAfterChoice();
+    }
+
+    private static String parseReckoningSkillKey(String rawTest) {
+        if (rawTest == null || rawTest.isBlank()) {
+            return "will";
+        }
+        String s = rawTest.trim().toLowerCase(Locale.ROOT);
+        int idx = s.indexOf('-');
+        return idx > 0 ? s.substring(0, idx).trim() : s;
+    }
+
+    private static int parseReckoningSkillModifier(String rawTest) {
+        if (rawTest == null || rawTest.isBlank()) {
+            return 0;
+        }
+        String s = rawTest.trim().toLowerCase(Locale.ROOT);
+        int idx = s.indexOf('-');
+        if (idx > 0 && idx + 1 < s.length()) {
+            return -parseIntSafe(s.substring(idx + 1).trim(), 1);
+        }
+        return 0;
+    }
+
     private void autoApplyPendingMythosChoice(GamePlayer agent) {
         if (pendingMythosChoice == null) {
+            return;
+        }
+        if (activeConditionReckoningChoice != null) {
+            String safeOpt = activeConditionReckoningChoice.options().stream()
+                    .filter(o -> "increase_doom_1".equalsIgnoreCase(o))
+                    .findFirst()
+                    .orElse(activeConditionReckoningChoice.options().get(activeConditionReckoningChoice.options().size() - 1));
+            handleConditionReckoningChoice(agent, RECKONING_CONDITION_PREFIX + safeOpt,
+                    pendingMythosAppliedLog != null ? pendingMythosAppliedLog : new ArrayList<>());
             return;
         }
         String auto = switch (pendingMythosChoice.kind()) {
@@ -4519,13 +10317,14 @@ public class EhLogic {
                 yield gates.isEmpty() ? CANCEL : MYTHOS_PICK_GATE_PREFIX + gates.get(0);
             }
             case PICK_MONSTER -> {
-                List<BoardMonster> monsters = listActiveBoardMonsters();
+                List<BoardMonster> monsters = listNonEpicBoardMonsters();
                 yield monsters.isEmpty() ? CANCEL : MYTHOS_PICK_MONSTER_PREFIX + monsters.get(0).getInstanceId();
             }
             case PICK_INVESTIGATOR -> {
                 GamePlayer pick = headlessPickInvestigatorForDelayed(agent);
                 yield pick == null ? CANCEL : MYTHOS_PICK_INVESTIGATOR_PREFIX + pick.getId();
             }
+            case PICK_OMEN -> MYTHOS_PICK_OMEN_PREFIX + state.getCurrentOmenTrackIndex();
         };
         handleMythosPhaseChoice(agent, auto);
     }
@@ -4542,6 +10341,9 @@ public class EhLogic {
     }
 
     private EhDecision buildContactPhaseDecision(GamePlayer current) {
+        if (pendingContactSkillReroll != null && pendingContactSkillReroll.agentId.equals(current.getId())) {
+            return buildContactSkillRerollDecision(current);
+        }
         if (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(current.getId())) {
             return buildRumorChoiceDecision(current);
         }
@@ -4669,11 +10471,19 @@ public class EhLogic {
         }
         if (pendingOmenTrackChoice != null && pendingOmenTrackChoice.agentId().equals(current.getId())) {
             List<Integer> indices = listOmenTrackChoiceIndices(pendingOmenTrackChoice.filterRaw());
+            List<String> omenOpts = buildOmenTrackChoiceOptions(indices);
+            List<Map<String, Object>> omenLabels = new ArrayList<>();
+            omenLabels.add(mythosOrActionOptionMeta(CANCEL, "Отмена"));
+            for (int idx : indices) {
+                String optId = PICK_OMEN_TRACK_PREFIX + idx;
+                omenLabels.add(mythosOrActionOptionMeta(optId, "Поставить знамение: " + formatOmenTrackOptionLabel(idx)));
+            }
             Map<String, Object> ctx = new HashMap<>();
             ctx.put("phase", "omen_track_choice");
             ctx.put("currentOmenTrackIndex", state.getCurrentOmenTrackIndex());
             ctx.put("currentOmen", state.getCurrentOmen());
-            ctx.put("omenTrackOptions", buildOmenTrackChoiceOptions(indices));
+            ctx.put("omenTrackOptions", omenOpts);
+            ctx.put("optionLabels", omenLabels);
             putInvestigatorConsoleSnapshot(current, ctx);
             logger.info(
                     "Contact move_omen_no_doom pending: agent={} filter={} options={}",
@@ -4683,10 +10493,11 @@ public class EhLogic {
             Interraction interraction = new Interraction(
                     "interaction.contact.omenTrackChoice.title",
                     "interaction.contact.omenTrackChoice.choose",
-                    buildOmenTrackChoiceOptions(indices),
+                    omenOpts,
                     ctx);
             state.setActiveAgentId(current.getId());
-            state.setLastPrompt(interraction.getPrompt());
+            state.setLastPrompt("Выберите деление круга знамений (без роста безысходности): "
+                    + indices.stream().map(EhLogic::formatOmenTrackOptionLabel).reduce((a, b) -> a + "; " + b).orElse("") + ".");
             return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
         }
         if (pendingClueOrRandomSpell != null
@@ -4913,51 +10724,184 @@ public class EhLogic {
             state.setLastPrompt(interraction.getPrompt());
             return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
         }
+        if (pendingMysterySpendClueOffer != null && pendingMysterySpendClueOffer.agentId().equals(current.getId())) {
+            PendingMysterySpendClueOffer offer = pendingMysterySpendClueOffer;
+            int have = current.getClues() != null ? current.getClues().size() : 0;
+            List<String> opts = List.of(MYSTERY_SPEND_CLUE_DECLINE, MYSTERY_SPEND_CLUE_ACCEPT);
+            Map<String, Object> ctx = new HashMap<>();
+            ctx.put("phase", "mystery_spend_clue_optional");
+            ctx.put("currentLocation", current.getLocation());
+            ctx.put("optionLabels", List.of(
+                    mythosOrActionOptionMeta(MYSTERY_SPEND_CLUE_DECLINE, "Не тратить улики (жетон Древних остаётся на поле)"),
+                    mythosOrActionOptionMeta(MYSTERY_SPEND_CLUE_ACCEPT,
+                            "Потратить " + offer.cluesToSpend() + " ул. и положить 1 жетон Древних на карту тайны (у вас: " + have + ")")));
+            putInvestigatorConsoleSnapshot(current, ctx);
+            Interraction interraction = new Interraction(
+                    "interaction.contact.mysterySpendClue.title",
+                    "interaction.contact.mysterySpendClue.choose",
+                    opts,
+                    ctx);
+            state.setActiveAgentId(current.getId());
+            state.setLastPrompt(offer.preNotes() + " Успех! Вы можете потратить " + offer.cluesToSpend()
+                    + " ул., чтобы положить 1 жетон Древних на карту тайны «" + offer.mysteryTitleRu() + "» (у вас улик: " + have + ").");
+            return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+        }
         if (pendingSearchOffer != null && pendingSearchOffer.agentId().equals(current.getId())) {
+            String offerRaw = pendingSearchOffer.optionalOfferRaw();
+            boolean isDarkPactTtka = offerRaw != null
+                    && (offerRaw.toLowerCase(Locale.ROOT).contains("dark_pact_ttka_halot")
+                            || offerRaw.toLowerCase(Locale.ROOT).contains("acquire(dark_pact"));
+            String acceptOpt = isDarkPactTtka ? SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA : SEARCH_CONTACT_ACCEPT_OFFER;
+            String declineOpt = isDarkPactTtka ? SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER : SEARCH_CONTACT_DECLINE_OFFER;
+            String acceptLabel;
+            if (isDarkPactTtka) {
+                acceptLabel = "Принять Тёмный пакт и взять артефакт Т'тка Халот";
+            } else {
+                acceptLabel = buildSearchOfferAcceptLabelRu(offerRaw);
+            }
             Map<String, Object> ctx = new HashMap<>();
             ctx.put("phase", "search_contact_optional");
-            ctx.put("optionalOfferRaw", pendingSearchOffer.optionalOfferRaw());
+            ctx.put("optionalOfferRaw", offerRaw != null ? offerRaw : "");
+            ctx.put("optionalOfferSummaryRu", acceptLabel);
             ctx.put("currentLocation", current.getLocation());
+            ctx.put("optionLabels", List.of(
+                    mythosOrActionOptionMeta(acceptOpt, acceptLabel),
+                    mythosOrActionOptionMeta(declineOpt, "Отказаться")));
             putInvestigatorConsoleSnapshot(current, ctx);
             Interraction interraction = new Interraction(
                     "interaction.searchContact.optional.title",
-                    "interaction.searchContact.contact05_sea.darkPactPrompt",
-                    List.of(SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA, SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER),
+                    "interaction.searchContact.optional.choose",
+                    List.of(acceptOpt, declineOpt),
                     ctx);
             state.setActiveAgentId(current.getId());
-            state.setLastPrompt(interraction.getPrompt());
+            state.setLastPrompt("Предложение контакта: " + acceptLabel + ". Согласиться или отказаться.");
             return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+        }
+        if (pendingCombatState != null && pendingCombatState.getAgentId().equals(current.getId())) {
+            return buildPendingCombatDecision(current);
+        }
+        if (pendingClairvoyanceLocationChoice != null && pendingClairvoyanceLocationChoice.agentId().equals(current.getId())) {
+            return buildClairvoyanceLocationDecision(current);
         }
         String loc = current.getLocation();
         List<String> optionIds = new ArrayList<>();
         List<Map<String, Object>> contactMeta = new ArrayList<>();
-        if (hasMonstersAtLocation(loc)) {
+        List<BoardMonster> monstersHere = listActiveBoardMonstersAt(loc);
+        boolean usedBonusContact = agentsClearedMonstersForBonusContact.contains(current.getId());
+        boolean ignoringMonsters = agentsIgnoringMonstersForContact.contains(current.getId());
+        boolean monstersMustBeFought = !monstersHere.isEmpty() && !usedBonusContact && !ignoringMonsters;
+        if (monstersMustBeFought) {
+            for (BoardMonster bm : monstersHere) {
+                String optId = InteractiveCombatEngine.fightOptionId(bm);
+                optionIds.add(optId);
+                String mName = resolveMonsterDisplayName(bm.getDefinitionId());
+                contactMeta.add(contactOptionMeta(optId,
+                        "Бой с монстром: " + mName + " (стойкость " + bm.getRemainingToughness() + ")"));
+            }
             optionIds.add(CONTACT_COMBAT_PENDING);
-            contactMeta.add(contactOptionMeta(CONTACT_COMBAT_PENDING, "Resolve encounters (combat pipeline pending)"));
+            contactMeta.add(contactOptionMeta(CONTACT_COMBAT_PENDING, "Сразиться с ближайшим монстром в этой локации"));
+            addAvailableContactSpellOptions(current, true, optionIds, contactMeta);
         } else {
-            optionIds.add(CONTACT_LOCATION);
-            contactMeta.add(contactOptionMeta(CONTACT_LOCATION, "Location encounter (city / wilderness deck — stub)"));
+            boolean canHaveNormalContact = monstersHere.isEmpty() || ignoringMonsters;
+            boolean atCurrentExpedition = isAtCurrentExpeditionLocation(loc);
+            String resolvedLoc = resolveBoardLocationId(loc);
+            String deckKeyHere = contactDeckService != null
+                    ? contactDeckService.resolveDeckKeyForBoardLocation(loc).orElse("")
+                    : "";
+            boolean expeditionDeckSameAsLocation = atCurrentExpedition
+                    && deckKeyHere.equalsIgnoreCase("expedition:" + resolvedLoc);
+            if (canHaveNormalContact && !expeditionDeckSameAsLocation) {
+                optionIds.add(CONTACT_LOCATION);
+                String locContactLabel = deckKeyHere.startsWith("expedition:")
+                        ? ("Контакт в локации: " + resolveLocationDisplayNameRu(loc) + " (экспедиционная колода [" + deckKeyHere + "])")
+                        : ("Контакт в локации: " + resolveLocationDisplayNameRu(loc) + " (колода [" + deckKeyHere + "])");
+                contactMeta.add(contactOptionMeta(CONTACT_LOCATION, locContactLabel));
+            }
             activeRumorProcessForAgent(current).ifPresent(process -> {
                 optionIds.add(CONTACT_RUMOR_MYTHOS);
-                String label = "Rumor encounter";
-                if (process.getMythosCardId() != null) {
-                    label = "Rumor: " + process.getMythosCardId();
-                }
+                String label = buildRumorContactOptionLabelRu(process);
                 contactMeta.add(contactOptionMeta(CONTACT_RUMOR_MYTHOS, label));
             });
             if (hasVisibleClueAtLocation(loc)) {
                 optionIds.add(CONTACT_RESEARCH_CLUE);
-                contactMeta.add(contactOptionMeta(CONTACT_RESEARCH_CLUE, "Clue token — research (observation check)"));
+                String searchDeck = resolveResearchSearchDeckFolder();
+                contactMeta.add(contactOptionMeta(CONTACT_RESEARCH_CLUE,
+                        "Исследовать улику (поисковый контакт, колода " + searchDeck + ")"));
+            }
+            if (hasVisiblePortalAtLocation(loc)) {
+                optionIds.add(CONTACT_OTHER_WORLD_GATE);
+                contactMeta.add(contactOptionMeta(CONTACT_OTHER_WORLD_GATE, "Войти во врата (контакт в Ином мире)"));
+            }
+            if (atCurrentExpedition) {
+                optionIds.add(CONTACT_EXPEDITION);
+                String expLocName = resolveLocationDisplayNameRu(state.getCurrentExpeditionLocation());
+                String expLabel = expeditionDeckSameAsLocation
+                        ? ("Экспедиционный контакт (" + expLocName + ", переместит жетон экспедиции)")
+                        : ("Экспедиционный контакт (" + expLocName + ")");
+                contactMeta.add(contactOptionMeta(CONTACT_EXPEDITION, expLabel));
+            }
+            if (canHaveNormalContact && hasActiveMysteryTokenAtLocation(loc)) {
+                optionIds.add(CONTACT_MYSTERY);
+                Mystery curMyst = findCurrentMystery();
+                String mTitle = MysteryRuleEvaluator.mysteryTitleRu(state.getActiveMysteryId());
+                int clueCount = current.getClues() != null ? current.getClues().size() : 0;
+                int needClues = cluesNeededForActiveMysteryContact(curMyst);
+                boolean optCluesForTest = isOptionalSpendCluesAfterMysteryTest(curMyst, state.getActiveMysteryId());
+                String reqHint;
+                if (optCluesForTest) {
+                    reqHint = "для жетона Древних нужно 2 ул., у вас: " + clueCount + ")";
+                } else if (needClues > 0 && clueCount < needClues) {
+                    reqHint = "нужно улик: " + needClues + ", у вас " + clueCount + " - недостаточно улик)";
+                } else {
+                    reqHint = "у вас улик: " + clueCount + ")";
+                }
+                contactMeta.add(contactOptionMeta(CONTACT_MYSTERY,
+                        "Контакт тайны («" + mTitle + "», " + reqHint));
+            }
+            // Yog-Sothoth Final Mystery «Ключ и Врата» (yog2.png):
+            // «Если разгаданы 3 тайны, сыщик, находящийся в локации с вратами, в качестве контакта может бросить вызов Йог-Сототу — вступить в особый контакт „Ключ и Врата“.»
+            if (canHaveNormalContact
+                    && state.isAncientOneAwakened()
+                    && isYog()
+                    && state.getMysteriesSolved() >= state.getMysteriesToWin()
+                    && hasVisiblePortalAtLocation(loc)) {
+                optionIds.add(CONTACT_KEY_AND_GATE);
+                int halfIc = Math.max(1, state.getFinalMysteryGoal());
+                contactMeta.add(contactOptionMeta(CONTACT_KEY_AND_GATE,
+                        "Особый контакт «Ключ и Врата» (вызов Йог-Сототу; жетоны Древних на листе: "
+                                + state.getElderTokensOnAncientOneSheet() + "/" + halfIc + ")"));
+            }
+            for (GamePlayer defeatedAlly : defeatedAlliesAtSameLocation(current)) {
+                String optId = CONTACT_DEFEATED_INVESTIGATOR_PREFIX + defeatedAlly.getId();
+                optionIds.add(optId);
+                contactMeta.add(contactOptionMeta(optId,
+                        "Контакт с побеждённым сыщиком (" + defeatedAlly.getId() + ", причина=" + defeatedAlly.getDefeatCause() + ")"));
+            }
+            if (waitingForBonusContactAfterCombat) {
+                optionIds.add(CONTACT_PASS);
+                contactMeta.add(contactOptionMeta(CONTACT_PASS, "Пропустить дополнительный контакт после боя"));
+            } else if (ignoringMonsters) {
+                optionIds.add(CONTACT_PASS);
+                contactMeta.add(contactOptionMeta(CONTACT_PASS, "Пропустить контакт после «Туманы Р'льеха»"));
+            }
+            addAvailableContactSpellOptions(current, false, optionIds, contactMeta);
+            if (optionIds.isEmpty()) {
+                optionIds.add(CONTACT_PASS);
+                contactMeta.add(contactOptionMeta(CONTACT_PASS, "Пропустить контакт"));
             }
         }
         Map<String, Object> ctx = new HashMap<>();
         ctx.put("phase", "encounter");
         ctx.put("contactOptions", contactMeta);
         ctx.put("currentLocation", loc);
-        ctx.put("visibleClueLocations", visibleClueLocations());
+        ctx.put("currentLocationName", resolveLocationDisplayNameRu(loc));
         ctx.put("activeMysteryId", state.getActiveMysteryId());
         ctx.put("activeMysteryProgress", state.getActiveMysteryProgress());
         ctx.put("activeMysteryGoal", state.getActiveMysteryGoal());
+        ctx.put("bonusContactAfterCombat", waitingForBonusContactAfterCombat);
+        if (ignoringMonsters) {
+            ctx.put("ignoringMonstersForContact", true);
+        }
         putInvestigatorConsoleSnapshot(current, ctx);
         Interraction interraction = new Interraction(
                 "interaction.contact.title",
@@ -4965,7 +10909,7 @@ public class EhLogic {
                 optionIds,
                 ctx);
         state.setActiveAgentId(current.getId());
-        state.setLastPrompt(interraction.getPrompt());
+        state.setLastPrompt("Фаза контактов (" + resolveLocationDisplayNameRu(loc) + "): выберите контакт.");
         return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
     }
 
@@ -4977,6 +10921,18 @@ public class EhLogic {
     }
 
     private void handleContactPhaseChoice(GamePlayer agent, String choice) {
+        if (pendingContactSkillReroll != null && pendingContactSkillReroll.agentId.equals(agent.getId())) {
+            handleContactSkillRerollChoice(agent, choice);
+            return;
+        }
+        if (pendingCombatState != null && pendingCombatState.getAgentId().equals(agent.getId())) {
+            handlePendingCombatChoice(agent, choice);
+            return;
+        }
+        if (pendingClairvoyanceLocationChoice != null && pendingClairvoyanceLocationChoice.agentId().equals(agent.getId())) {
+            handleClairvoyanceLocationChoice(agent, choice);
+            return;
+        }
         if (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(agent.getId())) {
             handleRumorChoice(agent, choice);
             return;
@@ -5126,9 +11082,18 @@ public class EhLogic {
         }
 
         if (pendingOmenTrackChoice != null && pendingOmenTrackChoice.agentId().equals(agent.getId())) {
+            String prevOutcome = state.getLastOutcome();
+            if (prevOutcome == null || prevOutcome.isBlank() || prevOutcome.startsWith("interaction.")) {
+                prevOutcome = null;
+            }
             if (CANCEL.equalsIgnoreCase(choice != null ? choice.trim() : "")) {
                 pendingOmenTrackChoice = null;
-                state.setLastPrompt("Выбор деления круга знамений отменён.");
+                String cancelMsg = "Выбор деления круга знамений отменён.";
+                state.setLastPrompt(cancelMsg);
+                state.setLastOutcome((prevOutcome != null && !prevOutcome.isBlank() && !prevOutcome.startsWith("interaction."))
+                        ? (prevOutcome + " " + cancelMsg)
+                        : cancelMsg);
+                state.appendLog(cancelMsg);
                 state.setLastSelectedAction("CANCEL");
             } else {
                 Integer idx = omenTrackIndexFromPickChoice(choice);
@@ -5141,7 +11106,12 @@ public class EhLogic {
                 StringBuilder notes = new StringBuilder();
                 applyOmenTrackPosition(idx, notes);
                 pendingOmenTrackChoice = null;
-                state.setLastPrompt("Круг знамений обновлён." + notes);
+                String updateMsg = "Круг знамений обновлён." + notes;
+                state.setLastPrompt(updateMsg);
+                state.setLastOutcome((prevOutcome != null && !prevOutcome.isBlank() && !prevOutcome.startsWith("interaction."))
+                        ? (prevOutcome + " " + updateMsg)
+                        : updateMsg);
+                state.appendLog(updateMsg);
                 state.setLastSelectedAction(choice);
             }
             if (state.getStatus() == EhStatus.FINISHED) {
@@ -5164,8 +11134,10 @@ public class EhLogic {
                     return;
                 }
                 agent.setLocation(dest);
+                StringBuilder entryNotes = new StringBuilder();
+                onInvestigatorEnteredLocation(agent, dest, entryNotes);
                 pendingChosenAdjacentMove = null;
-                state.setLastPrompt("Переход в соседнюю локацию: " + dest + ".");
+                state.setLastPrompt("Переход в соседнюю локацию: " + dest + "." + entryNotes);
                 state.setLastSelectedAction(choice);
             }
             if (state.getStatus() == EhStatus.FINISHED) {
@@ -5485,9 +11457,59 @@ public class EhLogic {
             state.setLastPrompt("Навык улучшен по контакту." + notes);
             state.setLastSelectedAction(choice);
             if (state.getStatus() == EhStatus.FINISHED) {
+                pendingBranchedSecondSection = null;
                 return;
             }
             if (hasPendingContactChoiceFor(agent)) {
+                return;
+            }
+            if (pendingBranchedSecondSection != null && pendingBranchedSecondSection.agentId().equals(agent.getId())) {
+                if (resumePendingBranchedSecondSection(agent)) {
+                    advanceEncounterQueue();
+                }
+                return;
+            }
+            advanceEncounterQueue();
+            return;
+        }
+
+        if (pendingMysterySpendClueOffer != null && pendingMysterySpendClueOffer.agentId().equals(agent.getId())) {
+            PendingMysterySpendClueOffer offer = pendingMysterySpendClueOffer;
+            pendingMysterySpendClueOffer = null;
+            if (MYSTERY_SPEND_CLUE_ACCEPT.equalsIgnoreCase(choice != null ? choice.trim() : "")) {
+                List<String> hand = agent.getClues();
+                if (hand == null || hand.size() < offer.cluesToSpend()) {
+                    String msg = "Контакт тайны «" + offer.mysteryTitleRu() + "»: недостаточно улик (нужно "
+                            + offer.cluesToSpend() + "). Жетон Древних остался на поле.";
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    state.appendLog(msg);
+                } else {
+                    for (int i = 0; i < offer.cluesToSpend(); i++) {
+                        hand.remove(hand.size() - 1);
+                    }
+                    boolean removedBoardLoc = removeMysteryElderTokenAtLocation(offer.locationId());
+                    state.addElderTokensOnCurrentMystery(1);
+                    syncActiveMysteryProgressAndGoal();
+                    String msg = "Контакт тайны «" + offer.mysteryTitleRu() + "» " + formatLocationPrepositionalRu(offer.locationId())
+                            + ": " + offer.preNotes() + " Потрачено улик: " + offer.cluesToSpend() + " (осталось " + hand.size() + ")."
+                            + (removedBoardLoc ? " Жетон Древних перенесён на карту тайны" : " Жетон Древних добавлен на карту тайны")
+                            + " (" + state.getElderTokensOnCurrentMystery() + "/" + state.getActiveMysteryGoal() + ").";
+                    state.setLastPrompt(msg);
+                    state.setLastOutcome(msg);
+                    state.appendLog(msg);
+                }
+                state.setLastSelectedAction(MYSTERY_SPEND_CLUE_ACCEPT);
+            } else {
+                String msg = "Контакт тайны «" + offer.mysteryTitleRu() + "» " + formatLocationPrepositionalRu(offer.locationId())
+                        + ": " + offer.preNotes() + " Вы решили не тратить " + offer.cluesToSpend()
+                        + " ул. — жетон Древних остался на поле.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
+                state.setLastSelectedAction(MYSTERY_SPEND_CLUE_DECLINE);
+            }
+            if (state.getStatus() == EhStatus.FINISHED) {
                 return;
             }
             advanceEncounterQueue();
@@ -5495,9 +11517,9 @@ public class EhLogic {
         }
 
         if (pendingSearchOffer != null && pendingSearchOffer.agentId().equals(agent.getId())) {
-            if (SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA.equals(choice)) {
+            if (SEARCH_CONTACT_ACCEPT_DARK_PACT_TTKA.equals(choice) || SEARCH_CONTACT_ACCEPT_OFFER.equals(choice)) {
                 resolvePendingSearchOffer(agent, true);
-            } else if (SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER.equals(choice)) {
+            } else if (SEARCH_CONTACT_DECLINE_DARK_PACT_OFFER.equals(choice) || SEARCH_CONTACT_DECLINE_OFFER.equals(choice)) {
                 resolvePendingSearchOffer(agent, false);
             } else {
                 state.setLastPrompt("interaction.contact.invalidChoice");
@@ -5515,15 +11537,88 @@ public class EhLogic {
             return;
         }
 
-        if (monsters) {
+        if (choice != null && choice.regionMatches(true, 0, CAST_CONTACT_SPELL_PREFIX, 0, CAST_CONTACT_SPELL_PREFIX.length())) {
+            String spellId = choice.substring(CAST_CONTACT_SPELL_PREFIX.length()).trim();
+            castContactPhaseSpell(agent, spellId);
+            return;
+        }
+
+        if (choice != null && choice.regionMatches(true, 0, InteractiveCombatEngine.PREFIX_FIGHT_MONSTER, 0,
+                InteractiveCombatEngine.PREFIX_FIGHT_MONSTER.length())) {
+            String instanceId = InteractiveCombatEngine.parseFightOptionId(choice);
+            List<BoardMonster> monstersHere = listActiveBoardMonstersAt(loc);
+            BoardMonster target = monstersHere.stream()
+                    .filter(m -> m.getInstanceId().equals(instanceId))
+                    .findFirst()
+                    .orElse(null);
+            if (target == null) {
+                state.setLastPrompt("Monster not found at this location.");
+                state.setLastSelectedAction("INVALID");
+                return;
+            }
+            startMonsterCombatRound(agent, target);
+            state.setLastSelectedAction(choice);
+            return;
+        }
+
+        if (monsters && !agentsClearedMonstersForBonusContact.contains(agent.getId())
+                && !agentsIgnoringMonstersForContact.contains(agent.getId())) {
             if (CONTACT_COMBAT_PENDING.equals(choice)) {
-                state.setLastPrompt("Encounter: combat is required (full combat pipeline still pending).");
+                List<BoardMonster> monstersHere = listActiveBoardMonstersAt(loc);
+                if (monstersHere.isEmpty()) {
+                    advanceEncounterQueue();
+                    return;
+                }
+                startMonsterCombatRound(agent, monstersHere.get(0));
                 state.setLastSelectedAction(CONTACT_COMBAT_PENDING);
-                advanceEncounterQueue();
                 return;
             }
             state.setLastPrompt("interaction.contact.invalidChoice");
             state.setLastSelectedAction("INVALID");
+            return;
+        }
+
+        if (CONTACT_PASS.equals(choice)) {
+            waitingForBonusContactAfterCombat = false;
+            state.setLastPrompt("Сыщик " + formatAgentDisplayName(agent.getId()) + " пропустил контакт.");
+            state.setLastSelectedAction(CONTACT_PASS);
+            advanceEncounterQueue();
+            return;
+        }
+
+        if (CONTACT_OTHER_WORLD_GATE.equals(choice)) {
+            handleOtherWorldGateEncounter(agent, loc);
+            state.setLastSelectedAction(CONTACT_OTHER_WORLD_GATE);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            if (!hasPendingContactChoiceFor(agent)) {
+                advanceEncounterQueue();
+            }
+            return;
+        }
+
+        if (CONTACT_EXPEDITION.equals(choice)) {
+            handleExpeditionEncounter(agent, loc);
+            state.setLastSelectedAction(CONTACT_EXPEDITION);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            if (!hasPendingContactChoiceFor(agent)) {
+                advanceEncounterQueue();
+            }
+            return;
+        }
+
+        if (choice != null && choice.regionMatches(true, 0, CONTACT_DEFEATED_INVESTIGATOR_PREFIX, 0,
+                CONTACT_DEFEATED_INVESTIGATOR_PREFIX.length())) {
+            String allySeatId = choice.substring(CONTACT_DEFEATED_INVESTIGATOR_PREFIX.length()).trim();
+            handleDefeatedInvestigatorContact(agent, allySeatId);
+            state.setLastSelectedAction(choice);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            advanceEncounterQueue();
             return;
         }
 
@@ -5557,6 +11652,28 @@ public class EhLogic {
             return;
         }
 
+        if (CONTACT_MYSTERY.equals(choice)) {
+            boolean resolved = handleMysteryTokenContact(agent, loc);
+            state.setLastSelectedAction(CONTACT_MYSTERY);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            if (resolved && !hasPendingContactChoiceFor(agent)) {
+                advanceEncounterQueue();
+            }
+            return;
+        }
+
+        if (CONTACT_KEY_AND_GATE.equals(choice)) {
+            handleKeyAndGateContact(agent, loc);
+            state.setLastSelectedAction(CONTACT_KEY_AND_GATE);
+            if (state.getStatus() == EhStatus.FINISHED) {
+                return;
+            }
+            advanceEncounterQueue();
+            return;
+        }
+
         if (CONTACT_LOCATION.equals(choice)) {
             final boolean[] advanceEncounter = {true};
             if (contactDeckService != null) {
@@ -5570,8 +11687,7 @@ public class EhLogic {
                                     state.setLastLocationContactDeckKey(draw.deckKey());
                                     state.setLastLocationContactId(draw.contactId());
                                     state.setLastLocationContactAssetPath(draw.assetPath());
-                                    String contactNote = " Location contact " + draw.deckKey() + "/" + draw.contactId()
-                                            + " (" + draw.assetPath() + ").";
+                                    String contactNote = " [карта " + draw.deckKey() + "/" + draw.contactId() + "]";
                                     String boardSpace = locationService.findById(loc)
                                             .map(Location::getSpace)
                                             .map(EhLogic::normalizeContactSpace)
@@ -5593,24 +11709,25 @@ public class EhLogic {
                                                         draw.contactId(),
                                                         "location");
                                     } else {
-                                        state.setLastPrompt("Location contact at "
-                                                + loc
-                                                + ": "
-                                                + draw.assetPath()
-                                                + " [deck="
-                                                + draw.deckKey()
-                                                + ", "
-                                                + draw.contactId()
-                                                + "] (no rule in "
-                                                + LocationContactRuleService.propertiesFileName(draw.deckKey())
-                                                + " for branch "
-                                                + boardLoc
-                                                + ").");
+                                        String msg = "Контакт в локации " + formatLocationPrepositionalRu(loc)
+                                                + ": " + draw.deckKey() + "/" + draw.contactId() + " (нет правила для ветки "
+                                                + boardLoc + ").";
+                                        state.setLastPrompt(msg);
+                                        state.setLastOutcome(msg);
+                                        state.appendLog(msg);
                                     }
                                 },
-                                () -> state.setLastPrompt("Location contact: no deck mapping for " + loc + "."));
+                                () -> {
+                                    String msg = "Контакт в локации: нет колоды для " + resolveLocationDisplayNameRu(loc) + ".";
+                                    state.setLastPrompt(msg);
+                                    state.setLastOutcome(msg);
+                                    state.appendLog(msg);
+                                });
             } else {
-                state.setLastPrompt("Encounter: location deck resolved (stub — ContactDeckService not wired).");
+                String msg = "Контакт в локации " + formatLocationPrepositionalRu(loc) + " (колода не подключена).";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
             }
             state.setLastSelectedAction(CONTACT_LOCATION);
             if (advanceEncounter[0]) {
@@ -5646,7 +11763,11 @@ public class EhLogic {
             return false;
         }
         String id = agent.getId();
-        return (pendingSkillImprove != null && pendingSkillImprove.agentId().equals(id))
+        return (pendingContactSkillReroll != null && pendingContactSkillReroll.agentId.equals(id))
+                || (pendingCombatState != null && pendingCombatState.getAgentId().equals(id))
+                || (pendingClairvoyanceLocationChoice != null && pendingClairvoyanceLocationChoice.agentId().equals(id))
+                || (pendingMysterySpendClueOffer != null && pendingMysterySpendClueOffer.agentId().equals(id))
+                || (pendingSkillImprove != null && pendingSkillImprove.agentId().equals(id))
                 || (pendingRumorChoice != null && pendingRumorChoice.agentId().equals(id))
                 || (pendingSpellChoice != null && pendingSpellChoice.agentId().equals(id))
                 || (pendingLocationMonsterDamage != null && pendingLocationMonsterDamage.agentId().equals(id))
@@ -5664,6 +11785,342 @@ public class EhLogic {
                 || (pendingDiscardChosenMadness != null && pendingDiscardChosenMadness.agentId().equals(id))
                 || (pendingDiscardChosenCondition != null && pendingDiscardChosenCondition.agentId().equals(id))
                 || (pendingSpawnClueChosenLocation != null && pendingSpawnClueChosenLocation.agentId().equals(id));
+    }
+
+    private void addAvailableContactSpellOptions(
+            GamePlayer agent,
+            boolean monstersMustBeFought,
+            List<String> optionIds,
+            List<Map<String, Object>> contactMeta) {
+        if (agent == null || agent.getSpells() == null || agent.getSpells().isEmpty()) {
+            return;
+        }
+        if (agentsUsedContactSpellsThisEncounter.contains(agent.getId())) {
+            return;
+        }
+        boolean hasVisibleBoardClue = state.getVisibleClues() != null && !state.getVisibleClues().isEmpty();
+        Set<String> seen = new HashSet<>();
+        for (String rawId : agent.getSpells()) {
+            if (rawId == null || rawId.isBlank()) {
+                continue;
+            }
+            String spellId = rawId.trim();
+            if (!seen.add(spellId.toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            Spell spell = spellService != null ? spellService.findById(spellId) : null;
+            if (spell == null || !"contact".equalsIgnoreCase(spell.getPhase())) {
+                continue;
+            }
+            String optId = CAST_CONTACT_SPELL_PREFIX + spellId;
+            if (isMistsOfRlyehSpell(spellId, spell)) {
+                if (monstersMustBeFought) {
+                    optionIds.add(optId);
+                    contactMeta.add(contactOptionMeta(optId,
+                            "Заклинание «Туманы Р'льеха» (" + spellId + "): проверка Наблюдения — при успехе выбрать контакт без боя с монстрами"));
+                }
+            } else if (isClairvoyanceSpell(spellId, spell)) {
+                if (hasVisibleBoardClue) {
+                    optionIds.add(optId);
+                    contactMeta.add(contactOptionMeta(optId,
+                            "Заклинание «Ясновидение» (" + spellId + "): проверка Воли — при успехе поисковый контакт в локации с уликой (игнорируя монстров)"));
+                }
+            }
+        }
+    }
+
+    private static boolean isMistsOfRlyehSpell(String spellId, Spell spell) {
+        if ("spell09".equalsIgnoreCase(spellId) || "spell10".equalsIgnoreCase(spellId)) {
+            return true;
+        }
+        if (spell == null || spell.getName() == null) {
+            return false;
+        }
+        String n = spell.getName().trim().toLowerCase(Locale.ROOT);
+        return "mists_of_rlyeh".equals(n) || "туманы р'льеха".equals(n);
+    }
+
+    private static boolean isClairvoyanceSpell(String spellId, Spell spell) {
+        if ("spell01".equalsIgnoreCase(spellId) || "spell02".equalsIgnoreCase(spellId)) {
+            return true;
+        }
+        if (spell == null || spell.getName() == null) {
+            return false;
+        }
+        String n = spell.getName().trim().toLowerCase(Locale.ROOT);
+        return "clairvoyance".equals(n) || "ясновидение".equals(n);
+    }
+
+    private EhDecision buildClairvoyanceLocationDecision(GamePlayer current) {
+        List<String> clueLocs = visibleClueLocations();
+        List<String> allowed = pendingClairvoyanceLocationChoice != null
+                ? pendingClairvoyanceLocationChoice.clueLocationIds()
+                : clueLocs;
+        List<String> options = new ArrayList<>();
+        List<Map<String, Object>> optionLabels = new ArrayList<>();
+        for (String locId : allowed) {
+            if (locId == null || locId.isBlank()) {
+                continue;
+            }
+            String optId = CONTACT_CLAIRVOYANCE_PREFIX + locId;
+            options.add(optId);
+            String locName = resolveLocationDisplayNameRu(locId);
+            boolean hasMonsters = hasMonstersAtLocation(locId);
+            String lbl = "Поисковый контакт (Ясновидение): " + locName
+                    + (hasMonsters ? " [монстры в локации игнорируются]" : "");
+            optionLabels.add(mythosOrActionOptionMeta(optId, lbl));
+        }
+        if (options.isEmpty()) {
+            options.add(CONTACT_PASS);
+            optionLabels.add(mythosOrActionOptionMeta(CONTACT_PASS, "Нет доступных улик на поле — пропустить контакт"));
+        }
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "contact_clairvoyance_choice");
+        ctx.put("clueLocationIds", allowed);
+        ctx.put("optionLabels", optionLabels);
+        ctx.put("currentLocation", current.getLocation());
+        ctx.put("currentLocationName", resolveLocationDisplayNameRu(current.getLocation()));
+        putInvestigatorConsoleSnapshot(current, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.contact.title",
+                "Ясновидение: выберите локацию с уликой для поискового контакта (монстры игнорируются).",
+                options,
+                ctx);
+        state.setActiveAgentId(current.getId());
+        state.setLastPrompt("Ясновидение: выберите локацию с уликой для поискового контакта.");
+        return EhDecision.waitForInput(current.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void castContactPhaseSpell(GamePlayer agent, String spellId) {
+        if (agent == null) {
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        if (spellId == null || spellId.isBlank() || agent.getSpells() == null || !agent.getSpells().contains(spellId)) {
+            String msg = "Заклинание " + resolveSpellDisplayNameRu(spellId) + " отсутствует в руке.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        if (agentsUsedContactSpellsThisEncounter.contains(agent.getId())) {
+            String msg = "Сыщик " + formatInvestigatorActorName(agent) + " уже использовал заклинание в этой фазе контактов.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        Spell spell = spellService != null ? spellService.findById(spellId) : null;
+        if (spell == null || !"contact".equalsIgnoreCase(spell.getPhase())) {
+            String msg = "Заклинание " + resolveSpellDisplayNameRu(spellId) + " нельзя разыграть в фазе контактов.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        boolean isMists = isMistsOfRlyehSpell(spellId, spell);
+        boolean isClairvoy = isClairvoyanceSpell(spellId, spell);
+        List<BoardMonster> monstersHere = listActiveBoardMonstersAt(agent.getLocation());
+        boolean usedBonusContact = agentsClearedMonstersForBonusContact.contains(agent.getId());
+        boolean ignoringMonsters = agentsIgnoringMonstersForContact.contains(agent.getId());
+        if (isMists && (monstersHere.isEmpty() || usedBonusContact || ignoringMonsters)) {
+            String msg = "Заклинание «Туманы Р'льеха» (" + spellId + ") применяется, когда в вашей локации есть монстры.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        List<String> boardClueLocs = visibleClueLocations();
+        if (isClairvoy && boardClueLocs.isEmpty()) {
+            String msg = "Заклинание «Ясновидение» (" + spellId + "): на поле нет улик для выбора.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+
+        agentsUsedContactSpellsThisEncounter.add(agent.getId());
+        String normalizedSpellId = spellId.trim();
+        state.setLastSelectedAction(CAST_CONTACT_SPELL_PREFIX + normalizedSpellId);
+
+        SpellCastingService.SpellTestSpec spec = SpellCastingService.parseSpellTest(spell.getTest());
+        int baseDice = Math.max(1, resolveSkillDiceFor(agent, spec.skill()));
+        SpellCastingService.ContactSpellCastResult res = spellCastingService.castContactSpell(agent, normalizedSpellId, baseDice);
+
+        String spellNameRu = resolveSpellDisplayNameRu(normalizedSpellId);
+        String skillGenRu = formatSkillGenitiveRu(res.skillKey());
+        String who = formatInvestigatorActorName(agent);
+        StringBuilder msg = new StringBuilder();
+        msg.append("Сыщик ").append(who).append(" разыграл заклинание ").append(spellNameRu)
+                .append(" (проверка ").append(skillGenRu)
+                .append(", броски=").append(res.castRolls())
+                .append(", успехов=").append(res.castSuccesses()).append(" из ").append(res.requiredSuccesses())
+                .append(") — ").append(res.castSucceeded() ? "успех" : "провал").append(".");
+        msg.append(" Оборот карты (").append(res.backSideEffectRu()).append(").");
+
+        StringBuilder effectNotes = new StringBuilder();
+        if (res.healthDelta() != 0) {
+            applyHealthDelta(agent, res.healthDelta(), effectNotes);
+        }
+        if (!agent.isDefeated() && !agent.isEliminated() && res.sanityDelta() != 0) {
+            applySanityDelta(agent, res.sanityDelta(), effectNotes);
+        }
+        if (res.conditionToGainAlias() != null && !res.conditionToGainAlias().isBlank()) {
+            applyContactSpellConditionGain(agent, res.conditionToGainAlias(), effectNotes);
+        }
+        if (res.discardSpellInsteadOfCondition()) {
+            if (agent.getSpells() != null) {
+                agent.getSpells().remove(normalizedSpellId);
+            }
+            if (agent.getFlippedSpellIds() != null) {
+                agent.getFlippedSpellIds().remove(normalizedSpellId);
+            }
+        } else if (agent.getFlippedSpellIds() != null) {
+            // Двусторонняя карта: «Затем переверните эту карту» — возвращается лицом вверх в руку.
+            agent.getFlippedSpellIds().remove(normalizedSpellId);
+        }
+        for (int i = 0; i < res.cluesToGain(); i++) {
+            applyRandomInvestigatorClue(agent, effectNotes);
+        }
+        if (!effectNotes.isEmpty()) {
+            msg.append(effectNotes);
+        }
+
+        logger.info("Contact spell cast: agent={} spell={} skill={} rolls={} successes={} passed={}",
+                agent.getId(), normalizedSpellId, res.skillKey(), res.castRolls(), res.castSuccesses(), res.castSucceeded());
+
+        if (state.getStatus() == EhStatus.FINISHED || agent.isDefeated() || agent.isEliminated()) {
+            String fullMsg = msg.toString().trim();
+            state.setLastPrompt(fullMsg);
+            state.setLastOutcome(fullMsg);
+            state.appendLog(fullMsg);
+            if (state.getStatus() != EhStatus.FINISHED) {
+                advanceEncounterQueue();
+            }
+            return;
+        }
+
+        if (isMists) {
+            if (res.castSucceeded()) {
+                agentsIgnoringMonstersForContact.add(agent.getId());
+                msg.append(" Монстры в локации игнорируются в этом контакте — выберите доступный контакт.");
+            } else {
+                msg.append(" Туман не сработал — необходимо вступить в бой с монстром в локации.");
+            }
+            String fullMsg = msg.toString().trim();
+            state.setLastPrompt(fullMsg);
+            state.setLastOutcome(fullMsg);
+            state.appendLog(fullMsg);
+            return;
+        }
+
+        if (isClairvoy) {
+            if (res.castSucceeded()) {
+                pendingClairvoyanceLocationChoice = new PendingClairvoyanceLocationChoice(agent.getId(), boardClueLocs);
+                msg.append(" Выберите локацию с уликой для поискового контакта (монстры игнорируются).");
+            } else {
+                msg.append(" Ясновидение не сработало — выберите контакт как обычно.");
+            }
+            String fullMsg = msg.toString().trim();
+            state.setLastPrompt(fullMsg);
+            state.setLastOutcome(fullMsg);
+            state.appendLog(fullMsg);
+        }
+    }
+
+    private void handleClairvoyanceLocationChoice(GamePlayer agent, String choice) {
+        PendingClairvoyanceLocationChoice pending = pendingClairvoyanceLocationChoice;
+        if (pending == null || agent == null) {
+            return;
+        }
+        String raw = choice != null ? choice.trim() : "";
+        if (CONTACT_PASS.equalsIgnoreCase(raw)) {
+            pendingClairvoyanceLocationChoice = null;
+            state.setLastSelectedAction(CONTACT_PASS);
+            advanceEncounterQueue();
+            return;
+        }
+        String targetRaw = raw.regionMatches(true, 0, CONTACT_CLAIRVOYANCE_PREFIX, 0, CONTACT_CLAIRVOYANCE_PREFIX.length())
+                ? raw.substring(CONTACT_CLAIRVOYANCE_PREFIX.length()).trim()
+                : raw;
+        String resolvedTarget = resolveBoardLocationId(targetRaw);
+        if (resolvedTarget == null || !pending.clueLocationIds().contains(resolvedTarget)) {
+            String msg = "Неверная локация для Ясновидения. Выберите локацию с уликой: "
+                    + String.join(", ", pending.clueLocationIds().stream().map(this::resolveLocationDisplayNameRu).toList()) + ".";
+            state.setLastPrompt(msg);
+            state.setLastSelectedAction("INVALID");
+            return;
+        }
+        pendingClairvoyanceLocationChoice = null;
+        String prevOutcome = state.getLastOutcome();
+        boolean advance = applyResearchClueAtLocation(agent, resolvedTarget);
+        String resMsg = state.getLastPrompt();
+        if (prevOutcome != null && !prevOutcome.isBlank() && !prevOutcome.startsWith("interaction.")
+                && resMsg != null && !resMsg.isBlank() && !resMsg.contains("Ясновидение")) {
+            String combined = prevOutcome.trim() + " -> Ясновидение (" + resolveLocationDisplayNameRu(resolvedTarget) + "): " + resMsg.trim();
+            state.setLastPrompt(combined);
+            state.setLastOutcome(combined);
+        }
+        state.setLastSelectedAction(CONTACT_CLAIRVOYANCE_PREFIX + resolvedTarget);
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        if (advance && !hasPendingContactChoiceFor(agent)) {
+            advanceEncounterQueue();
+        }
+    }
+
+    private void autoApplyPendingClairvoyanceLocation(GamePlayer agent) {
+        PendingClairvoyanceLocationChoice pending = pendingClairvoyanceLocationChoice;
+        pendingClairvoyanceLocationChoice = null;
+        if (pending == null || agent == null || pending.clueLocationIds().isEmpty()) {
+            state.setLastPrompt("Ясновидение (таймаут): нет доступных локаций с уликой.");
+            return;
+        }
+        String firstLoc = pending.clueLocationIds().get(0);
+        boolean advance = applyResearchClueAtLocation(agent, firstLoc);
+        String note = "Ясновидение (таймаут): выбран поисковый контакт в локации "
+                + resolveLocationDisplayNameRu(firstLoc) + ".";
+        state.setLastPrompt(note + " " + (state.getLastPrompt() != null ? state.getLastPrompt() : ""));
+        state.setLastOutcome(state.getLastPrompt());
+        state.setLastSelectedAction(CONTACT_CLAIRVOYANCE_PREFIX + firstLoc);
+        if (!advance) {
+            // Keep any pending follow-up contact choice (e.g. search offer) intact.
+            return;
+        }
+    }
+
+    private void applyContactSpellConditionGain(GamePlayer agent, String conditionAlias, StringBuilder notes) {
+        if (agent == null || conditionAlias == null || conditionAlias.isBlank()) {
+            return;
+        }
+        String id;
+        String ruName;
+        if ("paranoia".equalsIgnoreCase(conditionAlias)) {
+            id = findConditionIdByNameOrDefault("paranoia", "condition06");
+            ruName = "Паранойя";
+        } else {
+            id = findConditionIdByNameOrDefault("hallucinations", "condition07");
+            ruName = "Галлюцинации";
+        }
+        if (agent.getConditionIds() != null && !agent.getConditionIds().contains(id)) {
+            agent.getConditionIds().add(id);
+            if (notes != null) {
+                notes.append(" Получено состояние: ").append(ruName).append(" (").append(id).append(").");
+            }
+        }
+    }
+
+    private String findConditionIdByNameOrDefault(String nameKey, String defaultId) {
+        if (conditionService != null) {
+            for (Condition c : conditionService.getConditions()) {
+                if (c != null && c.getId() != null && c.getName() != null
+                        && nameKey.equalsIgnoreCase(c.getName().trim())) {
+                    return c.getId().trim();
+                }
+            }
+        }
+        return defaultId;
     }
 
     private boolean isCityLocation(String locationId) {
@@ -5693,19 +12150,19 @@ public class EhLogic {
         if (locationId == null || locationId.isBlank() || definitionId == null || definitionId.isBlank()) {
             return;
         }
-        String loc = locationService.resolveBoardLocationId(locationId);
+        String loc = locationService != null ? locationService.resolveBoardLocationId(locationId) : null;
         if (loc == null) {
             loc = locationId.trim();
         }
+        int players = Math.max(1, investigatorCount);
         int toughness = 1;
         if (monsterService != null) {
-            toughness = monsterService.getNormalMonsters().stream()
-                    .filter(m -> definitionId.equals(m.getId()))
-                    .findFirst()
-                    .map(m -> Math.max(1, m.calculateToughness(Math.max(1, investigatorCount))))
-                    .orElse(1);
+            Monster def = monsterService.findById(definitionId.trim());
+            if (def != null) {
+                toughness = calculateBoardMonsterToughness(def, players);
+            }
         }
-        String instanceId = definitionId + "@" + loc + "#" + state.getBoardMonsters().size();
+        String instanceId = definitionId.trim() + "@" + loc + "#" + state.getBoardMonsters().size();
         state.getBoardMonsters().add(new BoardMonster(instanceId, definitionId.trim(), loc, toughness));
         logger.info(
                 "Board monster spawned: instanceId={} definitionId={} location={} toughness={}",
@@ -5984,18 +12441,19 @@ public class EhLogic {
             boardLoc = invLoc;
         }
         int invCount = Math.max(1, agents.size());
+        int hpBefore = agent.getCurrentHealth();
+        int sanBefore = agent.getCurrentSanity();
         spawnBoardMonster(boardLoc, pick.getId(), invCount);
         BoardMonster spawned = findLastBoardMonsterAt(boardLoc, pick.getId());
         if (spawned == null) {
             notes.append(" Засада: не удалось выложить монстра.");
             return false;
         }
+        String monsterRu = resolveMonsterDisplayName(pick.getId());
         notes.append(" Засада: ")
-                .append(pick.getName())
-                .append(" (")
-                .append(pick.getId())
-                .append(") в ")
-                .append(boardLoc)
+                .append(monsterRu)
+                .append(" ")
+                .append(formatLocationPrepositionalRu(boardLoc))
                 .append(".");
         List<String> conditions = agent.getConditionIds() != null ? List.copyOf(agent.getConditionIds()) : List.of();
         try {
@@ -6017,19 +12475,27 @@ public class EhLogic {
                 notifyMonsterDefeatedForMythos(agent, spawned);
                 state.getBoardMonsters().remove(spawned);
                 notes.append(" Бой: ")
-                        .append(duel.monsterName())
+                        .append(resolveMonsterDisplayName(pick.getId()))
                         .append(" побеждён (")
                         .append(duel.roundsPlayed())
                         .append(" раунд(ов)).");
             } else {
                 spawned.setRemainingToughness(Math.max(0, duel.monsterHealthLeft()));
                 notes.append(" Бой: ")
-                        .append(duel.monsterName())
+                        .append(resolveMonsterDisplayName(pick.getId()))
                         .append(" выжил (осталось ")
                         .append(spawned.getRemainingToughness())
                         .append(", ")
                         .append(duel.roundsPlayed())
                         .append(" раунд(ов)).");
+            }
+            if (agent.getCurrentHealth() != hpBefore) {
+                notes.append(" [Здоровье ").append(formatInvestigatorActorName(agent)).append(": ")
+                        .append(hpBefore).append(" -> ").append(agent.getCurrentHealth()).append("/").append(agent.getMaxHealth()).append("]");
+            }
+            if (agent.getCurrentSanity() != sanBefore) {
+                notes.append(" [Рассудок ").append(formatInvestigatorActorName(agent)).append(": ")
+                        .append(sanBefore).append(" -> ").append(agent.getCurrentSanity()).append("/").append(agent.getMaxSanity()).append("]");
             }
             if (duel.investigatorDefeated()) {
                 notes.append(" Следователь повержен в засаде.");
@@ -6115,6 +12581,7 @@ public class EhLogic {
         String dest = nearest.get();
         agent.setLocation(dest);
         notes.append(" Переход в ближайшую глушь: ").append(dest).append(".");
+        onInvestigatorEnteredLocation(agent, dest, notes);
     }
 
     private void applyMoveChosenMonsterToLocation(String instanceId, String destLocationRaw, StringBuilder notes) {
@@ -6241,8 +12708,8 @@ public class EhLogic {
             return;
         }
         if (!closeGateAtBoardLocation(locationId)) {
-            logger.info("Location contact discard_chosen_gate: gate missing locationId={}", locationId);
-            notes.append(" Врата в этой локации не найдены или закрывать их сейчас нельзя.");
+            logger.info("Location contact discard_chosen_gate: gate missing or forbidden locationId={}", locationId);
+            notes.append(describeCannotCloseGateReasonRu(locationId));
             return;
         }
         logger.info("Location contact discard_chosen_gate: discarded gate at {}", locationId);
@@ -6273,7 +12740,11 @@ public class EhLogic {
     }
 
     private String boardMonsterChoiceLabel(BoardMonster m) {
-        return m.getDefinitionId() + "@" + m.getLocationId() + " hp=" + m.getRemainingToughness();
+        if (m == null) {
+            return "?";
+        }
+        return resolveMonsterDisplayName(m.getDefinitionId()) + " " + formatLocationPrepositionalRu(m.getLocationId())
+                + " (стойкость " + m.getRemainingToughness() + ", " + m.getInstanceId() + ")";
     }
 
     private boolean applyDamageToChosenMonster(GamePlayer agent, String instanceId, int damage, StringBuilder notes) {
@@ -6502,41 +12973,526 @@ public class EhLogic {
         return id.isEmpty() ? null : id;
     }
 
+    private int puzzleBoxDicePool(GamePlayer agent) {
+        int baseObs = Math.max(1, resolveSkillDiceFor(agent, "observation"));
+        return Math.max(1, baseObs - 2);
+    }
+
     private boolean applyRest(GamePlayer agent) {
-        if (hasMonstersAtLocation(agent.getLocation())) {
-            state.setLastPrompt("Cannot rest while monsters are in this location.");
+        if (state.isMythosRestForbidden()) {
+            state.setLastPrompt("Нельзя отдыхать: запрещено активной картой Мифа.");
             return false;
         }
+        if (hasMonstersAtLocation(agent.getLocation())) {
+            state.setLastPrompt("Нельзя отдыхать, пока в этой локации есть монстры.");
+            return false;
+        }
+        int hpBefore = agent.getCurrentHealth();
+        int sanBefore = agent.getCurrentSanity();
+        boolean hasKingJamesBible = hasAssetId(agent, "asset20");
         if (agent.getCurrentHealth() < agent.getMaxHealth()) {
             agent.setCurrentHealth(agent.getCurrentHealth() + 1);
         }
         if (agent.getCurrentSanity() < agent.getMaxSanity()) {
             agent.setCurrentSanity(agent.getCurrentSanity() + 1);
         }
+        if (hasKingJamesBible && agent.getCurrentSanity() < agent.getMaxSanity()) {
+            agent.setCurrentSanity(agent.getCurrentSanity() + 1);
+        }
+        agent.addFocusTokens(1);
+        StringBuilder restNotes = new StringBuilder();
+        if (agent.getCurrentHealth() > hpBefore) {
+            restNotes.append(" Здоровье +1 (").append(agent.getCurrentHealth()).append("/").append(agent.getMaxHealth()).append(").");
+        }
+        if (agent.getCurrentSanity() > sanBefore) {
+            int sanGain = agent.getCurrentSanity() - sanBefore;
+            restNotes.append(" Рассудок +").append(sanGain).append(" (").append(agent.getCurrentSanity()).append("/").append(agent.getMaxSanity()).append(")");
+            if (hasKingJamesBible) {
+                restNotes.append(" [вкл. +1 от Библии короля Якова]");
+            }
+            restNotes.append(".");
+        } else if (hasKingJamesBible) {
+            restNotes.append(" Рассудок на максимуме (Библия короля Якова).");
+        }
+        tryRecoverRestCondition(agent, restNotes);
+        String restSummary = "Сыщик " + formatInvestigatorActorName(agent) + " отдохнул."
+                + (restNotes.isEmpty() ? " Здоровье и рассудок уже на максимуме." : restNotes.toString());
+        if (hasAssetId(agent, "asset21")) {
+            pendingPuzzleBoxRest = new PendingPuzzleBoxRest(agent.getId(), restSummary);
+            int pool = puzzleBoxDicePool(agent);
+            state.setLastPrompt(restSummary + " У вас есть Шкатулка с секретом (asset21): можно пройти проверку Наблюдения - 2 (кубиков: "
+                    + pool + "), чтобы попытаться открыть её (при успехе сбросьте шкатулку и возьмите 1 артефакт).");
+            state.setLastOutcome(restSummary);
+            state.appendLog(restSummary);
+            return true;
+        }
+        state.setLastPrompt(restSummary);
         return true;
     }
 
+    private EhDecision buildPuzzleBoxRestDecision(GamePlayer agent) {
+        int baseObs = Math.max(1, resolveSkillDiceFor(agent, "observation"));
+        int pool = Math.max(1, baseObs - 2);
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        opts.add(PUZZLE_BOX_OPEN);
+        labels.add(mythosOrActionOptionMeta(PUZZLE_BOX_OPEN,
+                "Попробовать открыть Шкатулку с секретом (проверка Наблюдение - 2, кубиков: " + pool + ")"));
+        opts.add(PUZZLE_BOX_SKIP);
+        labels.add(mythosOrActionOptionMeta(PUZZLE_BOX_SKIP,
+                "Не открывать Шкатулку с секретом"));
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "rest_puzzle_box");
+        ctx.put("optionLabels", labels);
+        ctx.put("observationDice", baseObs);
+        ctx.put("puzzleBoxPool", pool);
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.puzzleBoxRest.title",
+                "interaction.puzzleBoxRest.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt("Отдых выполнен. У вас есть Шкатулка с секретом (asset21): пройти проверку Наблюдения - 2 (кубиков: "
+                + pool + "), чтобы попытаться открыть её и получить 1 артефакт?");
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private void handlePuzzleBoxRestChoice(GamePlayer agent, String choice) {
+        pendingPuzzleBoxReroll = null;
+        String upper = choice != null ? choice.trim().toUpperCase(Locale.ROOT) : "";
+        if (PUZZLE_BOX_OPEN.equals(upper) || "OPEN_PUZZLE_BOX".equals(upper) || "TRY_PUZZLE_BOX".equals(upper) || "OPEN".equals(upper)) {
+            completePuzzleBoxRestChoice(agent, PUZZLE_BOX_OPEN, false);
+            return;
+        }
+        if (PUZZLE_BOX_SKIP.equals(upper) || CANCEL.equalsIgnoreCase(choice) || "SKIP".equals(upper) || "DECLINE".equals(upper) || "NO".equals(upper)) {
+            completePuzzleBoxRestChoice(agent, PUZZLE_BOX_SKIP, false);
+            return;
+        }
+        state.setLastPrompt("Неверный выбор. Выберите PUZZLE_BOX_OPEN или PUZZLE_BOX_SKIP.");
+        state.setLastSelectedAction("INVALID");
+    }
+
+    private void completePuzzleBoxRestChoice(GamePlayer agent, String decision, boolean timedOut) {
+        PendingPuzzleBoxRest pending = pendingPuzzleBoxRest;
+        pendingPuzzleBoxRest = null;
+        pendingPuzzleBoxReroll = null;
+        String restSummary = pending != null && pending.restSummary() != null && !pending.restSummary().isBlank()
+                ? pending.restSummary()
+                : ("Сыщик " + formatInvestigatorActorName(agent) + " отдохнул.");
+        if (PUZZLE_BOX_OPEN.equalsIgnoreCase(decision) && hasAssetId(agent, "asset21")) {
+            int dicePool = puzzleBoxDicePool(agent);
+            SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "observation", dicePool);
+            List<Integer> rolls = check.rolls() != null ? new ArrayList<>(check.rolls()) : new ArrayList<>();
+            int successes = countSuccessesForAgentRolls(agent, rolls);
+            if (successes >= 1) {
+                finishPuzzleBoxRestOutcome(agent, restSummary, dicePool, rolls, successes, "");
+                return;
+            }
+            if (!timedOut && canOfferDieReroll(agent, rolls)) {
+                pendingPuzzleBoxReroll = new PendingPuzzleBoxReroll(agent.getId(), restSummary, dicePool, rolls);
+                String rerollPrompt = buildPuzzleBoxRerollPromptRu(agent, pendingPuzzleBoxReroll, successes);
+                state.setLastPrompt(rerollPrompt);
+                state.setLastOutcome(rerollPrompt);
+                state.appendLog(restSummary + " Проверка Наблюдения - 2 для «Шкатулки с секретом»: броски "
+                        + rolls + " (успехов: 0). Можно перебросить кубик за улику или жетон фокуса.");
+                state.setLastSelectedAction(PUZZLE_BOX_OPEN);
+                return;
+            }
+            finishPuzzleBoxRestOutcome(agent, restSummary, dicePool, rolls, 0, "");
+            return;
+        }
+        String msg = restSummary + (timedOut
+                ? " Шкатулка с секретом не открывалась (таймаут)."
+                : " Шкатулка с секретом не открывалась.");
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        completeAction(agent, "REST", msg);
+    }
+
+    private EhDecision buildPuzzleBoxRerollDecision(GamePlayer agent) {
+        PendingPuzzleBoxReroll reroll = pendingPuzzleBoxReroll;
+        int successes = countSuccessesForAgentRolls(agent, reroll.currentRolls);
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        appendDieRerollOptionsRu(agent, reroll.currentRolls, successes, 1,
+                PUZZLE_BOX_REROLL_CLUE_PREFIX, PUZZLE_BOX_REROLL_FOCUS_PREFIX,
+                PUZZLE_BOX_ACCEPT_FAIL, "Принять провал (шкатулка остаётся у сыщика)",
+                opts, labels);
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "rest_puzzle_box_reroll");
+        ctx.put("optionLabels", labels);
+        ctx.put("currentRolls", List.copyOf(reroll.currentRolls));
+        ctx.put("cluesInHand", agent.getClues() != null ? agent.getClues().size() : 0);
+        ctx.put("focusTokens", agent.getFocusTokens());
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.puzzleBoxReroll.title",
+                "interaction.puzzleBoxReroll.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt(buildPuzzleBoxRerollPromptRu(agent, reroll, successes));
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private String buildPuzzleBoxRerollPromptRu(GamePlayer agent, PendingPuzzleBoxReroll reroll, int successes) {
+        int cluesCount = agent.getClues() != null ? agent.getClues().size() : 0;
+        int focusCount = agent.getFocusTokens();
+        String hist = reroll.rerollHistoryNotes.length() > 0 ? reroll.rerollHistoryNotes.toString() : "";
+        return "Шкатулка с секретом (Наблюдение - 2): броски " + reroll.currentRolls + " (успехов: " + successes + ", нужно 1)."
+                + hist + " Улик в руке: " + cluesCount + ", фокус: " + focusCount
+                + ". Выберите кубик для переброса за улику/фокус или примите провал.";
+    }
+
+    private void handlePuzzleBoxRerollChoice(GamePlayer agent, String choice) {
+        String trimmed = choice != null ? choice.trim() : "";
+        String upper = trimmed.toUpperCase(Locale.ROOT);
+        if (PUZZLE_BOX_ACCEPT_FAIL.equals(upper) || CANCEL.equalsIgnoreCase(trimmed)
+                || "ACCEPT".equals(upper) || "CONTINUE".equals(upper) || "SKIP".equals(upper)) {
+            resolvePendingPuzzleBoxReroll(agent, PUZZLE_BOX_ACCEPT_FAIL, false);
+            return;
+        }
+        if (parseDieRerollIndex(trimmed, PUZZLE_BOX_REROLL_CLUE_PREFIX) != null
+                || parseDieRerollIndex(trimmed, PUZZLE_BOX_REROLL_FOCUS_PREFIX) != null) {
+            resolvePendingPuzzleBoxReroll(agent, trimmed, false);
+            return;
+        }
+        state.setLastPrompt("Неверный выбор переброса. Выберите кубик для переброса или PUZZLE_BOX_ACCEPT_FAIL.");
+        state.setLastSelectedAction("INVALID");
+    }
+
+    private void resolvePendingPuzzleBoxReroll(GamePlayer agent, String choice, boolean timedOut) {
+        PendingPuzzleBoxReroll reroll = pendingPuzzleBoxReroll;
+        if (reroll == null) {
+            return;
+        }
+        String trimmed = choice != null ? choice.trim() : "";
+        Integer clueIdx = !timedOut ? parseDieRerollIndex(trimmed, PUZZLE_BOX_REROLL_CLUE_PREFIX) : null;
+        Integer focusIdx = !timedOut ? parseDieRerollIndex(trimmed, PUZZLE_BOX_REROLL_FOCUS_PREFIX) : null;
+        boolean didReroll = false;
+        if (clueIdx != null && clueIdx >= 0 && clueIdx < reroll.currentRolls.size()
+                && agent.getClues() != null && !agent.getClues().isEmpty()) {
+            String spentClue = agent.getClues().remove(agent.getClues().size() - 1);
+            returnClueCardToDepo(spentClue);
+            int oldVal = reroll.currentRolls.get(clueIdx);
+            int newVal = rollSingleDieForAgent(agent, "observation");
+            reroll.currentRolls.set(clueIdx, newVal);
+            reroll.rerollsPerformed++;
+            String note = " Переброс кубика #" + (clueIdx + 1) + " за улику (" + spentClue + "): " + oldVal + " -> " + newVal + ".";
+            reroll.rerollHistoryNotes.append(note);
+            state.appendLog("Шкатулка с секретом: " + note.trim());
+            didReroll = true;
+        } else if (focusIdx != null && focusIdx >= 0 && focusIdx < reroll.currentRolls.size()
+                && agent.getFocusTokens() > 0) {
+            agent.addFocusTokens(-1);
+            int oldVal = reroll.currentRolls.get(focusIdx);
+            int newVal = rollSingleDieForAgent(agent, "observation");
+            reroll.currentRolls.set(focusIdx, newVal);
+            reroll.rerollsPerformed++;
+            String note = " Переброс кубика #" + (focusIdx + 1) + " за фокус: " + oldVal + " -> " + newVal + ".";
+            reroll.rerollHistoryNotes.append(note);
+            state.appendLog("Шкатулка с секретом: " + note.trim());
+            didReroll = true;
+        }
+        int successes = countSuccessesForAgentRolls(agent, reroll.currentRolls);
+        if (didReroll && successes >= 1) {
+            pendingPuzzleBoxReroll = null;
+            String hist = reroll.rerollHistoryNotes.length() > 0 ? reroll.rerollHistoryNotes.toString() : "";
+            state.setLastSelectedAction(trimmed);
+            finishPuzzleBoxRestOutcome(agent, reroll.restSummary, reroll.dicePool, reroll.currentRolls, successes, hist);
+            return;
+        }
+        if (didReroll && canOfferDieReroll(agent, reroll.currentRolls)) {
+            String prompt = buildPuzzleBoxRerollPromptRu(agent, reroll, successes);
+            state.setLastPrompt(prompt);
+            state.setLastOutcome(prompt);
+            state.setLastSelectedAction(trimmed);
+            return;
+        }
+        pendingPuzzleBoxReroll = null;
+        String hist = reroll.rerollHistoryNotes.length() > 0 ? reroll.rerollHistoryNotes.toString() : "";
+        state.setLastSelectedAction(timedOut ? "TIMEOUT" : trimmed);
+        finishPuzzleBoxRestOutcome(agent, reroll.restSummary, reroll.dicePool, reroll.currentRolls, successes, hist);
+    }
+
+    private void finishPuzzleBoxRestOutcome(GamePlayer agent,
+                                            String restSummary,
+                                            int dicePool,
+                                            List<Integer> rolls,
+                                            int successes,
+                                            String rerollHist) {
+        String rollsStr = rolls != null ? rolls.toString() : "[]";
+        String msg;
+        if (successes >= 1 && hasAssetId(agent, "asset21")) {
+            discardAssetFromAgentAndReturnToDepo(agent, "asset21");
+            StringBuilder artifactNotes = new StringBuilder();
+            grantRandomArtifactToAgent(agent, artifactNotes);
+            msg = restSummary
+                    + " Проверка Наблюдения - 2 для «Шкатулки с секретом» пройдена (кубиков: " + dicePool
+                    + ", броски: " + rollsStr + ", успехов: " + successes + ")." + rerollHist
+                    + " Шкатулка с секретом сброшена." + artifactNotes;
+        } else {
+            msg = restSummary
+                    + " Проверка Наблюдения - 2 для «Шкатулки с секретом» провалена (кубиков: " + dicePool
+                    + ", броски: " + rollsStr + ", успехов: " + successes + ")." + rerollHist
+                    + " Шкатулка с секретом остаётся у сыщика.";
+        }
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        completeAction(agent, "REST", msg);
+    }
+
+    private List<Integer> successFacesForAgent(GamePlayer agent) {
+        List<String> activeConds = agent != null && agent.getConditionIds() != null ? agent.getConditionIds() : List.of();
+        boolean hasCurse = false;
+        boolean hasBless = false;
+        for (String c : activeConds) {
+            if (c == null) {
+                continue;
+            }
+            String id = c.trim().toLowerCase(Locale.ROOT);
+            if ("cursed".equals(id) || "condition25".equals(id) || "cond25".equals(id)
+                    || "condition16".equals(id) || "condition17".equals(id)) {
+                hasCurse = true;
+            } else if ("bless".equals(id) || "condition22".equals(id) || "condition23".equals(id) || "condition24".equals(id)) {
+                hasBless = true;
+            }
+        }
+        if (hasCurse) {
+            return List.of(6);
+        }
+        if (hasBless) {
+            return List.of(4, 5, 6);
+        }
+        return List.of(5, 6);
+    }
+
+    private int countSuccessesForAgentRolls(GamePlayer agent, List<Integer> rolls) {
+        if (rolls == null || rolls.isEmpty()) {
+            return 0;
+        }
+        List<Integer> faces = successFacesForAgent(agent);
+        int succ = 0;
+        for (Integer r : rolls) {
+            if (r != null && faces.contains(r)) {
+                succ++;
+            }
+        }
+        return succ;
+    }
+
+    private int rollSingleDieForAgent(GamePlayer agent, String skillKey) {
+        List<String> activeConditions = agent != null && agent.getConditionIds() != null
+                ? new ArrayList<>(agent.getConditionIds())
+                : List.of();
+        SkillCheckService svc = skillCheckService != null ? skillCheckService : new SkillCheckService();
+        SkillCheckService.SkillCheckResult res = svc.rollWithConditionRules(
+                resolveInvestigatorKey(agent),
+                skillKey != null && !skillKey.isBlank() ? skillKey : "observation",
+                1,
+                activeConditions,
+                abilityRuntime,
+                new java.security.SecureRandom());
+        if (agent != null && res.discardedConditions() != null && !res.discardedConditions().isEmpty()
+                && agent.getConditionIds() != null) {
+            for (String discarded : res.discardedConditions()) {
+                boolean removed = agent.getConditionIds().removeIf(c ->
+                        c != null && (c.equalsIgnoreCase(discarded)
+                                || ("cond25".equalsIgnoreCase(discarded) && "condition25".equalsIgnoreCase(c))
+                                || ("condition25".equalsIgnoreCase(discarded) && "cond25".equalsIgnoreCase(c))));
+                if (removed) {
+                    returnConditionCardToDepo(discarded);
+                    state.appendLog("Condition " + discarded + " discarded on reroll " + res.rolls() + ".");
+                }
+            }
+        }
+        if (res.rolls() == null || res.rolls().isEmpty()) {
+            return 1;
+        }
+        return res.rolls().get(0);
+    }
+
+    private List<Integer> nonSuccessDieIndices(GamePlayer agent, List<Integer> rolls) {
+        List<Integer> out = new ArrayList<>();
+        if (rolls == null || rolls.isEmpty()) {
+            return out;
+        }
+        List<Integer> faces = successFacesForAgent(agent);
+        for (int i = 0; i < rolls.size(); i++) {
+            Integer v = rolls.get(i);
+            if (v == null || !faces.contains(v)) {
+                out.add(i);
+            }
+        }
+        if (out.isEmpty()) {
+            for (int i = 0; i < rolls.size(); i++) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    private boolean canOfferDieReroll(GamePlayer agent, List<Integer> rolls) {
+        if (agent == null || rolls == null || rolls.isEmpty()) {
+            return false;
+        }
+        boolean hasClues = agent.getClues() != null && !agent.getClues().isEmpty();
+        boolean hasFocus = agent.getFocusTokens() > 0;
+        return hasClues || hasFocus;
+    }
+
+    private Integer parseDieRerollIndex(String choice, String prefix) {
+        if (choice == null || prefix == null || !choice.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(choice.substring(prefix.length()).trim());
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private void appendDieRerollOptionsRu(GamePlayer agent,
+                                           List<Integer> rolls,
+                                           int currentSuccesses,
+                                           int need,
+                                           String cluePrefix,
+                                           String focusPrefix,
+                                           String acceptFailId,
+                                           String acceptFailLabel,
+                                           List<String> opts,
+                                           List<Map<String, Object>> labels) {
+        boolean hasClues = agent.getClues() != null && !agent.getClues().isEmpty();
+        int cluesCount = hasClues ? agent.getClues().size() : 0;
+        int focusCount = agent.getFocusTokens();
+        List<Integer> rerollable = nonSuccessDieIndices(agent, rolls);
+        if (currentSuccesses < need) {
+            if (hasClues) {
+                for (int idx : rerollable) {
+                    String id = cluePrefix + idx;
+                    opts.add(id);
+                    labels.add(mythosOrActionOptionMeta(id,
+                            "Перебросить кубик #" + (idx + 1) + " (выпало " + rolls.get(idx)
+                                    + ") - потратить 1 улику (улик: " + cluesCount + ")"));
+                }
+            }
+            if (focusCount > 0) {
+                for (int idx : rerollable) {
+                    String id = focusPrefix + idx;
+                    opts.add(id);
+                    labels.add(mythosOrActionOptionMeta(id,
+                            "Перебросить кубик #" + (idx + 1) + " (выпало " + rolls.get(idx)
+                                    + ") - потратить 1 фокус (фокус: " + focusCount + ")"));
+                }
+            }
+        }
+        opts.add(acceptFailId);
+        labels.add(mythosOrActionOptionMeta(acceptFailId, acceptFailLabel));
+    }
+
+    private void discardAssetFromAgentAndReturnToDepo(GamePlayer agent, String assetId) {
+        if (agent == null || assetId == null || assetId.isBlank()) {
+            return;
+        }
+        String want = assetId.trim();
+        if (agent.getAssets() != null) {
+            for (int i = 0; i < agent.getAssets().size(); i++) {
+                String cur = agent.getAssets().get(i);
+                if (cur != null && want.equalsIgnoreCase(cur.trim())) {
+                    agent.getAssets().remove(i);
+                    break;
+                }
+            }
+        }
+        if (depo != null && assetService != null) {
+            assetService.getAssets().stream()
+                    .filter(a -> a != null && want.equalsIgnoreCase(a.getId()))
+                    .findFirst()
+                    .ifPresent(depo::returnAsset);
+        }
+    }
+
+    private void tryRecoverRestCondition(GamePlayer agent, StringBuilder notes) {
+        if (conditionService == null || agent == null || agent.getConditionIds() == null || agent.getConditionIds().isEmpty()) {
+            return;
+        }
+        List<String> restConds = new ArrayList<>();
+        for (String condId : agent.getConditionIds()) {
+            Condition c = conditionService.findById(condId);
+            if (c != null && "rest".equalsIgnoreCase(c.getAction())) {
+                restConds.add(condId);
+            }
+        }
+        if (restConds.isEmpty()) {
+            return;
+        }
+        java.security.SecureRandom rng = new java.security.SecureRandom();
+        for (String condId : restConds) {
+            int die = rng.nextInt(6) + 1;
+            if (die >= 5) {
+                agent.getConditionIds().remove(condId);
+                returnConditionCardToDepo(condId);
+                notes.append(" Discarded condition ").append(condId).append(" on rest roll ").append(die).append(".");
+            }
+        }
+    }
+
     private boolean applyPrepareForTravel(GamePlayer agent) {
+        if (agent.getTickets() != null && agent.getTickets().size() >= 2) {
+            state.setLastPrompt("У сыщика уже максимум билетов (2) — подготовка к путешествию недоступна.");
+            return false;
+        }
         Location current = locationService.findById(agent.getLocation()).orElse(null);
         if (current == null || !current.isCity()) {
-            state.setLastPrompt("Prepare for travel is only available in city locations.");
+            state.setLastPrompt("Подготовка к путешествию доступна только в городах.");
             return false;
         }
-        String ticket = null;
-        if (current.getTrain() != null && !current.getTrain().isBlank()) {
-            ticket = "train";
-        } else if (current.getShip() != null && !current.getShip().isBlank()) {
-            ticket = "ship";
-        }
-        if (ticket == null) {
-            state.setLastPrompt("No train/ship lines here to prepare travel.");
+        boolean canTrain = current.getTrain() != null && !current.getTrain().isBlank()
+                && state.getTicketsBankTrain() > 0;
+        boolean canShip = current.getShip() != null && !current.getShip().isBlank()
+                && state.getTicketsBankShip() > 0;
+        if (!canTrain && !canShip) {
+            state.setLastPrompt("В этом городе нет доступных маршрутов или билетов.");
             return false;
         }
-        agent.getTickets().add(ticket);
-        while (agent.getTickets().size() > 2) {
-            agent.getTickets().remove(0);
+        if (canTrain && canShip) {
+            pendingPrepareTravel = new PendingPrepareTravel(agent.getId(), true, true);
+            state.setLastPrompt("Выберите билет на поезд или на корабль.");
+            return true;
         }
+        String ticket = canTrain ? "train" : "ship";
+        String grantNote = grantTravelTicket(agent, ticket);
+        state.setLastPrompt("Сыщик " + formatInvestigatorActorName(agent)
+                + " подготовился к путешествию и получил билет " + ("train".equals(ticket) ? "на поезд" : "на корабль") + "."
+                + grantNote);
         return true;
+    }
+
+    private String grantTravelTicket(GamePlayer agent, String ticketType) {
+        if ("train".equalsIgnoreCase(ticketType) && state.getTicketsBankTrain() > 0) {
+            state.setTicketsBankTrain(state.getTicketsBankTrain() - 1);
+        } else if ("ship".equalsIgnoreCase(ticketType) && state.getTicketsBankShip() > 0) {
+            state.setTicketsBankShip(state.getTicketsBankShip() - 1);
+        }
+        agent.getTickets().add(ticketType);
+        StringBuilder note = new StringBuilder(" (билеты: ")
+                .append(agent.getTickets().stream().map(t -> "train".equalsIgnoreCase(t) ? "поезд" : "корабль").reduce((a, b) -> a + ", " + b).orElse("нет"))
+                .append(").");
+        while (agent.getTickets().size() > 2) {
+            String removed = agent.getTickets().remove(0);
+            returnTicketToBank(removed);
+            note.append(" Лишний билет (").append("train".equalsIgnoreCase(removed) ? "поезд" : "корабль").append(") сброшен (максимум 2).");
+        }
+        return note.toString();
+    }
+
+    private void returnTicketToBank(String ticketType) {
+        if ("train".equalsIgnoreCase(ticketType)) {
+            state.setTicketsBankTrain(state.getTicketsBankTrain() + 1);
+        } else if ("ship".equalsIgnoreCase(ticketType)) {
+            state.setTicketsBankShip(state.getTicketsBankShip() + 1);
+        }
     }
 
     private boolean hasVisibleClueAtLocation(String locationId) {
@@ -6581,6 +13537,10 @@ public class EhLogic {
 
     private boolean applyResearchClue(GamePlayer agent) {
         String locationId = locationService.resolveBoardLocationId(agent.getLocation());
+        return applyResearchClueAtLocation(agent, locationId);
+    }
+
+    private boolean applyResearchClueAtLocation(GamePlayer agent, String locationId) {
         if (locationId == null) {
             state.setLastPrompt("Cannot research clue: unknown location.");
             return false;
@@ -6612,8 +13572,8 @@ public class EhLogic {
         state.setLastSearchContactDeck(searchDraw.deckFolder());
         state.setLastSearchContactId(searchDraw.contactId());
         state.setLastSearchContactAssetPath(searchDraw.assetPath());
-        String contactNote = " Search contact deck " + searchDraw.deckFolder()
-                + ": " + searchDraw.contactId() + " (" + searchDraw.assetPath() + ").";
+        String contactNote = " [поисковый контакт " + searchDraw.deckFolder()
+                + "/" + searchDraw.contactId() + "]";
 
         Optional<Location> locEarly = locationService.findById(locationId);
         String terrainForRule = SearchContactRuleService.normalizeTerrainToken(
@@ -6629,20 +13589,8 @@ public class EhLogic {
     }
 
     private boolean applyResearchClueLegacy(GamePlayer agent, String locationId, Clue found, String contactNote) {
-        int dicePool = Math.max(1, resolveObservationFor(agent));
-        SkillCheckService.SkillCheckResult check;
-        if (skillCheckService != null) {
-            check = skillCheckService.rollWithRuntime(
-                    resolveInvestigatorKey(agent),
-                    "observation",
-                    dicePool,
-                    List.of(),
-                    abilityRuntime,
-                    new java.security.SecureRandom()
-            );
-        } else {
-            check = new SkillCheckService().roll(dicePool);
-        }
+        int dicePool = Math.max(1, resolveObservationFor(agent) - 1);
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "observation", dicePool);
         if (!check.isSuccess()) {
             state.setLastPrompt("Research failed at " + locationId + " (rolls=" + check.rolls() + ")." + contactNote);
             return true;
@@ -6699,7 +13647,15 @@ public class EhLogic {
             String logDeckOverride,
             String logContactOverride,
             String resolutionKind) {
-        String stem = "location".equals(resolutionKind) ? "Location contact" : "Search contact";
+        String stem = "search".equals(resolutionKind)
+                ? "Поисковый контакт"
+                : ("expedition".equals(resolutionKind)
+                        ? "Экспедиционный контакт"
+                        : (("another".equals(resolutionKind) || "rumor_another".equals(resolutionKind))
+                                ? "Контакт в Ином мире"
+                                : "Контакт в локации"));
+        String locPrep = formatLocationPrepositionalRu(locationId);
+        String cardTextRu = resolveContactCardTextRu(rule);
         Optional<Location> locOpt = locationService.findById(locationId);
         if (!locationMatchesContactSpace(locOpt.orElse(null), rule.getRequiredSpace())) {
             String here = locOpt.map(Location::getSpace).orElse("unknown");
@@ -6750,19 +13706,15 @@ public class EhLogic {
                         rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
                         rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
                 logger.info(
-                        "{} optional spend-clue offer pending: boardLocation={} {}",
-                        stem,
+                        "Location contact optional spend-clue offer pending: boardLocation={} {}",
                         locationId,
                         searchContactRuleKeyPrefix(rule));
-                state.setLastPrompt(
-                        "По желанию: "
-                                + SearchContactOptionalOfferParser.spendClueOfferSummaryRu(spendClue.get())
-                                + ". Согласиться или отказаться."
-                                + preNotes
-                                + contactNote
-                                + investigatorCluesFootnote(agent)
-                                + searchContactResolutionSuffix(
-                                        agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                String offerMsg = "По желанию: "
+                        + SearchContactOptionalOfferParser.spendClueOfferSummaryRu(spendClue.get())
+                        + ". Согласиться или отказаться." + preNotes + contactNote;
+                state.setLastPrompt(offerMsg);
+                state.setLastOutcome(offerMsg);
+                state.appendLog(offerMsg);
                 return false;
             }
             Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> spendSpell =
@@ -6776,21 +13728,18 @@ public class EhLogic {
                         rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
                         rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
                 logger.info(
-                        "{} optional spend-spell offer pending: boardLocation={} {}",
-                        stem,
+                        "Location contact optional spend-spell offer pending: boardLocation={} {}",
                         locationId,
                         searchContactRuleKeyPrefix(rule));
-                state.setLastPrompt(
-                        "По желанию: сбросить "
-                                + spendSpell.get().spellsToSpend()
-                                + " заклинание(й)"
-                                + ", затем "
-                                + SearchContactOptionalOfferParser.spendSpellOfferSummaryRu(spendSpell.get())
-                                + ". Согласиться или отказаться."
-                                + preNotes
-                                + contactNote
-                                + searchContactResolutionSuffix(
-                                        agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                String offerMsg = "По желанию: сбросить "
+                        + spendSpell.get().spellsToSpend()
+                        + " заклинание(й)"
+                        + ", затем "
+                        + SearchContactOptionalOfferParser.spendSpellOfferSummaryRu(spendSpell.get())
+                        + ". Согласиться или отказаться." + preNotes + contactNote;
+                state.setLastPrompt(offerMsg);
+                state.setLastOutcome(offerMsg);
+                state.appendLog(offerMsg);
                 return false;
             }
             Optional<SearchContactOptionalOfferParser.ParsedImproveSkillOffer> improveSkill =
@@ -6804,19 +13753,15 @@ public class EhLogic {
                         rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
                         rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
                 logger.info(
-                        "{} optional improve-skill offer pending: boardLocation={} {}",
-                        stem,
+                        "Location contact optional improve-skill offer pending: boardLocation={} {}",
                         locationId,
                         searchContactRuleKeyPrefix(rule));
-                state.setLastPrompt(
-                        "По желанию: "
-                                + SearchContactOptionalOfferParser.improveSkillOfferSummaryRu(improveSkill.get())
-                                + ". Согласиться или отказаться."
-                                + preNotes
-                                + contactNote
-                                + investigatorCluesFootnote(agent)
-                                + searchContactResolutionSuffix(
-                                        agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                String offerMsg = "По желанию: "
+                        + SearchContactOptionalOfferParser.improveSkillOfferSummaryRu(improveSkill.get())
+                        + ". Согласиться или отказаться." + preNotes + contactNote;
+                state.setLastPrompt(offerMsg);
+                state.setLastOutcome(offerMsg);
+                state.appendLog(offerMsg);
                 return false;
             }
             Optional<SearchContactOptionalOfferParser.ParsedDelayOffer> delay =
@@ -6831,24 +13776,19 @@ public class EhLogic {
                             rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
                             rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
                     logger.info(
-                            "{} optional delay offer pending: boardLocation={} {}",
-                            stem,
+                            "Location contact optional delay offer pending: boardLocation={} {}",
                             locationId,
                             searchContactRuleKeyPrefix(rule));
-                    state.setLastPrompt(
-                            "По желанию: "
-                                    + delayOfferSummaryForAgent(agent, delay.get())
-                                    + ". Согласиться или отказаться."
-                                    + preNotes
-                                    + contactNote
-                                    + investigatorCluesFootnote(agent)
-                                    + searchContactResolutionSuffix(
-                                            agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                    String offerMsg = "По желанию: "
+                            + delayOfferSummaryForAgent(agent, delay.get())
+                            + ". Согласиться или отказаться." + preNotes + contactNote;
+                    state.setLastPrompt(offerMsg);
+                    state.setLastOutcome(offerMsg);
+                    state.appendLog(offerMsg);
                     return false;
                 }
                 logger.info(
-                        "{} optional delay offer skipped (no applicable pay effects): boardLocation={} {}",
-                        stem,
+                        "Location contact optional delay offer skipped (no applicable pay effects): boardLocation={} {}",
                         locationId,
                         searchContactRuleKeyPrefix(rule));
             } else {
@@ -6863,8 +13803,7 @@ public class EhLogic {
                             rule.getOptionalDecline() != null ? rule.getOptionalDecline().trim() : "",
                             rule.getOptionalAcceptExtra() != null ? rule.getOptionalAcceptExtra().trim() : "");
                     logger.info(
-                            "{} optional take-condition offer pending: boardLocation={} {}",
-                            stem,
+                            "Location contact optional take-condition offer pending: boardLocation={} {}",
                             locationId,
                             searchContactRuleKeyPrefix(rule));
                     state.setLastPrompt(
@@ -6873,7 +13812,6 @@ public class EhLogic {
                                     + ". Согласиться или отказаться."
                                     + preNotes
                                     + contactNote
-                                    + investigatorCluesFootnote(agent)
                                     + searchContactResolutionSuffix(
                                             agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
                     return false;
@@ -6892,7 +13830,7 @@ public class EhLogic {
                 } else {
                     String cid = found.getId();
                     if (cid == null || cid.isBlank()) {
-                        state.setLastPrompt(stem + " optional offer: clue id missing." + preNotes + contactNote
+                        state.setLastPrompt(stem + " предложение контакта: отсутствует id улики." + preNotes + contactNote
                                 + searchContactResolutionSuffix(
                                         agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
                         return true;
@@ -6908,12 +13846,11 @@ public class EhLogic {
                             "Search contact optional offer pending: boardLocation={} {}",
                             locationId,
                             searchContactRuleKeyPrefix(rule));
-                    state.setLastPrompt(
-                            "Дополнительно: можете согласиться на эффект из контакта или отказаться. "
-                                    + optionalAcquireSummaryRu(parsed.get())
-                                    + preNotes + contactNote
-                                    + searchContactResolutionSuffix(
-                                            agent, rule, null, null, logDeckOverride, logContactOverride, resolutionKind));
+                    String offerMsg = "Предложение контакта (" + cid + "): " + optionalAcquireSummaryRu(parsed.get()).trim()
+                            + ". Согласиться или отказаться." + preNotes + contactNote;
+                    state.setLastPrompt(offerMsg);
+                    state.setLastOutcome(offerMsg);
+                    state.appendLog(offerMsg);
                     return false;
                 }
             }
@@ -6923,10 +13860,13 @@ public class EhLogic {
             boolean needsSkillChoice = applyContactResolutionEffects(
                     agent, found, rule.getOnSuccessEffects(), SearchContactEffectPhase.RESOLUTION_SUCCESS, skipNotes);
             logSearchContactResolution(locationId, rule, "onSuccess", rule.getOnSuccessEffects(), agent);
-            state.setLastPrompt(stem + " resolved without a check at " + locationId + "." + preNotes + skipNotes
+            String msg = stem + " без проверки " + locPrep + "." + cardTextRu + preNotes + skipNotes
                     + contactNote
                     + searchContactResolutionSuffix(
-                            agent, rule, "onSuccess", rule.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                            agent, rule, "onSuccess", rule.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             return !needsSkillChoice;
         }
         String skillKey = normalizeContactSkillKey(
@@ -6938,7 +13878,7 @@ public class EhLogic {
             if (rule.hasBranchedAfterFirstRoll()) {
                 ContactCardSection sec = won ? rule.getSectionAfterFirstPass() : rule.getSectionAfterFirstFailure();
                 String branchRu = won ? "секция 2 (после победы в засаде)" : "секция 3 (после провала в засаде)";
-                String firstLine = " Засада: " + (won ? "победа" : "поражение") + " → " + branchRu + ".";
+                String firstLine = " Засада: " + (won ? "победа" : "поражение") + " -> " + branchRu + ".";
                 return resolveContactCardSecondSection(
                         agent,
                         locationId,
@@ -6962,9 +13902,12 @@ public class EhLogic {
                         SearchContactEffectPhase.RESOLUTION_SUCCESS,
                         successNotes);
                 logSearchContactResolution(locationId, rule, "onSuccess", rule.getOnSuccessEffects(), agent);
-                state.setLastPrompt(stem + " ambush won at " + locationId + "." + preNotes + successNotes + contactNote
+                String msg = stem + " (засада отбита) " + locPrep + "." + cardTextRu + preNotes + successNotes + contactNote
                         + searchContactResolutionSuffix(
-                                agent, rule, "onSuccess", rule.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                                agent, rule, "onSuccess", rule.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind);
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
                 return !needsSkillChoice;
             }
             StringBuilder failureNotes = new StringBuilder(combatNotes);
@@ -6975,35 +13918,97 @@ public class EhLogic {
                     SearchContactEffectPhase.RESOLUTION_FAILURE,
                     failureNotes);
             logSearchContactResolution(locationId, rule, "onFailure", rule.getOnFailureEffects(), agent);
-            state.setLastPrompt(stem + " ambush lost at " + locationId + "." + preNotes + failureNotes + contactNote
+            String msg = stem + " (засада - поражение) " + locPrep + "." + cardTextRu + preNotes + failureNotes + contactNote
                     + searchContactResolutionSuffix(
-                            agent, rule, "onFailure", rule.getOnFailureEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                            agent, rule, "onFailure", rule.getOnFailureEffects(), logDeckOverride, logContactOverride, resolutionKind);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             return !needsChoice;
         }
         int diceBonus = rule.getDiceBonus();
         String skillDisplay = formatSearchContactSkillDisplay(skillKey, diceBonus);
         int dicePool = Math.max(1, resolveSkillDiceFor(agent, skillKey) + diceBonus);
-        SkillCheckService.SkillCheckResult check;
-        if (skillCheckService != null) {
-            check = skillCheckService.rollWithRuntime(
-                    resolveInvestigatorKey(agent),
-                    skillKey,
-                    dicePool,
-                    List.of(),
-                    abilityRuntime,
-                    new java.security.SecureRandom()
-            );
-        } else {
-            check = new SkillCheckService().roll(dicePool);
-        }
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, skillKey, dicePool);
+        List<Integer> rolls = check.rolls() != null ? new ArrayList<>(check.rolls()) : new ArrayList<>();
+        int successes = countSuccessesForAgentRolls(agent, rolls);
         int need = Math.max(1, rule.getSuccessesRequired());
-        boolean success = check.successes() >= need;
+        boolean success = successes >= need;
+        if (!success && canOfferDieReroll(agent, rolls)) {
+            pendingContactSkillReroll = new PendingContactSkillReroll(
+                    agent.getId(),
+                    locationId,
+                    found,
+                    contactNote,
+                    null,
+                    rule,
+                    logDeckOverride,
+                    logContactOverride,
+                    resolutionKind,
+                    stem,
+                    preNotes,
+                    null,
+                    ContactCheckStage.FIRST_CHECK,
+                    skillKey,
+                    diceBonus,
+                    dicePool,
+                    formatSkillNameRu(skillDisplay),
+                    need,
+                    cardTextRu,
+                    rolls);
+            String prompt = buildContactSkillRerollPromptRu(agent, pendingContactSkillReroll, successes);
+            state.setLastPrompt(prompt);
+            state.setLastOutcome(prompt);
+            state.appendLog(stem + " (" + formatLocationPrepositionalRu(locationId) + "): проверка "
+                    + formatSkillNameRu(skillDisplay) + ", броски " + rolls + ", успехов " + successes
+                    + " (нужно " + need + ") — можно перебросить кубик за улику или фокус.");
+            return false;
+        }
+        return resolveContactFirstCheckOutcome(
+                agent,
+                locationId,
+                found,
+                contactNote,
+                rule,
+                logDeckOverride,
+                logContactOverride,
+                resolutionKind,
+                stem,
+                preNotes,
+                skillDisplay,
+                rolls,
+                successes,
+                need,
+                cardTextRu,
+                "");
+    }
+
+    private boolean resolveContactFirstCheckOutcome(
+            GamePlayer agent,
+            String locationId,
+            Clue found,
+            String contactNote,
+            SearchContactDefinition rule,
+            String logDeckOverride,
+            String logContactOverride,
+            String resolutionKind,
+            String stem,
+            String preNotes,
+            String skillDisplay,
+            List<Integer> rolls,
+            int successes,
+            int need,
+            String cardTextRu,
+            String rerollNotes) {
+        String locPrep = formatLocationPrepositionalRu(locationId);
+        String hist = rerollNotes != null ? rerollNotes : "";
+        boolean success = successes >= need;
         if (rule.hasBranchedAfterFirstRoll()) {
             ContactCardSection sec = success ? rule.getSectionAfterFirstPass() : rule.getSectionAfterFirstFailure();
             String branchRu = success ? "секция 2 (после успеха первой проверки)" : "секция 3 (после провала первой проверки)";
             String firstLine =
-                    " Первая проверка: " + skillDisplay + ", rolls=" + check.rolls() + ", successes=" + check.successes()
-                            + ", need " + need + " → " + branchRu + ".";
+                    " Первая проверка: " + formatSkillNameRu(skillDisplay) + ", броски=" + rolls + ", успехов=" + successes
+                            + ", нужно " + need + hist + " -> " + branchRu + "." + cardTextRu;
             return resolveContactCardSecondSection(
                     agent,
                     locationId,
@@ -7027,11 +14032,13 @@ public class EhLogic {
                     SearchContactEffectPhase.RESOLUTION_FAILURE,
                     failureNotes);
             logSearchContactResolution(locationId, rule, "onFailure", rule.getOnFailureEffects(), agent);
-            state.setLastPrompt(stem + " failed at " + locationId + " (" + skillDisplay
-                    + ", rolls=" + check.rolls() + ", successes=" + check.successes() + ", need " + need + ")."
-                    + preNotes + failureNotes + contactNote
-                    + searchContactResolutionSuffix(
-                            agent, rule, "onFailure", rule.getOnFailureEffects(), logDeckOverride, logContactOverride, resolutionKind));
+            String msg = stem + " (провал) " + locPrep + " (" + formatSkillNameRu(skillDisplay)
+                    + ", броски=" + rolls + ", успехов=" + successes + ", нужно " + need + ")." + hist
+                    + cardTextRu + preNotes + failureNotes + contactNote
+                    + investigatorCluesFootnote(agent);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             return !needsChoice;
         }
         StringBuilder successNotes = new StringBuilder();
@@ -7042,17 +14049,40 @@ public class EhLogic {
                 SearchContactEffectPhase.RESOLUTION_SUCCESS,
                 successNotes);
         logSearchContactResolution(locationId, rule, "onSuccess", rule.getOnSuccessEffects(), agent);
-        state.setLastPrompt(stem + " succeeded at " + locationId + " (" + skillDisplay
-                + ", rolls=" + check.rolls() + ", successes=" + check.successes() + ")."
-                + preNotes + successNotes + contactNote
-                + searchContactResolutionSuffix(
-                        agent, rule, "onSuccess", rule.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind));
+        String msg = stem + " (успех) " + locPrep + " (" + formatSkillNameRu(skillDisplay)
+                + ", броски=" + rolls + ", успехов=" + successes + ")." + hist
+                + cardTextRu + preNotes + successNotes + contactNote
+                + investigatorCluesFootnote(agent);
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
         return !needsSkillChoice;
     }
 
     /**
      * Вторая или третья секция карты контакта (после первой проверки): своя preRoll, при необходимости вторая проверка.
      */
+    private boolean resumePendingBranchedSecondSection(GamePlayer agent) {
+        PendingBranchedSecondSection pending = pendingBranchedSecondSection;
+        pendingBranchedSecondSection = null;
+        if (pending == null || agent == null) {
+            return true;
+        }
+        return resolveContactCardSecondSection(
+                agent,
+                pending.locationId(),
+                pending.found(),
+                pending.contactNote(),
+                pending.sec(),
+                pending.rule(),
+                pending.logDeckOverride(),
+                pending.logContactOverride(),
+                pending.resolutionKind(),
+                pending.stem(),
+                pending.preNotes(),
+                pending.branchKeyForLog());
+    }
+
     private boolean resolveContactCardSecondSection(
             GamePlayer agent,
             String locationId,
@@ -7079,39 +14109,114 @@ public class EhLogic {
                         resolutionKind,
                         stem);
         if (pre2 == null) {
+            pendingBranchedSecondSection = new PendingBranchedSecondSection(
+                    agent.getId(), locationId, found, contactNote, sec, rule,
+                    logDeckOverride, logContactOverride, resolutionKind, stem, preNotes, branchKeyForLog);
             return false;
         }
         String combinedPre = preNotes + pre2;
+        String locPrep = formatLocationPrepositionalRu(locationId);
+        String branchRu = localizeContactBranchKeyRu(branchKeyForLog);
+        String secTextRu = resolveContactCardSectionTextRu(sec);
         if (sec.isSkipSkillCheck()) {
             StringBuilder secNotes = new StringBuilder();
             boolean needsSkillChoice = applyContactResolutionEffects(
                     agent, found, sec.getOnSuccessEffects(), SearchContactEffectPhase.RESOLUTION_SUCCESS, secNotes);
             logSearchContactResolution(locationId, rule, "onSuccess", sec.getOnSuccessEffects(), agent);
-            state.setLastPrompt(stem + " «" + branchKeyForLog + "» без второй проверки at " + locationId + "." + combinedPre + secNotes
+            String msg = stem + " (" + branchRu + ") без второй проверки " + locPrep + "." + secTextRu + combinedPre + secNotes
                     + contactNote
                     + searchContactResolutionSuffix(
-                            agent, rule, "onSuccess", sec.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                            agent, rule, "onSuccess", sec.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             return !needsSkillChoice;
         }
         String skillKey = normalizeContactSkillKey(
                 sec.getSkill() == null || sec.getSkill().isBlank() ? "observation" : sec.getSkill());
         int diceBonus = sec.getDiceBonus();
-        String skillDisplay = formatSearchContactSkillDisplay(skillKey, diceBonus);
+        String skillDisplayKey = formatSearchContactSkillDisplay(skillKey, diceBonus);
+        String skillDisplay = formatSkillNameRu(skillDisplayKey);
         int dicePool = Math.max(1, resolveSkillDiceFor(agent, skillKey) + diceBonus);
-        SkillCheckService.SkillCheckResult check;
-        if (skillCheckService != null) {
-            check = skillCheckService.rollWithRuntime(
-                    resolveInvestigatorKey(agent),
-                    skillKey,
-                    dicePool,
-                    List.of(),
-                    abilityRuntime,
-                    new java.security.SecureRandom());
-        } else {
-            check = new SkillCheckService().roll(dicePool);
-        }
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, skillKey, dicePool);
+        List<Integer> rolls = check.rolls() != null ? new ArrayList<>(check.rolls()) : new ArrayList<>();
+        int successes2 = countSuccessesForAgentRolls(agent, rolls);
         int need2 = Math.max(1, sec.getSuccessesRequired());
-        boolean success2 = check.successes() >= need2;
+        boolean success2 = successes2 >= need2;
+        if (!success2 && canOfferDieReroll(agent, rolls)) {
+            pendingContactSkillReroll = new PendingContactSkillReroll(
+                    agent.getId(),
+                    locationId,
+                    found,
+                    contactNote,
+                    sec,
+                    rule,
+                    logDeckOverride,
+                    logContactOverride,
+                    resolutionKind,
+                    stem,
+                    combinedPre,
+                    branchKeyForLog,
+                    ContactCheckStage.SECOND_CHECK,
+                    skillKey,
+                    diceBonus,
+                    dicePool,
+                    skillDisplay,
+                    need2,
+                    secTextRu,
+                    rolls);
+            String prompt = buildContactSkillRerollPromptRu(agent, pendingContactSkillReroll, successes2);
+            state.setLastPrompt(prompt);
+            state.setLastOutcome(prompt);
+            state.appendLog(stem + " (" + branchRu + ", " + formatLocationPrepositionalRu(locationId) + "): проверка "
+                    + skillDisplay + ", броски " + rolls + ", успехов " + successes2
+                    + " (нужно " + need2 + ") — можно перебросить кубик за улику или фокус.");
+            return false;
+        }
+        return resolveContactSecondCheckOutcome(
+                agent,
+                locationId,
+                found,
+                contactNote,
+                sec,
+                rule,
+                logDeckOverride,
+                logContactOverride,
+                resolutionKind,
+                stem,
+                combinedPre,
+                branchKeyForLog,
+                skillDisplay,
+                rolls,
+                successes2,
+                need2,
+                secTextRu,
+                "");
+    }
+
+    private boolean resolveContactSecondCheckOutcome(
+            GamePlayer agent,
+            String locationId,
+            Clue found,
+            String contactNote,
+            ContactCardSection sec,
+            SearchContactDefinition rule,
+            String logDeckOverride,
+            String logContactOverride,
+            String resolutionKind,
+            String stem,
+            String combinedPre,
+            String branchKeyForLog,
+            String skillDisplay,
+            List<Integer> rolls,
+            int successes2,
+            int need2,
+            String secTextRu,
+            String rerollNotes) {
+        String locPrep = formatLocationPrepositionalRu(locationId);
+        String branchRu = localizeContactBranchKeyRu(branchKeyForLog);
+        String hist = rerollNotes != null ? rerollNotes : "";
+        boolean success2 = successes2 >= need2;
         if (!success2) {
             StringBuilder failureNotes = new StringBuilder();
             boolean needsChoice = applyContactResolutionEffects(
@@ -7121,23 +14226,221 @@ public class EhLogic {
                     SearchContactEffectPhase.RESOLUTION_FAILURE,
                     failureNotes);
             logSearchContactResolution(locationId, rule, "onFailure", sec.getOnFailureEffects(), agent);
-            state.setLastPrompt(stem + " «" + branchKeyForLog + "» провал второй проверки at " + locationId + " (" + skillDisplay
-                    + ", rolls=" + check.rolls() + ", successes=" + check.successes() + ", need " + need2 + ")."
-                    + combinedPre + failureNotes + contactNote
+            String msg = stem + " (" + branchRu + ") - провал второй проверки " + locPrep + " (" + skillDisplay
+                    + ", броски=" + rolls + ", успехов=" + successes2 + ", нужно " + need2 + ")." + hist
+                    + secTextRu + combinedPre + failureNotes + contactNote
                     + searchContactResolutionSuffix(
-                            agent, rule, "onFailure", sec.getOnFailureEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                            agent, rule, "onFailure", sec.getOnFailureEffects(), logDeckOverride, logContactOverride, resolutionKind);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             return !needsChoice;
         }
         StringBuilder secSuccessNotes = new StringBuilder();
         boolean needsSkillChoice = applyContactResolutionEffects(
                 agent, found, sec.getOnSuccessEffects(), SearchContactEffectPhase.RESOLUTION_SUCCESS, secSuccessNotes);
         logSearchContactResolution(locationId, rule, "onSuccess", sec.getOnSuccessEffects(), agent);
-        state.setLastPrompt(stem + " «" + branchKeyForLog + "» успех второй проверки at " + locationId + " (" + skillDisplay
-                + ", rolls=" + check.rolls() + ", successes=" + check.successes() + ")."
-                + combinedPre + secSuccessNotes + contactNote
+        String msg = stem + " (" + branchRu + ") - успех второй проверки " + locPrep + " (" + skillDisplay
+                + ", броски=" + rolls + ", успехов=" + successes2 + ")." + hist
+                + secTextRu + combinedPre + secSuccessNotes + contactNote
                 + searchContactResolutionSuffix(
-                        agent, rule, "onSuccess", sec.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind));
+                        agent, rule, "onSuccess", sec.getOnSuccessEffects(), logDeckOverride, logContactOverride, resolutionKind);
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
         return !needsSkillChoice;
+    }
+
+    private EhDecision buildContactSkillRerollDecision(GamePlayer agent) {
+        PendingContactSkillReroll reroll = pendingContactSkillReroll;
+        int currentSuccesses = countSuccessesForAgentRolls(agent, reroll.currentRolls);
+        List<String> opts = new ArrayList<>();
+        List<Map<String, Object>> labels = new ArrayList<>();
+        appendDieRerollOptionsRu(
+                agent,
+                reroll.currentRolls,
+                currentSuccesses,
+                reroll.successesRequired,
+                CONTACT_REROLL_CLUE_PREFIX,
+                CONTACT_REROLL_FOCUS_PREFIX,
+                CONTACT_REROLL_ACCEPT_FAIL,
+                "Принять результат проверки (не перебрасывать, продолжить)",
+                opts,
+                labels);
+        Map<String, Object> ctx = new HashMap<>();
+        ctx.put("phase", "contact_skill_reroll");
+        ctx.put("optionLabels", labels);
+        ctx.put("skillKey", reroll.skillKey);
+        ctx.put("skillDisplayRu", reroll.skillDisplayRu);
+        ctx.put("currentRolls", List.copyOf(reroll.currentRolls));
+        ctx.put("successes", currentSuccesses);
+        ctx.put("successesRequired", reroll.successesRequired);
+        ctx.put("cluesInHand", agent.getClues() != null ? agent.getClues().size() : 0);
+        ctx.put("focusTokens", agent.getFocusTokens());
+        ctx.put("currentLocation", agent.getLocation());
+        putInvestigatorConsoleSnapshot(agent, ctx);
+        Interraction interraction = new Interraction(
+                "interaction.contact.skillReroll.title",
+                "interaction.contact.skillReroll.choose",
+                opts,
+                ctx);
+        state.setActiveAgentId(agent.getId());
+        state.setLastPrompt(buildContactSkillRerollPromptRu(agent, reroll, currentSuccesses));
+        return EhDecision.waitForInput(agent.getId(), interraction, NEXT_CYCLE_DELAY_MS);
+    }
+
+    private String buildContactSkillRerollPromptRu(GamePlayer agent, PendingContactSkillReroll reroll, int currentSuccesses) {
+        int cluesCount = agent.getClues() != null ? agent.getClues().size() : 0;
+        int focusCount = agent.getFocusTokens();
+        String locPrep = formatLocationPrepositionalRu(reroll.locationId);
+        String branchRu = reroll.stage == ContactCheckStage.SECOND_CHECK
+                ? " (" + localizeContactBranchKeyRu(reroll.branchKeyForLog) + ")"
+                : "";
+        String hist = reroll.rerollHistoryNotes.length() > 0 ? reroll.rerollHistoryNotes.toString() : "";
+        return reroll.stem + branchRu + " " + locPrep + ": проверка (" + reroll.skillDisplayRu
+                + ") — броски " + reroll.currentRolls + ", успехов " + currentSuccesses
+                + " (нужно " + reroll.successesRequired + ")." + hist
+                + " Улик в руке: " + cluesCount + ", фокус: " + focusCount
+                + ". Выберите кубик для переброса за улику/фокус или примите провал.";
+    }
+
+    private void resolvePendingContactSkillRerollTimeout(GamePlayer agent) {
+        if (pendingContactSkillReroll == null) {
+            return;
+        }
+        finishResolvedContactSkillCheckAfterReroll(agent, CONTACT_REROLL_ACCEPT_FAIL, true);
+    }
+
+    private void handleContactSkillRerollChoice(GamePlayer agent, String choice) {
+        String trimmed = choice != null ? choice.trim() : "";
+        String upper = trimmed.toUpperCase(Locale.ROOT);
+        if (CONTACT_REROLL_ACCEPT_FAIL.equals(upper) || CANCEL.equalsIgnoreCase(trimmed)
+                || "ACCEPT".equals(upper) || "CONTINUE".equals(upper) || "DECLINE".equals(upper)) {
+            finishResolvedContactSkillCheckAfterReroll(agent, CONTACT_REROLL_ACCEPT_FAIL, false);
+            return;
+        }
+        if (parseDieRerollIndex(trimmed, CONTACT_REROLL_CLUE_PREFIX) != null
+                || parseDieRerollIndex(trimmed, CONTACT_REROLL_FOCUS_PREFIX) != null) {
+            finishResolvedContactSkillCheckAfterReroll(agent, trimmed, false);
+            return;
+        }
+        state.setLastPrompt("Неверный выбор переброса. Выберите кубик для переброса или CONTACT_REROLL_ACCEPT_FAIL.");
+        state.setLastSelectedAction("INVALID");
+    }
+
+    private void finishResolvedContactSkillCheckAfterReroll(GamePlayer agent, String choice, boolean timedOut) {
+        PendingContactSkillReroll reroll = pendingContactSkillReroll;
+        if (reroll == null) {
+            return;
+        }
+        String trimmed = choice != null ? choice.trim() : "";
+        Integer clueIdx = !timedOut ? parseDieRerollIndex(trimmed, CONTACT_REROLL_CLUE_PREFIX) : null;
+        Integer focusIdx = !timedOut ? parseDieRerollIndex(trimmed, CONTACT_REROLL_FOCUS_PREFIX) : null;
+        boolean didReroll = false;
+        if (clueIdx != null && clueIdx >= 0 && clueIdx < reroll.currentRolls.size()
+                && agent.getClues() != null && !agent.getClues().isEmpty()) {
+            String spentClue = agent.getClues().remove(agent.getClues().size() - 1);
+            returnClueCardToDepo(spentClue);
+            int oldVal = reroll.currentRolls.get(clueIdx);
+            int newVal = rollSingleDieForAgent(agent, reroll.skillKey);
+            reroll.currentRolls.set(clueIdx, newVal);
+            reroll.rerollsPerformed++;
+            String note = " Переброс кубика #" + (clueIdx + 1) + " за улику (" + spentClue + "): " + oldVal + " -> " + newVal + ".";
+            reroll.rerollHistoryNotes.append(note);
+            state.appendLog("Переброс в контакте (" + reroll.skillDisplayRu + "):" + note);
+            didReroll = true;
+        } else if (focusIdx != null && focusIdx >= 0 && focusIdx < reroll.currentRolls.size()
+                && agent.getFocusTokens() > 0) {
+            agent.addFocusTokens(-1);
+            int oldVal = reroll.currentRolls.get(focusIdx);
+            int newVal = rollSingleDieForAgent(agent, reroll.skillKey);
+            reroll.currentRolls.set(focusIdx, newVal);
+            reroll.rerollsPerformed++;
+            String note = " Переброс кубика #" + (focusIdx + 1) + " за фокус: " + oldVal + " -> " + newVal + ".";
+            reroll.rerollHistoryNotes.append(note);
+            state.appendLog("Переброс в контакте (" + reroll.skillDisplayRu + "):" + note);
+            didReroll = true;
+        }
+
+        int currentSuccesses = countSuccessesForAgentRolls(agent, reroll.currentRolls);
+        if (didReroll && currentSuccesses < reroll.successesRequired && canOfferDieReroll(agent, reroll.currentRolls)) {
+            String prompt = buildContactSkillRerollPromptRu(agent, reroll, currentSuccesses);
+            state.setLastPrompt(prompt);
+            state.setLastOutcome(prompt);
+            state.setLastSelectedAction(trimmed);
+            return;
+        }
+
+        pendingContactSkillReroll = null;
+        state.setLastSelectedAction(timedOut ? "TIMEOUT" : trimmed);
+        String hist = reroll.rerollHistoryNotes.length() > 0 ? reroll.rerollHistoryNotes.toString() : "";
+        boolean resolved;
+        if (reroll.stage == ContactCheckStage.FIRST_CHECK) {
+            String skillDisplayKey = formatSearchContactSkillDisplay(reroll.skillKey, reroll.diceBonus);
+            resolved = resolveContactFirstCheckOutcome(
+                    agent,
+                    reroll.locationId,
+                    reroll.found,
+                    reroll.contactNote,
+                    reroll.rule,
+                    reroll.logDeckOverride,
+                    reroll.logContactOverride,
+                    reroll.resolutionKind,
+                    reroll.stem,
+                    reroll.preNotes,
+                    skillDisplayKey,
+                    reroll.currentRolls,
+                    currentSuccesses,
+                    reroll.successesRequired,
+                    reroll.cardTextRu,
+                    hist);
+        } else {
+            resolved = resolveContactSecondCheckOutcome(
+                    agent,
+                    reroll.locationId,
+                    reroll.found,
+                    reroll.contactNote,
+                    reroll.sec,
+                    reroll.rule,
+                    reroll.logDeckOverride,
+                    reroll.logContactOverride,
+                    reroll.resolutionKind,
+                    reroll.stem,
+                    reroll.preNotes,
+                    reroll.branchKeyForLog,
+                    reroll.skillDisplayRu,
+                    reroll.currentRolls,
+                    currentSuccesses,
+                    reroll.successesRequired,
+                    reroll.cardTextRu,
+                    hist);
+        }
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        if ("rumor_another".equals(reroll.resolutionKind) && !hasPendingContactChoiceFor(agent)) {
+            if (pendingRumorMythosProcess != null
+                    && reroll.rule != null
+                    && pendingRumorMythosProcess.getMythosCardId().equals(state.getLastLocationContactId())) {
+                pendingRumorMythosProcess = null;
+            }
+            pendingRumorProcess = null;
+            pendingRumorLog = null;
+        }
+        if (resolved && !hasPendingContactChoiceFor(agent)) {
+            advanceEncounterQueue();
+        }
+    }
+
+    private static String localizeContactBranchKeyRu(String branchKeyForLog) {
+        if (branchKeyForLog == null || branchKeyForLog.isBlank()) {
+            return "ветка контакта";
+        }
+        return switch (branchKeyForLog.trim().toLowerCase(Locale.ROOT)) {
+            case "pass" -> "успех первой проверки";
+            case "fail" -> "провал первой проверки";
+            default -> branchKeyForLog.trim();
+        };
     }
 
     private String pickLogDeck(String logDeckOverride) {
@@ -7162,16 +14465,51 @@ public class EhLogic {
         return s;
     }
 
-    private static String optionalAcquireSummaryRu(SearchContactOptionalOfferParser.ParsedAcquireOffer offer) {
+    private String buildSearchOfferAcceptLabelRu(String offerRaw) {
+        if (offerRaw == null || offerRaw.isBlank()) {
+            return "Принять предложение контакта";
+        }
+        Optional<SearchContactOptionalOfferParser.ParsedSpendClueOffer> spendClue =
+                SearchContactOptionalOfferParser.parseSpendClue(offerRaw);
+        if (spendClue.isPresent()) {
+            return SearchContactOptionalOfferParser.spendClueOfferSummaryRu(spendClue.get());
+        }
+        Optional<SearchContactOptionalOfferParser.ParsedSpendSpellOffer> spendSpell =
+                SearchContactOptionalOfferParser.parseSpendSpell(offerRaw);
+        if (spendSpell.isPresent()) {
+            return SearchContactOptionalOfferParser.spendSpellOfferSummaryRu(spendSpell.get());
+        }
+        Optional<SearchContactOptionalOfferParser.ParsedImproveSkillOffer> improveSkill =
+                SearchContactOptionalOfferParser.parseImproveSkill(offerRaw);
+        if (improveSkill.isPresent()) {
+            return SearchContactOptionalOfferParser.improveSkillOfferSummaryRu(improveSkill.get());
+        }
+        Optional<SearchContactOptionalOfferParser.ParsedTakeConditionOffer> takeCondition =
+                SearchContactOptionalOfferParser.parseTakeCondition(offerRaw);
+        if (takeCondition.isPresent()) {
+            return SearchContactOptionalOfferParser.takeConditionOfferSummaryRu(takeCondition.get());
+        }
+        Optional<SearchContactOptionalOfferParser.ParsedAcquireOffer> acquire =
+                SearchContactOptionalOfferParser.parseAcquire(offerRaw);
+        if (acquire.isPresent()) {
+            String summary = optionalAcquireSummaryRu(acquire.get()).trim();
+            return summary.isBlank() ? "Получить награду по контакту" : ("Согласиться:" + summary);
+        }
+        return "Принять предложение контакта";
+    }
+
+    private String optionalAcquireSummaryRu(SearchContactOptionalOfferParser.ParsedAcquireOffer offer) {
         StringBuilder s = new StringBuilder();
         for (SearchContactOptionalOfferParser.AcquireStep step : offer.steps()) {
             switch (step) {
                 case SearchContactOptionalOfferParser.ConditionGrant cg ->
-                        s.append(" [состояние: ").append(cg.conditionId()).append("]");
+                        s.append(" [состояние: ").append(resolveConditionDisplayNameRu(cg.conditionId())).append("]");
                 case SearchContactOptionalOfferParser.ArtifactById ai ->
-                        s.append(" [артефакт id: ").append(ai.artifactId()).append("]");
-                case SearchContactOptionalOfferParser.ArtifactByName an ->
-                        s.append(" [артефакт: ").append(an.artifactName()).append("]");
+                        s.append(" [артефакт: ").append(resolveArtifactDisplayNameRu(ai.artifactId())).append("]");
+                case SearchContactOptionalOfferParser.ArtifactByName an -> {
+                    String artName = "ttka_halot".equalsIgnoreCase(an.artifactName()) ? "Т'тка Халот" : an.artifactName();
+                    s.append(" [артефакт: ").append(artName).append("]");
+                }
             }
         }
         return s.toString();
@@ -7225,12 +14563,11 @@ public class EhLogic {
             StringBuilder notes = new StringBuilder();
             if (board != null && state.getVisibleClues().contains(board)) {
                 state.getVisibleClues().remove(board);
-                if (clueId != null
-                        && !clueId.isBlank()
-                        && agent.getClues() != null
-                        && !agent.getClues().contains(clueId.trim())) {
+                if (clueId != null && !clueId.isBlank() && agent.getClues() != null) {
                     agent.getClues().add(clueId.trim());
-                    notes.append(" Улика в руке следователя (жетон с поля): ").append(clueId.trim()).append(".");
+                    notes.append(" Улика получена в руку (жетон с поля): ").append(clueId.trim())
+                            .append(" (всего улик: ").append(agent.getClues().size()).append(").");
+                    onInvestigatorGainedClueForMystery(agent, notes);
                 }
             } else {
                 notes.append(" Улика на поле уже отсутствует.");
@@ -7344,18 +14681,7 @@ public class EhLogic {
             GamePlayer agent, PendingWillTestAfterImprove follow, StringBuilder notes) {
         String skillKey = normalizeContactSkillKey(follow.skillKey());
         int dicePool = Math.max(1, resolveSkillDiceFor(agent, skillKey));
-        SkillCheckService.SkillCheckResult check;
-        if (skillCheckService != null) {
-            check = skillCheckService.rollWithRuntime(
-                    resolveInvestigatorKey(agent),
-                    skillKey,
-                    dicePool,
-                    List.of(),
-                    abilityRuntime,
-                    new java.security.SecureRandom());
-        } else {
-            check = new SkillCheckService().roll(dicePool);
-        }
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, skillKey, dicePool);
         int need = 1;
         boolean success = check.successes() >= need;
         notes.append(" Проверка ")
@@ -7416,6 +14742,15 @@ public class EhLogic {
     private void resolvePendingSpendClueOffer(
             GamePlayer agent, boolean accept, SearchContactOptionalOfferParser.ParsedSpendClueOffer offer) {
         if (accept) {
+            // Check artifact availability BEFORE consuming the investigator's clue so an empty deck never wastes clues.
+            for (ContactEffect e : offer.payEffects()) {
+                if (e != null && "gain_artifact".equalsIgnoreCase(e.getType())
+                        && !hasObtainableArtifactForAgent(agent, e.getClueId())) {
+                    state.setLastPrompt("Нет доступных артефактов для получения - улика не потрачена."
+                            + investigatorCluesFootnote(agent));
+                    return;
+                }
+            }
             StringBuilder notes = new StringBuilder();
             if (!spendInvestigatorClues(agent, offer.cluesToSpend(), notes)) {
                 state.setLastPrompt(
@@ -7440,7 +14775,10 @@ public class EhLogic {
                                 SearchContactRuleService.parseEffectList(extraRaw),
                                 SearchContactEffectPhase.RESOLUTION_SUCCESS));
             }
-            state.setLastPrompt("Вы потратили улику по контакту." + notes + investigatorCluesFootnote(agent));
+            String msg = "Вы потратили улику по контакту." + notes + investigatorCluesFootnote(agent);
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
             if (needsChoice) {
                 return;
             }
@@ -7452,9 +14790,15 @@ public class EhLogic {
                         null,
                         SearchContactRuleService.parseEffectList(declineRaw),
                         SearchContactEffectPhase.PRE_ROLL);
-                state.setLastPrompt("Вы отказались от дополнительного эффекта контакта." + extra);
+                String msg = "Вы отказались от дополнительного эффекта контакта." + extra;
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
             } else {
-                state.setLastPrompt("Вы отказались потратить улику; контакт завершён без улучшения навыка.");
+                String msg = "Вы отказались потратить улику; контакт завершён без дополнительного эффекта.";
+                state.setLastPrompt(msg);
+                state.setLastOutcome(msg);
+                state.appendLog(msg);
             }
         }
     }
@@ -7564,17 +14908,39 @@ public class EhLogic {
             return;
         }
         if (agent.getAssets().contains(id)) {
-            notes.append(" Артефакт ").append(id).append(" уже у сыщика.");
+            notes.append(" Артефакт ").append(resolveArtifactDisplayNameRu(id)).append(" уже у сыщика.");
             return;
         }
         Artifact taken = depo != null ? depo.acquireArtifactMatching(a -> a != null && id.equals(a.getId())) : null;
         if (depo != null && taken == null) {
             logger.info("Artifact {} already taken from the deck; grant refused", id);
-            notes.append(" Артефакт ").append(id).append(" уже взят кем-то другим.");
+            notes.append(" Артефакт ").append(resolveArtifactDisplayNameRu(id)).append(" уже взят кем-то другим.");
             return;
         }
         agent.getAssets().add(id);
-        notes.append(" Получен артефакт ").append(id).append(".");
+        if (agent.getArtifacts() != null && !agent.getArtifacts().contains(id)) {
+            agent.getArtifacts().add(id);
+        }
+        notes.append(" Получен артефакт: ").append(resolveArtifactDisplayNameRu(id)).append(".");
+    }
+
+    private void grantArtifactAlreadyTakenFromDepo(GamePlayer agent, Artifact alreadyTaken, StringBuilder notes) {
+        if (agent == null || agent.getAssets() == null || alreadyTaken == null || alreadyTaken.getId() == null || alreadyTaken.getId().isBlank()) {
+            return;
+        }
+        String id = alreadyTaken.getId().trim();
+        if (agent.getAssets().contains(id) || (agent.getArtifacts() != null && agent.getArtifacts().contains(id))) {
+            if (depo != null) {
+                depo.returnArtifact(alreadyTaken);
+            }
+            notes.append(" Артефакт ").append(resolveArtifactDisplayNameRu(id)).append(" уже у сыщика.");
+            return;
+        }
+        agent.getAssets().add(id);
+        if (agent.getArtifacts() != null && !agent.getArtifacts().contains(id)) {
+            agent.getArtifacts().add(id);
+        }
+        notes.append(" Получен артефакт: ").append(resolveArtifactDisplayNameRu(id)).append(".");
     }
 
     private void grantSearchContactArtifactByName(GamePlayer agent, String artifactName, StringBuilder notes) {
@@ -7604,29 +14970,22 @@ public class EhLogic {
         if (agent == null) {
             return;
         }
-        String id = agent.getId();
-        if (state.isInvestigatorDevoured(id)) {
+        if (state.isInvestigatorDevoured(agent.getId()) && agent.isDefeated()) {
             notes.append(" Сыщик уже сожран.");
             return;
         }
-        if (agent.getAssets() != null) {
-            agent.getAssets().clear();
-        }
-        if (agent.getClues() != null) {
-            agent.getClues().clear();
-        }
-        if (agent.getSpells() != null) {
-            agent.getSpells().clear();
-        }
-        if (agent.getConditionIds() != null) {
-            agent.getConditionIds().clear();
-        }
-        state.addDevouredInvestigatorId(id);
-        state.setDoom(Math.min(state.getMaxDoom(), state.getDoom() + 1));
-        moveInvestigatorToNearestCity(agent);
-        notes.append(" Сыщик сожран: имущество сброшено, безысходность +1, фишка в ближайшем городе (")
-                .append(agent.getLocation())
-                .append(").");
+        InvestigatorLifecycleService.devourInvestigator(
+                agent,
+                state,
+                agents,
+                locationService,
+                depo,
+                assetService,
+                spellService,
+                clueService,
+                this::returnConditionCardToDepo,
+                notes);
+        checkAllInvestigatorsDefeated();
     }
 
     /** Moves an investigator token to the nearest city space (nearest_city; see «сожран»/«побеждён»). */
@@ -7663,11 +15022,30 @@ public class EhLogic {
         if (depo != null) {
             Artifact art = depo.acquireArtifact();
             if (art != null && art.getId() != null && !art.getId().isBlank()) {
-                grantSearchContactArtifactById(agent, art.getId().trim(), notes);
+                grantArtifactAlreadyTakenFromDepo(agent, art, notes);
                 return;
             }
         }
         grantRandomArtifactFromPool(agent, "", notes);
+    }
+
+    private boolean hasObtainableArtifactForAgent(GamePlayer agent, String artifactIdOrFilter) {
+        if (agent == null || artifactService == null) {
+            return false;
+        }
+        List<String> held = agent.getAssets() != null ? agent.getAssets() : List.of();
+        String raw = artifactIdOrFilter != null ? artifactIdOrFilter.trim() : "";
+        if (isKnownArtifactId(raw)) {
+            if (held.contains(raw)) {
+                return false;
+            }
+            return depo == null || depo.hasArtifactId(raw);
+        }
+        List<Artifact> source = depo != null ? depo.peekArtifacts() : artifactService.getArtifacts();
+        return source.stream()
+                .filter(a -> a != null && a.getId() != null && !a.getId().isBlank())
+                .filter(a -> !held.contains(a.getId().trim()))
+                .anyMatch(a -> matchesArtifactClassification(a, raw));
     }
 
     private boolean isKnownArtifactId(String id) {
@@ -7699,7 +15077,7 @@ public class EhLogic {
         if (depo != null && !f.isBlank()) {
             Artifact fromDepo = depo.acquireArtifactMatching(a -> matchesArtifactClassification(a, f));
             if (fromDepo != null && fromDepo.getId() != null && !fromDepo.getId().isBlank()) {
-                grantSearchContactArtifactById(agent, fromDepo.getId().trim(), notes);
+                grantArtifactAlreadyTakenFromDepo(agent, fromDepo, notes);
                 return;
             }
         }
@@ -7860,32 +15238,26 @@ public class EhLogic {
         if ("location".equals(resolutionKind)) {
             sb.append(" [ветка=").append(branch);
             if (propertyOutcomeKey != null) {
-                sb.append("; locationContact.")
-                        .append(deck)
-                        .append(".")
-                        .append(cid)
-                        .append(".")
-                        .append(branch)
-                        .append(".")
-                        .append(propertyOutcomeKey)
-                        .append("=")
-                        .append(formatContactEffectsForPropertyLine(applied != null ? applied : List.of()));
+                logger.info(
+                        "Location contact rule resolved: deck={} card={} branch={} {}={}",
+                        deck,
+                        cid,
+                        branch,
+                        propertyOutcomeKey,
+                        formatContactEffectsForPropertyLine(applied != null ? applied : List.of()));
             }
         } else {
             String terrain = normalizeContactSpace(rule.getRequiredSpace());
             String terrainKey = terrain.isEmpty() ? "any" : terrain;
             sb.append(" [местность=").append(terrainKey);
             if (propertyOutcomeKey != null) {
-                sb.append("; search.rule.")
-                        .append(deck)
-                        .append(".")
-                        .append(cid)
-                        .append(".")
-                        .append(terrainKey)
-                        .append(".")
-                        .append(propertyOutcomeKey)
-                        .append("=")
-                        .append(formatContactEffectsForPropertyLine(applied != null ? applied : List.of()));
+                logger.info(
+                        "Search contact rule resolved: deck={} card={} terrain={} {}={}",
+                        deck,
+                        cid,
+                        terrainKey,
+                        propertyOutcomeKey,
+                        formatContactEffectsForPropertyLine(applied != null ? applied : List.of()));
             }
         }
         sb.append("]").append(investigatorCluesFootnote(agent));
@@ -7959,10 +15331,40 @@ public class EhLogic {
             return 1;
         }
         ensureSkillBasesSyncedForAgent(agent);
+        int base;
         if (agent.isSkillBaseSheetSynced()) {
-            return effectiveSkillDice(agent, skill);
+            base = effectiveSkillDice(agent, skill);
+        } else {
+            base = resolveTemplateSkillDice(agent, skill) + runtimeBonusDice(agent, skill);
         }
-        return resolveTemplateSkillDice(agent, skill) + runtimeBonusDice(agent, skill);
+        // Passive Ally / Artifact bonuses (max 1 per skill)
+        if (cardEffectService != null) {
+            boolean inOtherWorld = state != null && "another".equalsIgnoreCase(state.getLastLocationContactDeckKey());
+            base += cardEffectService.passiveSkillBonus(agent, skill, inOtherWorld);
+        }
+        // AbilityRuntime modify_skill_pool contribution for this investigator
+        if (abilityRuntime != null && skill != null && !skill.isBlank()) {
+            try {
+                com.eldritch.ability.check.CheckContext checkCtx =
+                        new com.eldritch.ability.check.CheckContext(
+                                resolveInvestigatorKey(agent),
+                                skill.trim().toLowerCase(Locale.ROOT),
+                                agent.getConditionIds() != null ? agent.getConditionIds() : List.of());
+                com.eldritch.ability.runtime.ResolutionContext resCtx = abilityRuntime.publish(
+                        com.eldritch.ability.event.SimpleDomainEvent.builder(com.eldritch.ability.event.EventTypes.CHECK_STARTED)
+                                .attr("investigatorId", resolveInvestigatorKey(agent))
+                                .attr("checkType", skill.trim().toLowerCase(Locale.ROOT))
+                                .build(),
+                        checkCtx);
+                Object poolDelta = resCtx.attributes().get("skill_pool." + skill.trim().toLowerCase(Locale.ROOT));
+                if (poolDelta instanceof Number n) {
+                    base += n.intValue();
+                }
+            } catch (RuntimeException e) {
+                logger.debug("ability runtime skill_pool lookup skipped: {}", e.toString());
+            }
+        }
+        return Math.max(1, base);
     }
 
     private void ensureSkillBasesSyncedForAgent(GamePlayer agent) {
@@ -8102,7 +15504,8 @@ public class EhLogic {
                         && !"clue_or_gain_random_spell".equalsIgnoreCase(e.getType())
                         && !(pendingRumorMythosProcess != null
                                 && "clue_or_close_gate".equalsIgnoreCase(e.getType())
-                                && hasGateAtLocation(agent.getLocation()))
+                                && (hasGateAtLocation(agent.getLocation())
+                                        || MythosRumorResolver.isContactAnother(pendingRumorMythosProcess.getContactSpec())))
                         && !"move_to_chosen_adjacent".equalsIgnoreCase(e.getType())
                         && !"discard_chosen_asset".equalsIgnoreCase(e.getType())
                         && !"discard_chosen_condition".equalsIgnoreCase(e.getType())
@@ -8173,7 +15576,8 @@ public class EhLogic {
         if (clueOrCloseGate.isPresent()
                 && phase == SearchContactEffectPhase.RESOLUTION_SUCCESS
                 && pendingRumorMythosProcess != null
-                && hasGateAtLocation(agent.getLocation())) {
+                && (hasGateAtLocation(agent.getLocation())
+                        || MythosRumorResolver.isContactAnother(pendingRumorMythosProcess.getContactSpec()))) {
             if (beginRumorClueOrCloseGateChoice(agent, notes)) {
                 return true;
             }
@@ -8289,7 +15693,7 @@ public class EhLogic {
 
     private String delayOfferSummaryForAgent(
             GamePlayer agent, SearchContactOptionalOfferParser.ParsedDelayOffer offer) {
-        StringBuilder s = new StringBuilder("задержаться → ");
+        StringBuilder s = new StringBuilder("задержаться -> ");
         boolean first = true;
         for (ContactEffect e : offer.payEffects()) {
             if (e == null) {
@@ -8321,7 +15725,7 @@ public class EhLogic {
         if (canDiscard) {
             return "сбросить безумие";
         }
-        return "—";
+        return "нет доступного эффекта";
     }
 
     private static String singleDelayPayEffectSummaryRu(ContactEffect e) {
@@ -8337,7 +15741,7 @@ public class EhLogic {
             return "взять заклинание с верха колоды";
         }
         if ("damage_chosen_monster".equalsIgnoreCase(e.getType())) {
-            return "выбранный монстр в любой локации −" + Math.max(1, e.amountOr(3)) + " здоровья";
+            return "выбранный монстр в любой локации -" + Math.max(1, e.amountOr(3)) + " здоровья";
         }
         if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
             return "сбросить выбранного монстра в любой локации";
@@ -8346,7 +15750,7 @@ public class EhLogic {
             return "сбросить 1 врата на свой выбор";
         }
         if ("damage_monsters_in_chosen_location".equalsIgnoreCase(e.getType())) {
-            return "каждый монстр в выбранной локации −" + Math.max(1, e.amountOr(2)) + " здоровья";
+            return "каждый монстр в выбранной локации -" + Math.max(1, e.amountOr(2)) + " здоровья";
         }
         if ("gain_random_asset".equalsIgnoreCase(e.getType())) {
             String filter = e.getClueId() != null ? e.getClueId().trim() : "";
@@ -8455,7 +15859,7 @@ public class EhLogic {
                 "Location contact discard_madness: discarded {} agent={}",
                 conditionId.trim(),
                 agent.getId());
-        notes.append(" Сброшено безумие: ").append(conditionId.trim()).append(".");
+        notes.append(" Сброшено безумие: ").append(resolveConditionDisplayNameRu(conditionId.trim())).append(".");
         return true;
     }
 
@@ -8581,7 +15985,7 @@ public class EhLogic {
                 "Location contact discard_chosen_condition: discarded {} agent={}",
                 id,
                 agent.getId());
-        notes.append(" Сброшено состояние: ").append(id).append(".");
+        notes.append(" Сброшено состояние: ").append(resolveConditionDisplayNameRu(id)).append(".");
         return true;
     }
 
@@ -8796,7 +16200,7 @@ public class EhLogic {
     private static String formatOmenTrackOptionLabel(int trackIndex) {
         int pos = trackIndex + 1;
         String sym = OmenTrack.symbolAtIndex(trackIndex);
-        return "поз." + pos + " (" + sym + ")";
+        return "поз." + pos + " (" + MysteryRuleEvaluator.omenSymbolRu(sym) + ")";
     }
 
     private List<String> buildOmenTrackChoiceOptions(List<Integer> indices) {
@@ -8831,16 +16235,20 @@ public class EhLogic {
         if (pendingOmenTrackChoice == null) {
             return;
         }
+        String prevOutcome = state.getLastOutcome();
+        if (prevOutcome == null || prevOutcome.isBlank() || prevOutcome.startsWith("interaction.")) {
+            prevOutcome = null;
+        }
         List<Integer> indices = listOmenTrackChoiceIndices(pendingOmenTrackChoice.filterRaw());
         if (!indices.isEmpty()) {
             StringBuilder notes = new StringBuilder();
             applyOmenTrackPosition(indices.get(0), notes);
-            state.setLastPrompt(
-                    state.getLastPrompt()
-                            + " (таймаут: "
-                            + formatOmenTrackOptionLabel(indices.get(0))
-                            + ")."
-                            + notes);
+            String msg = "Круг знамений обновлён (таймаут: " + formatOmenTrackOptionLabel(indices.get(0)) + ")." + notes;
+            state.setLastPrompt(msg);
+            state.setLastOutcome((prevOutcome != null && !prevOutcome.isBlank() && !prevOutcome.startsWith("interaction."))
+                    ? (prevOutcome + " " + msg)
+                    : msg);
+            state.appendLog(msg);
         }
     }
 
@@ -8852,6 +16260,13 @@ public class EhLogic {
                 .append(" (")
                 .append(state.getCurrentOmen())
                 .append("), без роста безысходности.");
+        // Azathoth front sheet (azathoth1.png): landing on green division raises Doom +1 per Elder token on green space!
+        if (!state.isAncientOneAwakened() && isAzathoth() && trackIndex == 0) {
+            int elderOnGreen = state.getElderTokensOnGreenOmenSpace();
+            if (elderOnGreen > 0) {
+                increaseDoomByRule(elderOnGreen, DoomIncreaseSource.OTHER, notes);
+            }
+        }
     }
 
     private boolean beginClueOrGainRandomSpellChoice(GamePlayer agent, ContactEffect effect, StringBuilder notes) {
@@ -9053,7 +16468,7 @@ public class EhLogic {
         }
         int add = Math.max(1, steps);
         agent.addSkillBonus(sk, add);
-        notes.append(" Бонус к проверкам ").append(sk).append(": +").append(add).append(" куб(ов).");
+        notes.append(" Улучшен навык ").append(formatSkillNameRu(sk)).append(" (+").append(add).append(" куб.).");
     }
 
     /**
@@ -9137,6 +16552,7 @@ public class EhLogic {
                 case "board_clue_to_mystery" -> {
                     if (boardClue != null && state.getVisibleClues().contains(boardClue)) {
                         state.getVisibleClues().remove(boardClue);
+                        state.addClueTokensOnMystery(1);
                         progressCurrentMystery();
                     }
                 }
@@ -9150,41 +16566,70 @@ public class EhLogic {
                         if (phase == SearchContactEffectPhase.RESOLUTION_SUCCESS
                                 && bid != null
                                 && !bid.isBlank()
-                                && agent.getClues() != null
-                                && !agent.getClues().contains(bid.trim())) {
+                                && agent.getClues() != null) {
                             agent.getClues().add(bid.trim());
-                            notes.append(" Улика в руке следователя (жетон с поля): ").append(bid.trim()).append(".");
+                            notes.append(" Улика получена в руку: ").append(bid.trim())
+                                    .append(" (всего улик: ").append(agent.getClues().size()).append(").");
+                            onInvestigatorGainedClueForMystery(agent, notes);
                         }
                     }
                 }
-                case "damage_health", "lose_health" -> applyHealthDelta(agent, -e.amountOr(1));
-                case "damage_sanity", "lose_sanity" -> applySanityDelta(agent, -e.amountOr(1));
-                case "heal_health", "restore_health" -> applyHealthDelta(agent, e.amountOr(1));
-                case "heal_sanity", "restore_sanity" -> applySanityDelta(agent, e.amountOr(1));
+                case "damage_health", "lose_health" -> applyHealthDelta(agent, -e.amountOr(1), notes);
+                case "damage_sanity", "lose_sanity" -> applySanityDelta(agent, -e.amountOr(1), notes);
+                case "heal_health", "restore_health" -> applyHealthDelta(agent, e.amountOr(1), notes);
+                case "heal_sanity", "restore_sanity" -> applySanityDelta(agent, e.amountOr(1), notes);
                 case "add_investigator_clue" -> {
                     applyGrantInvestigatorClue(agent, e.getClueId(), notes);
                 }
                 case "close_gate" -> {
-                    if (closeGateAtBoardLocation(agent.getLocation())) {
-                        notes.append(" Врата закрыты.");
+                    if (pendingRumorMythosProcess != null
+                            && MythosRumorResolver.isContactAnother(pendingRumorMythosProcess.getContactSpec())) {
+                        EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess;
+                        String rumorTitle = describeMythosProcessTitleOnlyRu(rumor.getMythosCardId());
+                        String rumorId = rumor.getMythosCardId();
+                        solveActiveMythosProcess(rumor, null);
+                        pendingRumorMythosProcess = null;
+                        pendingRumorProcess = null;
+                        pendingRumorLog = null;
+                        notes.append(" Вместо закрытия врат прекращён слух «").append(rumorTitle)
+                                .append("» (").append(rumorId).append(").");
+                    } else if (closeGateAtBoardLocation(agent.getLocation())) {
+                        state.setDoom(Math.max(0, state.getDoom() - 1));
+                        onGateClosedForMystery(agent, agent.getLocation());
+                        notes.append(" Врата закрыты (безысходность -1).");
                         if (pendingRumorMythosProcess != null) {
                             solveActiveMythosProcess(pendingRumorMythosProcess, null);
                             pendingRumorMythosProcess = null;
                             notes.append(" Слух снят.");
                         }
                     } else {
-                        notes.append(" Нет врат для закрытия.");
+                        notes.append(describeCannotCloseGateReasonRu(agent.getLocation()));
                     }
                 }
                 case "clue_or_close_gate" -> {
-                    if (hasGateAtLocation(agent.getLocation())) {
+                    if (pendingRumorMythosProcess != null
+                            && MythosRumorResolver.isContactAnother(pendingRumorMythosProcess.getContactSpec())) {
+                        EhState.ActiveMythosProcess rumor = pendingRumorMythosProcess;
+                        String rumorTitle = describeMythosProcessTitleOnlyRu(rumor.getMythosCardId());
+                        String rumorId = rumor.getMythosCardId();
+                        solveActiveMythosProcess(rumor, null);
+                        pendingRumorMythosProcess = null;
+                        pendingRumorProcess = null;
+                        pendingRumorLog = null;
+                        notes.append(" Вместо закрытия врат прекращён слух «").append(rumorTitle)
+                                .append("» (").append(rumorId).append(").");
+                    } else if (hasGateAtLocation(agent.getLocation())) {
                         if (closeGateAtBoardLocation(agent.getLocation())) {
-                            notes.append(" Врата закрыты.");
+                            state.setDoom(Math.max(0, state.getDoom() - 1));
+                            onGateClosedForMystery(agent, agent.getLocation());
+                            notes.append(" Врата закрыты (безысходность -1).");
                             if (pendingRumorMythosProcess != null) {
                                 solveActiveMythosProcess(pendingRumorMythosProcess, null);
                                 pendingRumorMythosProcess = null;
                                 notes.append(" Слух снят.");
                             }
+                        } else {
+                            notes.append(describeCannotCloseGateReasonRu(agent.getLocation()));
                         }
                     } else {
                         applyGrantInvestigatorClue(agent, "random", notes);
@@ -9249,13 +16694,18 @@ public class EhLogic {
                 }
                 case "shuffle_solved_mystery" -> shuffleSolvedMysteryBackIntoDeck(notes);
                 case "gain_random_amnesia" -> pickRandomConditionByKey(agent, "amnesia", notes);
+                case "gain_random_hallucination", "gain_random_hallucinations" -> pickRandomConditionByKey(agent, "hallucinations", notes);
                 case "gain_random_internal_injury" -> pickRandomConditionByKey(agent, "internal_injury", notes);
                 case "gain_random_back_injury" -> pickRandomConditionByKey(agent, "back_injury", notes);
                 case "gain_random_leg_injury" -> pickRandomConditionByKey(agent, "leg_injury", notes);
                 case "gain_random_injury" -> pickRandomConditionByKey(agent, "injury", notes);
-                case "gain_random_bless", "gain_random_paranoia", "gain_random_debt", "gain_random_madness",
-                        "gain_random_condition" ->
-                        pickRandomConditionByKey(agent, e.getClueId(), notes);
+                case "gain_random_bless" -> pickRandomConditionByKey(agent, "bless", notes);
+                case "gain_random_paranoia" -> pickRandomConditionByKey(agent, "paranoia", notes);
+                case "gain_random_debt" -> pickRandomConditionByKey(agent, "debt", notes);
+                case "gain_random_madness" -> pickRandomConditionByKey(agent, "madness", notes);
+                case "gain_random_cursed" -> pickRandomConditionByKey(agent, "cursed", notes);
+                case "gain_random_detained" -> pickRandomConditionByKey(agent, "detained", notes);
+                case "gain_random_condition" -> pickRandomConditionByKey(agent, e.getClueId() != null ? e.getClueId() : "madness", notes);
                 case "improve_skill" -> applySkillImprove(agent, e.getClueId(), e.amountOr(1), notes);
                 case "improve_any_skill" -> {
                     int n = Math.max(1, e.amountOr(1));
@@ -9271,15 +16721,7 @@ public class EhLogic {
                 }
                 case "advance_doom", "increase_doom" -> {
                     int add = e.amountOr(1);
-                    int next = Math.min(state.getMaxDoom(), state.getDoom() + add);
-                    state.setDoom(next);
-                    notes.append(" Безысходность +")
-                            .append(add)
-                            .append(" → ")
-                            .append(next)
-                            .append("/")
-                            .append(state.getMaxDoom())
-                            .append(".");
+                    increaseDoomByRule(add, DoomIncreaseSource.OTHER, notes);
                 }
                 case "reduce_doom" -> {
                     int sub = e.amountOr(1);
@@ -9320,6 +16762,7 @@ public class EhLogic {
                         String n = adj.get(new java.security.SecureRandom().nextInt(adj.size()));
                         agent.setLocation(n);
                         notes.append(" Переход в соседнюю локацию: ").append(n).append(".");
+                        onInvestigatorEnteredLocation(agent, n, notes);
                     }
                 }
                 case "move_board_clue_to_nearest_sea" ->
@@ -9356,7 +16799,7 @@ public class EhLogic {
                 }
                 res.remove(i);
                 agent.getAssets().add(trimmed);
-                notes.append(" Актив из резерва: ").append(trimmed).append(".");
+                notes.append(" Актив из резерва: ").append(resolveAssetDisplayNameRu(trimmed)).append(".");
                 return;
             }
         }
@@ -9398,7 +16841,7 @@ public class EhLogic {
         }
         Asset pick = candidates.get(new java.security.SecureRandom().nextInt(candidates.size()));
         agent.getAssets().add(pick.getId());
-        notes.append(" Актив из колоды: ").append(pick.getId()).append(".");
+        notes.append(" Актив из колоды: ").append(resolveAssetDisplayNameRu(pick.getId())).append(".");
     }
 
     /**
@@ -9457,7 +16900,7 @@ public class EhLogic {
         if (!hand.contains(id)) {
             hand.add(id);
         }
-        notes.append(" Верхнее заклинание из колоды: ").append(id).append(".");
+        notes.append(" Верхнее заклинание из колоды: ").append(resolveSpellDisplayNameRu(id)).append(".");
     }
 
     private void grantRandomSpellFromDeck(GamePlayer agent, String filterRaw, StringBuilder notes) {
@@ -9482,7 +16925,7 @@ public class EhLogic {
         }
         String pickId = ids.get(new java.security.SecureRandom().nextInt(ids.size()));
         hand.add(pickId);
-        notes.append(" Заклинание: ").append(pickId).append(".");
+        notes.append(" Заклинание: ").append(resolveSpellDisplayNameRu(pickId)).append(".");
     }
 
     /**
@@ -9545,7 +16988,9 @@ public class EhLogic {
         }
         if (!conds.contains(id)) {
             conds.add(id);
-            notes.append(" Состояние: ").append(id).append(".");
+            notes.append(" Состояние: ").append(resolveConditionDisplayNameRu(id)).append(".");
+        } else {
+            notes.append(" Состояние ").append(resolveConditionDisplayNameRu(id)).append(" уже есть у сыщика.");
         }
     }
 
@@ -9693,20 +17138,18 @@ public class EhLogic {
             String tid = clueId.trim();
             List<String> hand = agent.getClues();
             if (hand != null) {
-                if (hand.contains(tid)) {
-                    notes.append(" Улика ").append(tid).append(" уже в руке (повтор не добавлен).");
+                hand.add(tid);
+                notes.append(" Улика в руке следователя: ").append(tid)
+                        .append(" (всего улик: ").append(hand.size()).append(")");
+                if (randomPick) {
+                    notes.append(" (случайная из банка улик).");
                 } else {
-                    hand.add(tid);
-                    notes.append(" Улика в руке следователя: ").append(tid);
-                    if (randomPick) {
-                        notes.append(" (случайная из банка улик).");
-                    } else {
-                        notes.append(".");
-                    }
+                    notes.append(".");
                 }
+                onInvestigatorGainedClueForMystery(agent, notes);
             }
         } else if (randomPick) {
-            notes.append(" Банк улик пуст — улика не получена.");
+            notes.append(" Банк улик пуст - улика не получена.");
         }
     }
 
@@ -9728,16 +17171,205 @@ public class EhLogic {
         return list.get(new java.security.SecureRandom().nextInt(list.size())).getId();
     }
 
-    private static void applyHealthDelta(GamePlayer agent, int delta) {
-        int max = Math.max(1, agent.getMaxHealth());
-        int next = Math.min(max, Math.max(0, agent.getCurrentHealth() + delta));
-        agent.setCurrentHealth(next);
+    private void applyHealthDelta(GamePlayer agent, int delta) {
+        applyHealthDelta(agent, delta, null);
     }
 
-    private static void applySanityDelta(GamePlayer agent, int delta) {
+    private void applyHealthDelta(GamePlayer agent, int delta, StringBuilder notes) {
+        if (agent == null || agent.isEliminated()) {
+            return;
+        }
+        int max = Math.max(1, agent.getMaxHealth());
+        int before = agent.getCurrentHealth();
+        int next = Math.min(max, Math.max(0, before + delta));
+        agent.setCurrentHealth(next);
+        if (next != before) {
+            String who = formatInvestigatorActorName(agent);
+            String deltaNote = " [Здоровье " + who + ": " + before + " -> " + next + "/" + max + "]";
+            if (notes != null) {
+                notes.append(deltaNote);
+            }
+            pendingEventNotes.add("Здоровье " + who + ": " + before + " -> " + next + "/" + max);
+        }
+        if (next <= 0 && !agent.isDefeated()) {
+            StringBuilder localNotes = notes != null ? notes : new StringBuilder();
+            int noteStart = localNotes.length();
+            InvestigatorLifecycleService.defeatInvestigator(
+                    agent,
+                    "health",
+                    state,
+                    agents,
+                    locationService,
+                    this::returnConditionCardToDepo,
+                    localNotes);
+            String defeatText = localNotes.substring(noteStart).trim();
+            if (!defeatText.isEmpty()) {
+                pendingEventNotes.add(defeatText);
+                state.setLastOutcome(defeatText);
+            }
+            if (!state.isAncientOneAwakened() && state.getStatus() == EhStatus.ONGOING && state.getDoom() >= state.getMaxDoom()) {
+                awakenAncientOne(defeatText.isEmpty() ? null : defeatText);
+            }
+            checkAllInvestigatorsDefeated();
+        }
+    }
+
+    private void applySanityDelta(GamePlayer agent, int delta) {
+        applySanityDelta(agent, delta, null);
+    }
+
+    private void applySanityDelta(GamePlayer agent, int delta, StringBuilder notes) {
+        if (agent == null || agent.isEliminated()) {
+            return;
+        }
         int max = Math.max(1, agent.getMaxSanity());
-        int next = Math.min(max, Math.max(0, agent.getCurrentSanity() + delta));
+        int before = agent.getCurrentSanity();
+        int next = Math.min(max, Math.max(0, before + delta));
         agent.setCurrentSanity(next);
+        if (next != before) {
+            String who = formatInvestigatorActorName(agent);
+            String deltaNote = " [Рассудок " + who + ": " + before + " -> " + next + "/" + max + "]";
+            if (notes != null) {
+                notes.append(deltaNote);
+            }
+            pendingEventNotes.add("Рассудок " + who + ": " + before + " -> " + next + "/" + max);
+        }
+        if (next <= 0 && !agent.isDefeated()) {
+            StringBuilder localNotes = notes != null ? notes : new StringBuilder();
+            int noteStart = localNotes.length();
+            InvestigatorLifecycleService.defeatInvestigator(
+                    agent,
+                    "sanity",
+                    state,
+                    agents,
+                    locationService,
+                    this::returnConditionCardToDepo,
+                    localNotes);
+            String defeatText = localNotes.substring(noteStart).trim();
+            if (!defeatText.isEmpty()) {
+                pendingEventNotes.add(defeatText);
+                state.setLastOutcome(defeatText);
+            }
+            if (!state.isAncientOneAwakened() && state.getStatus() == EhStatus.ONGOING && state.getDoom() >= state.getMaxDoom()) {
+                awakenAncientOne(defeatText.isEmpty() ? null : defeatText);
+            }
+            checkAllInvestigatorsDefeated();
+        }
+    }
+
+    private void returnConditionCardToDepo(String conditionId) {
+        if (conditionId == null || conditionId.isBlank() || depo == null || conditionService == null) {
+            return;
+        }
+        Condition cond = conditionService.findById(conditionId);
+        if (cond != null) {
+            depo.returnCondition(cond);
+        }
+    }
+
+    /**
+     * Per {@code Spec/0_EH_rules.txt} L999, L1462-1469, L1617-1626 and {@code Spec/flash-reference.txt} L52-55:
+     * defeated investigators may be replaced at the end of the Mythos Phase unless the Ancient One has awakened
+     * (in which case defeated seats are eliminated) or no free replacement investigator remains.
+     */
+    private boolean canReplaceDefeatedSeats() {
+        if (state == null || state.isAncientOneAwakened() || investigatorService == null || agents == null || agents.isEmpty()) {
+            return false;
+        }
+        boolean hasReplaceableDefeated = false;
+        Set<String> activeInvIds = new HashSet<>();
+        for (GamePlayer a : agents) {
+            if (a == null || a.isEliminated()) {
+                continue;
+            }
+            if (a.isDefeated()) {
+                hasReplaceableDefeated = true;
+            } else if (a.getInvestigatorId() != null && !a.getInvestigatorId().isBlank()) {
+                activeInvIds.add(a.getInvestigatorId().trim());
+            }
+        }
+        if (!hasReplaceableDefeated) {
+            return false;
+        }
+        List<InvestigatorTemplate> allTemplates = investigatorService.getInvestigators();
+        if (allTemplates == null || allTemplates.isEmpty()) {
+            return false;
+        }
+        for (InvestigatorTemplate t : allTemplates) {
+            if (t != null && t.getId() != null && !t.getId().isBlank() && !activeInvIds.contains(t.getId().trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void checkAllInvestigatorsDefeated() {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        if (InvestigatorLifecycleService.hasAnyActiveInvestigator(agents)) {
+            return;
+        }
+        if (canReplaceDefeatedSeats()) {
+            return;
+        }
+        StringBuilder reason = new StringBuilder("Игра окончена (поражение): ");
+        if (state.isAncientOneAwakened()) {
+            reason.append("все сыщики выбыли из игры после Пробуждения Древнего.");
+        } else {
+            reason.append("все сыщики побеждены или выбыли из игры.");
+        }
+        String cause = buildDefeatCauseSuffix();
+        if (!cause.isEmpty()) {
+            reason.append(" Причина: ").append(cause);
+        }
+        finishGame("defeat", reason.toString());
+    }
+
+    private String buildDefeatCauseSuffix() {
+        if (!pendingEventNotes.isEmpty()) {
+            return String.join("; ", pendingEventNotes);
+        }
+        if (state.getLastOutcome() != null && !state.getLastOutcome().isBlank()
+                && !state.getLastOutcome().startsWith("Игра окончена")) {
+            return state.getLastOutcome().trim();
+        }
+        String log = state.getGameLog().isEmpty() ? "" : state.getGameLog().get(state.getGameLog().size() - 1);
+        return log != null && !log.isBlank() ? log : "";
+    }
+
+    /**
+     * Rolls a skill check for {@code agent} applying active conditions (including Blessed / Cursed /
+     * {@code condition25}) and actually removing any {@code discardedConditions} from the agent's hand.
+     */
+    private SkillCheckService.SkillCheckResult rollSkillCheckForAgent(GamePlayer agent,
+                                                                      String skill,
+                                                                      int dicePool) {
+        List<String> activeConditions = agent != null && agent.getConditionIds() != null
+                ? new ArrayList<>(agent.getConditionIds())
+                : List.of();
+        SkillCheckService svc = skillCheckService != null ? skillCheckService : new SkillCheckService();
+        SkillCheckService.SkillCheckResult res = svc.rollWithConditionRules(
+                resolveInvestigatorKey(agent),
+                skill,
+                Math.max(1, dicePool),
+                activeConditions,
+                abilityRuntime,
+                new java.security.SecureRandom());
+        if (agent != null && res.discardedConditions() != null && !res.discardedConditions().isEmpty()
+                && agent.getConditionIds() != null) {
+            for (String discarded : res.discardedConditions()) {
+                boolean removed = agent.getConditionIds().removeIf(c ->
+                        c != null && (c.equalsIgnoreCase(discarded)
+                                || ("cond25".equalsIgnoreCase(discarded) && "condition25".equalsIgnoreCase(c))
+                                || ("condition25".equalsIgnoreCase(discarded) && "cond25".equalsIgnoreCase(c))));
+                if (removed) {
+                    returnConditionCardToDepo(discarded);
+                    state.appendLog("Condition " + discarded + " discarded on roll " + res.rolls() + ".");
+                }
+            }
+        }
+        return res;
     }
 
     private int resolveObservationFor(GamePlayer agent) {
@@ -9757,29 +17389,223 @@ public class EhLogic {
     }
 
     private void progressCurrentMystery() {
+        progressCurrentMystery(1);
+    }
+
+    private void progressCurrentMystery(int delta) {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        if (state.isAncientOneAwakened() && state.getMysteriesSolved() >= state.getMysteriesToWin()) {
+            advanceFinalMystery(Math.max(1, delta));
+            return;
+        }
         if (state.getActiveMysteryId() == null) {
             activateNextMystery();
             if (state.getActiveMysteryId() == null) {
+                if (state.isAncientOneAwakened()) {
+                    advanceFinalMystery(Math.max(1, delta));
+                }
                 return;
             }
         }
-        state.setActiveMysteryProgress(state.getActiveMysteryProgress() + 1);
+        state.setActiveMysteryProgress(state.getActiveMysteryProgress() + Math.max(1, delta));
         if (state.getActiveMysteryProgress() < state.getActiveMysteryGoal()) {
             return;
         }
+        solveCurrentMystery();
+    }
+
+    private void solveCurrentMystery() {
         String solvedId = state.getActiveMysteryId();
+        String solvedTitle = MysteryRuleEvaluator.mysteryTitleRu(solvedId);
         state.setMysteriesSolved(state.getMysteriesSolved() + 1);
         if (state.getSolvedMysteryIds() == null) {
             state.setSolvedMysteryIds(new ArrayList<>());
         }
+        String solvedMsg = ">>> Тайна разгадана: «" + solvedTitle + "» (" + solvedId + ") [решено "
+                + state.getMysteriesSolved() + "/" + state.getMysteriesToWin() + "]!";
         if (solvedId != null && !solvedId.isBlank()) {
             state.getSolvedMysteryIds().add(solvedId);
+            state.appendLog(solvedMsg);
         }
         if (state.getMysteriesSolved() >= state.getMysteriesToWin()) {
-            finishGame("victory", "Investigators solved " + state.getMysteriesSolved() + " mysteries and win.");
+            if (!state.isAncientOneAwakened()) {
+                finishGame("victory", "Сыщики разгадали " + state.getMysteriesSolved() + " тайны и победили! " + solvedMsg);
+                return;
+            }
+            // Ancient One has awakened: each card defines its own Final Mystery!
+            if (isCthulhu()) {
+                if (state.getFinalMysteryProgress() >= 1
+                        || state.isEpicMonsterDefeated("epic_cthulhu")) {
+                    state.setFinalMysterySolved(true);
+                    finishGame("victory", solvedMsg + " Эпический Ктулху побеждён! Последняя тайна «Поднявшийся из моря» разгадана — сыщики победили!");
+                    return;
+                }
+                spawnEpicCthulhuForFinalMystery();
+                state.setActiveMysteryId("final_cthulhu_mystery");
+                state.setFinalMysteryGoal(1);
+                state.setActiveMysteryGoal(1);
+                state.setFinalMysteryProgress(0);
+                state.setActiveMysteryProgress(0);
+                String finalMsg = "Все " + state.getMysteriesToWin()
+                        + " обычные тайны разгаданы! Ктулху поднялся из глубин в локации 3 (южная часть Тихого океана) — победите его, чтобы победить!";
+                state.appendLog(finalMsg);
+                appendOutcomeAndPrompt(solvedMsg + " " + finalMsg);
+                return;
+            }
+            if (isShub()) {
+                if (state.getFinalMysteryProgress() >= 1
+                        || state.isEpicMonsterDefeated("epic_shub_niggurath")) {
+                    state.setFinalMysterySolved(true);
+                    finishGame("victory", solvedMsg + " Эпическая Шуб-Ниггурат побеждена! Последняя тайна «Битва в чащах» разгадана — сыщики победили!");
+                    return;
+                }
+                state.setActiveMysteryId("final_shub_mystery");
+                state.setFinalMysteryGoal(1);
+                state.setActiveMysteryGoal(1);
+                state.setFinalMysteryProgress(0);
+                state.setActiveMysteryProgress(0);
+                String finalMsg = "Все " + state.getMysteriesToWin()
+                        + " обычные тайны разгаданы! Победите эпическую Шуб-Ниггурат, чтобы разгадать Последнюю тайну и победить!";
+                state.appendLog(finalMsg);
+                appendOutcomeAndPrompt(solvedMsg + " " + finalMsg);
+                return;
+            }
+            if (isYog()) {
+                int halfIc = MysteryRuleEvaluator.halfInvestigatorCount(investigatorCount());
+                state.setActiveMysteryId("final_yog_mystery");
+                state.setFinalMysteryGoal(halfIc);
+                state.setActiveMysteryGoal(halfIc);
+                state.setFinalMysteryProgress(state.getElderTokensOnAncientOneSheet());
+                state.setActiveMysteryProgress(state.getElderTokensOnAncientOneSheet());
+                String finalMsg = "Все " + state.getMysteriesToWin()
+                        + " обычные тайны разгаданы! В локации с вратами доступен особый контакт «Ключ и Врата» (жетоны Древних на листе: "
+                        + state.getElderTokensOnAncientOneSheet() + "/" + halfIc + ")!";
+                state.appendLog(finalMsg);
+                appendOutcomeAndPrompt(solvedMsg + " " + finalMsg);
+                return;
+            }
+            String finalMsg = "Все " + state.getMysteriesToWin()
+                    + " обычные тайны разгаданы! Теперь разгадайте Последнюю тайну ("
+                    + state.getFinalMysteryProgress() + "/" + state.getFinalMysteryGoal()
+                    + "), чтобы изгнать Древнего!";
+            state.appendLog(finalMsg);
+            state.setActiveMysteryId("final_" + state.getAncientOneId() + "_mystery");
+            state.setActiveMysteryProgress(0);
+            state.setActiveMysteryGoal(Math.max(1, state.getFinalMysteryGoal()));
+            appendOutcomeAndPrompt(solvedMsg + " " + finalMsg);
             return;
         }
         activateNextMystery();
+        applyCurrentMysteryOnPlay();
+        String nextId = state.getActiveMysteryId();
+        String nextMsg = nextId != null
+                ? (" Новая тайна: «" + MysteryRuleEvaluator.mysteryTitleRu(nextId) + "» (" + nextId + ") - " + activeMysteryObjectiveRu() + ".")
+                : "";
+        appendOutcomeAndPrompt(solvedMsg + nextMsg);
+    }
+
+    private void appendOutcomeAndPrompt(String addition) {
+        if (addition == null || addition.isBlank()) {
+            return;
+        }
+        String prevOutcome = state.getLastOutcome();
+        state.setLastOutcome((prevOutcome != null && !prevOutcome.isBlank()
+                && !prevOutcome.startsWith("interaction.")
+                && !prevOutcome.contains(addition))
+                ? (prevOutcome.trim() + " " + addition)
+                : addition);
+        String prevPrompt = state.getLastPrompt();
+        state.setLastPrompt((prevPrompt != null && !prevPrompt.isBlank() && !prevPrompt.contains(addition))
+                ? (prevPrompt + " " + addition)
+                : addition);
+    }
+
+    /**
+     * Advances the Ancient One's Final Mystery after awakening ({@code Spec/0_EH_rules.txt} L1628–1633).
+     */
+    public void advanceFinalMystery(int delta) {
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        if (!state.isAncientOneAwakened()) {
+            progressCurrentMystery(delta);
+            return;
+        }
+        int next = state.getFinalMysteryProgress() + Math.max(1, delta);
+        state.setFinalMysteryProgress(next);
+        state.setActiveMysteryProgress(next);
+        int goal = Math.max(1, state.getFinalMysteryGoal());
+        if (next >= goal) {
+            state.setFinalMysterySolved(true);
+            String title = MysteryRuleEvaluator.mysteryTitleRu("final_" + state.getAncientOneId() + "_mystery");
+            finishGame("victory", "Сыщики разгадали Последнюю тайну «" + title + "» (" + next + "/" + goal
+                    + ") и одолели пробуждённого Древнего (" + MysteryRuleEvaluator.ancientOneTitleRu(state.getAncientOneId()) + ")!");
+        } else {
+            String msg = "Прогресс Последней тайны: " + next + "/" + goal + ".";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+        }
+    }
+
+    private void evaluateMysterySolvedAfterMythos() {
+        if (state.getActiveMysteryId() == null || mysteryService == null) {
+            return;
+        }
+        syncActiveMysteryProgressAndGoal();
+        Mystery current = mysteryService.getMysteries().stream()
+                .filter(m -> state.getActiveMysteryId().equals(m.getId()))
+                .findFirst()
+                .orElse(null);
+        if (current != null && MysteryRuleEvaluator.isMysterySolved(current, state, investigatorCount(), true)) {
+            solveCurrentMystery();
+        }
+    }
+
+    private void onEpicMonsterDefeatedForMystery(String epicName, String definitionId) {
+        if (epicName != null && !epicName.isBlank()) {
+            state.addDefeatedEpicMonsterName(epicName);
+        }
+        if (state.getStatus() == EhStatus.FINISHED) {
+            return;
+        }
+        String awakenEpic = MysteryRuleEvaluator.awakeningEpicMonsterName(state.getAncientOneId());
+        if (state.isAncientOneAwakened()
+                && (awakenEpic.equalsIgnoreCase(epicName) || (definitionId != null && MysteryRuleEvaluator.epicMonsterDefinitionIdForName(awakenEpic).equalsIgnoreCase(definitionId)))) {
+            if (isShub()) {
+                // shub2.png: «Если Шуб-Ниггурат побеждена, последняя тайна разгадана и сыщики побеждают.»
+                state.setFinalMysteryProgress(1);
+                state.setActiveMysteryProgress(1);
+                state.setFinalMysterySolved(true);
+                finishGame("victory", "Эпическая Шуб-Ниггурат побеждена! Последняя тайна «Битва в чащах» разгадана — сыщики победили!");
+                return;
+            }
+            if (isCthulhu()) {
+                // cthulhu2.png: «Когда разгаданы 3 тайны, Ктулху поднимется из глубин... Если Ктулху побеждён, последняя тайна разгадана и сыщики побеждают.»
+                state.setFinalMysteryProgress(1);
+                state.setActiveMysteryProgress(1);
+                if (state.getMysteriesSolved() >= state.getMysteriesToWin()) {
+                    state.setFinalMysterySolved(true);
+                    finishGame("victory", "Эпический Ктулху побеждён! Последняя тайна «Поднявшийся из моря» разгадана — сыщики победили!");
+                }
+                return;
+            }
+            advanceFinalMystery(1);
+            return;
+        }
+        if (state.getActiveMysteryId() == null || mysteryService == null) {
+            return;
+        }
+        syncActiveMysteryProgressAndGoal();
+        Mystery current = mysteryService.getMysteries().stream()
+                .filter(m -> state.getActiveMysteryId().equals(m.getId()))
+                .findFirst()
+                .orElse(null);
+        if (current != null && MysteryRuleEvaluator.isSolvedByDefeatingEpic(current, epicName)) {
+            solveCurrentMystery();
+        }
     }
 
     private void activateNextMystery() {
@@ -9791,13 +17617,17 @@ public class EhLogic {
         }
         state.setActiveMysteryId(next.getId());
         state.setActiveMysteryProgress(0);
-        state.setActiveMysteryGoal(MYSTERY_CLUES_TO_SOLVE);
         state.setMysteryTokenLocations(new ArrayList<>());
         state.setElderTokensOnCurrentMystery(0);
+        state.setClueTokensOnMystery(0);
+        state.setMonsterTokensOnMystery(0);
+        state.setGateTokensOnMystery(0);
+        state.getDefeatedEpicMonsterNames().clear();
+        syncActiveMysteryProgressAndGoal();
     }
 
     private void applyCurrentMysteryOnPlay() {
-        if (state.getActiveMysteryId() == null || state.getActiveMysteryId().isBlank()) {
+        if (state.getActiveMysteryId() == null || state.getActiveMysteryId().isBlank() || mysteryService == null) {
             return;
         }
         Mystery current = mysteryService.getMysteries().stream()
@@ -9809,44 +17639,110 @@ public class EhLogic {
         }
         String onPlay = current.getOnPlay();
         if (onPlay == null || onPlay.isBlank()) {
+            syncActiveMysteryProgressAndGoal();
             return;
         }
         String normalized = onPlay.trim().toLowerCase(Locale.ROOT);
         if (normalized.startsWith("spawn_mystery_token:")) {
             String location = onPlay.substring("spawn_mystery_token:".length()).trim();
             if (!location.isBlank()) {
-                state.setMysteryTokenLocations(new ArrayList<>(List.of(locationService.resolveBoardLocationId(location))));
+                String resolved = resolveBoardLocationId(location);
+                state.setMysteryTokenLocations(new ArrayList<>(List.of(resolved != null ? resolved : location)));
             }
+            syncActiveMysteryProgressAndGoal();
             return;
         }
         if (normalized.startsWith("spawn_elder_tokens_random:")) {
-            int amount = Math.max(1, agents.size() / 2);
-            state.setElderTokensOnCurrentMystery(amount);
+            // Spec / card «Истинное имя» (azathoth_myst04): Elder tokens are placed on RANDOM BOARD LOCATIONS,
+            // NOT directly onto the mystery card itself!
+            int amount = MysteryRuleEvaluator.halfInvestigatorCount(agents != null ? agents.size() : 1);
+            List<String> locs = new ArrayList<>();
+            if (locationService != null) {
+                List<String> allLocs = locationService.getLocations().stream()
+                        .map(Location::getId)
+                        .filter(id -> id != null && !id.isBlank())
+                        .distinct()
+                        .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+                Collections.shuffle(allLocs, new java.security.SecureRandom());
+                for (int i = 0; i < amount && i < allLocs.size(); i++) {
+                    locs.add(allLocs.get(i));
+                }
+            }
+            state.setMysteryTokenLocations(locs);
+            state.setElderTokensOnCurrentMystery(0);
+            syncActiveMysteryProgressAndGoal();
             return;
         }
         if (normalized.startsWith("spawn_elder_token:")) {
             String raw = onPlay.substring("spawn_elder_token:".length());
             List<String> locations = new ArrayList<>();
             for (String token : raw.split(",")) {
-                String location = locationService.resolveBoardLocationId(token.trim());
+                String location = resolveBoardLocationId(token.trim());
                 if (location != null && !location.isBlank()) {
                     locations.add(location);
                 }
             }
             state.setMysteryTokenLocations(locations);
+            syncActiveMysteryProgressAndGoal();
+            return;
+        }
+        if (normalized.startsWith("for_each_investigator(spawn_elder_token_in_closest_sea)")) {
+            List<String> locs = new ArrayList<>();
+            if (agents != null && locationService != null) {
+                for (GamePlayer a : agents) {
+                    if (a != null && !a.isEliminated() && a.getLocation() != null) {
+                        locationService.findNearestLocationIdWhere(a.getLocation(),
+                                l -> l != null && "sea".equalsIgnoreCase(l.getSpace()))
+                                .ifPresent(sea -> {
+                                    if (!locs.contains(sea)) {
+                                        locs.add(sea);
+                                    }
+                                });
+                    }
+                }
+            }
+            state.setMysteryTokenLocations(locs);
+            syncActiveMysteryProgressAndGoal();
+            return;
+        }
+        if (normalized.startsWith("spawn:epic_")) {
+            String[] parts = onPlay.substring("spawn:".length()).trim().split(":");
+            String epicName = parts[0].trim().toLowerCase(Locale.ROOT);
+            String epicDefId = MysteryRuleEvaluator.epicMonsterDefinitionIdForName(epicName);
+            String loc;
+            if (parts.length >= 2 && !parts[1].isBlank()) {
+                String resolved = resolveBoardLocationId(parts[1].trim());
+                loc = resolved != null ? resolved : parts[1].trim();
+            } else {
+                List<String> seas = locationService != null
+                        ? locationService.getLocations().stream()
+                                .filter(l -> "sea".equalsIgnoreCase(l.getSpace()))
+                                .map(Location::getId)
+                                .toList()
+                        : List.of("location03");
+                loc = seas.isEmpty() ? "location03" : seas.get(new java.security.SecureRandom().nextInt(seas.size()));
+            }
+            boolean alreadyOnBoard = state.getBoardMonsters().stream()
+                    .anyMatch(m -> epicDefId.equalsIgnoreCase(m.getDefinitionId()));
+            if (!alreadyOnBoard) {
+                spawnBoardMonster(loc, epicDefId, investigatorCount());
+            }
+            syncActiveMysteryProgressAndGoal();
             return;
         }
         if (normalized.contains("move_clues_to_closest_sea")) {
             relocateVisibleCluesToType("sea");
+            syncActiveMysteryProgressAndGoal();
             return;
         }
         if (normalized.contains("move_clues_to_closest_wild")) {
             relocateVisibleCluesToType("wild");
+            syncActiveMysteryProgressAndGoal();
         }
     }
 
     private void relocateVisibleCluesToType(String spaceType) {
-        if (spaceType == null || spaceType.isBlank() || state.getVisibleClues().isEmpty()) {
+        if (spaceType == null || spaceType.isBlank() || state.getVisibleClues().isEmpty() || locationService == null) {
             return;
         }
         List<Location> targets = locationService.getLocations().stream()
@@ -9856,22 +17752,31 @@ public class EhLogic {
             return;
         }
         for (int i = 0; i < state.getVisibleClues().size(); i++) {
-            Location target = targets.get(i % targets.size());
-            state.getVisibleClues().get(i).setCityId(target.getId());
+            Clue clue = state.getVisibleClues().get(i);
+            String nearest = clue.getCityId() != null
+                    ? locationService.findNearestLocationIdWhere(clue.getCityId(),
+                            l -> l != null && spaceType.equalsIgnoreCase(l.getSpace())).orElse(null)
+                    : null;
+            if (nearest != null) {
+                clue.setCityId(nearest);
+            } else {
+                clue.setCityId(targets.get(i % targets.size()).getId());
+            }
         }
     }
 
     private boolean canContinueTravelByTicket(GamePlayer agent, String currentLocation) {
-        if (agent.getTickets().isEmpty()) {
-            return false;
-        }
         Location from = locationService.findById(currentLocation).orElse(null);
         if (from == null) {
             return false;
         }
+        List<String> tickets = agent != null && agent.getTickets() != null ? agent.getTickets() : List.of();
         for (String next : adjacentLocationIdsFrom(currentLocation)) {
+            if (isUnchartedConnection(from, next) && !from.hasTrainConnectionTo(next) && !from.hasShipConnectionTo(next)) {
+                return true;
+            }
             String type = connectionTicketType(from, next);
-            if (type != null && agent.getTickets().contains(type)) {
+            if (type != null && tickets.contains(type)) {
                 return true;
             }
         }
@@ -9886,22 +17791,29 @@ public class EhLogic {
         if (!requiresTicket) {
             return true;
         }
-        String type = connectionTicketType(from, toId);
-        return type != null && agent.getTickets().contains(type);
+        return canAffordConnection(agent, from, toId, true);
     }
 
-    private void consumeTicketForMoveLegIfNeeded(GamePlayer agent, String fromId, String toId, boolean requiresTicket) {
+    private String consumeTicketForMoveLegIfNeeded(GamePlayer agent, String fromId, String toId, boolean requiresTicket) {
         if (!requiresTicket) {
-            return;
+            return "";
         }
         Location from = locationService.findById(fromId).orElse(null);
         if (from == null) {
-            return;
+            return "";
         }
-        String type = connectionTicketType(from, toId);
-        if (type != null) {
-            agent.getTickets().remove(type);
+        boolean isTrain = from.hasTrainConnectionTo(toId);
+        boolean isShip = from.hasShipConnectionTo(toId);
+        if (isTrain && agent.getTickets().remove("train")) {
+            return " (потрачен билет на поезд)";
         }
+        if (isShip && agent.getTickets().remove("ship")) {
+            return " (потрачен билет на корабль)";
+        }
+        if (isUnchartedConnection(from, toId)) {
+            return " (пеший переход - бесплатно)";
+        }
+        return "";
     }
 
     private String connectionTicketType(Location from, String toId) {
@@ -9912,5 +17824,1163 @@ public class EhLogic {
             return "ship";
         }
         return null;
+    }
+
+    /** Package-private test hook to trigger current mystery onPlay effects deterministically. */
+    void applyCurrentMysteryOnPlayForTest() {
+        applyCurrentMysteryOnPlay();
+    }
+
+    /** Package-private test hook to set a specific active mystery without leaving it duplicated in mysteryDeck. */
+    void setActiveMysteryForTest(String mysteryId) {
+        state.setActiveMysteryId(mysteryId);
+        if (mysteryId != null) {
+            mysteryDeck.removeIf(m -> m != null && mysteryId.equals(m.getId()));
+        }
+        state.setElderTokensOnCurrentMystery(0);
+        state.setClueTokensOnMystery(0);
+        state.setMonsterTokensOnMystery(0);
+        state.setGateTokensOnMystery(0);
+        state.setMysteryTokenLocations(new ArrayList<>());
+        syncActiveMysteryProgressAndGoal();
+    }
+
+    /** Package-private test hook to inject a deterministic Mythos deck in regression tests. */
+    void setMythosDeckForTest(List<Mythos> cards) {
+        mythosDeck.clear();
+        if (cards != null) {
+            mythosDeck.addAll(cards);
+        }
+        state.setMythosDeckRemaining(mythosDeck.size());
+    }
+
+    /** Package-private test hook to invoke rule-aware Doom increase. */
+    void increaseDoomForTest(int amount) {
+        increaseDoomByRule(amount, DoomIncreaseSource.OTHER, null);
+    }
+
+    /** Package-private test hook to invoke rule-aware open-gates Doom increase. */
+    void increaseDoomForOpenGatesForTest(int amount) {
+        increaseDoomByRule(amount, DoomIncreaseSource.OPEN_GATES, null);
+    }
+
+    /** Package-private test hook to progress the active mystery. */
+    void progressActiveMysteryForTest(int delta) {
+        progressCurrentMystery(delta);
+    }
+
+    /** Package-private test hook to notify epic monster defeat for mystery / Final Mystery. */
+    void defeatEpicMonsterForTest(String epicName, String definitionId) {
+        onEpicMonsterDefeatedForMystery(epicName, definitionId);
+    }
+
+    /** Package-private test hook to advance Omen track and trigger Doom/Azathoth rules. */
+    void applyAdvanceOmenForTest() {
+        applyAdvanceOmenAndDoom();
+    }
+
+    /** Package-private test hook to recompute active Mythos process restrictions. */
+    void refreshMythosRestrictionsForTest() {
+        refreshMythosProcessRestrictions();
+    }
+
+    private static volatile Map<String, String> ruStaticCache;
+    private static volatile Map<String, String> enStaticCache;
+
+    private static Map<String, String> ruStaticMap() {
+        Map<String, String> cached = ruStaticCache;
+        if (cached != null) {
+            return cached;
+        }
+        java.util.Properties p = com.eldritch.staticdata.ConfigService.getProperties("static_data_ru.properties");
+        Map<String, String> m = new HashMap<>();
+        for (String key : p.stringPropertyNames()) {
+            m.put(key, p.getProperty(key));
+        }
+        cached = Collections.unmodifiableMap(m);
+        ruStaticCache = cached;
+        return cached;
+    }
+
+    private static Map<String, String> enStaticMap() {
+        Map<String, String> cached = enStaticCache;
+        if (cached != null) {
+            return cached;
+        }
+        java.util.Properties p = com.eldritch.staticdata.ConfigService.getProperties("static_data.properties");
+        Map<String, String> m = new HashMap<>();
+        for (String key : p.stringPropertyNames()) {
+            m.put(key, p.getProperty(key));
+        }
+        cached = Collections.unmodifiableMap(m);
+        enStaticCache = cached;
+        return cached;
+    }
+
+    private String resolveInteractionText(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("interaction.")) {
+            return trimmed;
+        }
+        String resolved = ruStaticMap().get(trimmed);
+        if (resolved != null && !resolved.isBlank()) {
+            return resolved;
+        }
+        resolved = enStaticMap().get(trimmed);
+        return (resolved != null && !resolved.isBlank()) ? resolved : trimmed;
+    }
+
+    private String resolveLocationDisplayNameRu(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return "неизвестная локация";
+        }
+        String resolved = locationService != null ? locationService.resolveBoardLocationId(locationId) : locationId.trim();
+        String key = (resolved != null && !resolved.isBlank()) ? resolved : locationId.trim();
+        Map<String, String> ruStatic = ruStaticMap();
+        String direct = ruStatic.get(key + ".name");
+        if (direct != null && !direct.isBlank()) {
+            String clean = direct.trim();
+            // Numbered board locations (location01..location21) keep their id in parentheses for clarity.
+            if (key.startsWith("location") && clean.indexOf('(') < 0) {
+                return clean + " (" + key + ")";
+            }
+            return clean;
+        }
+        String uncharted = null;
+        String space = null;
+        if (locationService != null) {
+            Location loc = locationService.findById(key).orElse(null);
+            if (loc != null) {
+                space = loc.getSpace();
+                if (loc.getUncharted() != null && !loc.getUncharted().isBlank()) {
+                    uncharted = loc.getUncharted().trim().split(",")[0].trim();
+                }
+            }
+        }
+        String regionRu = uncharted != null ? ruStatic.get(uncharted + ".name") : null;
+        if (regionRu != null && !regionRu.isBlank()) {
+            String kindRu = "city".equalsIgnoreCase(space) ? "город"
+                    : ("sea".equalsIgnoreCase(space) ? "море" : ("wild".equalsIgnoreCase(space) ? "глушь" : "локация"));
+            return kindRu + " (" + regionRu.trim() + ", " + key + ")";
+        }
+        return key;
+    }
+
+    /** Prepositional phrase with «в»: e.g. {@code в Стамбуле}, {@code в Пирамидах}, {@code в локации "Западная Сибирь (location16)"}. */
+    private String formatLocationPrepositionalRu(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return "в неизвестной локации";
+        }
+        String resolved = locationService != null ? locationService.resolveBoardLocationId(locationId) : locationId.trim();
+        String key = (resolved != null && !resolved.isBlank()) ? resolved.trim().toLowerCase(Locale.ROOT) : "";
+        return switch (key) {
+            case "rome" -> "в Риме";
+            case "london" -> "в Лондоне";
+            case "istanbul" -> "в Стамбуле";
+            case "buenosaires" -> "в Буэнос-Айресе";
+            case "arkham" -> "в Аркхэме";
+            case "sanfrancisco" -> "в Сан-Франциско";
+            case "antarctica" -> "в Антарктиде";
+            case "tunguska" -> "в Тунгуске";
+            case "tokyo" -> "в Токио";
+            case "pyramids" -> "в Пирамидах";
+            case "himalayas" -> "в Гималаях";
+            case "africa" -> "в Сердце Африки";
+            case "sydney" -> "в Сиднее";
+            case "amazon" -> "в Амазонке";
+            case "shanghai" -> "в Шанхае";
+            case "location01" -> "на Аляске (location01)";
+            case "location02" -> "в Тихом океане (запад)";
+            case "location03" -> "в южной части Тихого океана (location03)";
+            case "location04" -> "в Северо-Западной глуши (location04)";
+            case "location05" -> "в Среднем Западе (location05)";
+            case "location06" -> "в Центральной Америке (location06)";
+            case "location07" -> "в Панаме (location07)";
+            case "location08" -> "в Карибском море (location08)";
+            case "location09" -> "в Гренландии (location09)";
+            case "location10" -> "в Западной Африке (location10)";
+            case "location11" -> "в Южной Атлантике (location11)";
+            case "location12" -> "в море Уэдделла (location12)";
+            case "location13" -> "в Северном море (location13)";
+            case "location14" -> "в Восточной Европе (location14)";
+            case "location15" -> "в Южной Африке (location15)";
+            case "location16" -> "в Западной Сибири (location16)";
+            case "location17" -> "в Индии (location17)";
+            case "location18" -> "в Индийском океане (location18)";
+            case "location19" -> "на Дальнем Востоке (location19)";
+            case "location20" -> "в Юго-Восточной Азии (location20)";
+            case "location21" -> "в Австралийской глуши (location21)";
+            default -> "в локации \"" + resolveLocationDisplayNameRu(locationId) + "\"";
+        };
+    }
+
+    /** Accusative phrase with «в»: e.g. {@code в Стамбул}, {@code в Тунгуску}, {@code в локацию "Западная Сибирь (location16)"}. */
+    private String formatLocationAccusativeRu(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return "в неизвестную локацию";
+        }
+        String resolved = locationService != null ? locationService.resolveBoardLocationId(locationId) : locationId.trim();
+        String key = (resolved != null && !resolved.isBlank()) ? resolved.trim().toLowerCase(Locale.ROOT) : "";
+        return switch (key) {
+            case "rome" -> "в Рим";
+            case "london" -> "в Лондон";
+            case "istanbul" -> "в Стамбул";
+            case "buenosaires" -> "в Буэнос-Айрес";
+            case "arkham" -> "в Аркхэм";
+            case "sanfrancisco" -> "в Сан-Франциско";
+            case "antarctica" -> "в Антарктиду";
+            case "tunguska" -> "в Тунгуску";
+            case "tokyo" -> "в Токио";
+            case "pyramids" -> "в Пирамиды";
+            case "himalayas" -> "в Гималаи";
+            case "africa" -> "в Сердце Африки";
+            case "sydney" -> "в Сидней";
+            case "amazon" -> "в Амазонку";
+            case "shanghai" -> "в Шанхай";
+            case "location01" -> "на Аляску (location01)";
+            case "location02" -> "в западную часть Тихого океана (location02)";
+            case "location03" -> "в южную часть Тихого океана (location03)";
+            case "location04" -> "в Северо-Западную глушь (location04)";
+            case "location05" -> "в Средний Запад (location05)";
+            case "location06" -> "в Центральную Америку (location06)";
+            case "location07" -> "в Панаму (location07)";
+            case "location08" -> "в Карибское море (location08)";
+            case "location09" -> "в Гренландию (location09)";
+            case "location10" -> "в Западную Африку (location10)";
+            case "location11" -> "в Южную Атлантику (location11)";
+            case "location12" -> "в море Уэдделла (location12)";
+            case "location13" -> "в Северное море (location13)";
+            case "location14" -> "в Восточную Европу (location14)";
+            case "location15" -> "в Южную Африку (location15)";
+            case "location16" -> "в Западную Сибирь (location16)";
+            case "location17" -> "в Индию (location17)";
+            case "location18" -> "в Индийский океан (location18)";
+            case "location19" -> "на Дальний Восток (location19)";
+            case "location20" -> "в Юго-Восточную Азию (location20)";
+            case "location21" -> "в Австралийскую глушь (location21)";
+            default -> "в локацию \"" + resolveLocationDisplayNameRu(locationId) + "\"";
+        };
+    }
+
+    /** Phrase with «из»: e.g. {@code из Стамбула}, {@code из Тунгуски}, {@code из локации "Западная Сибирь (location16)"}. */
+    private String formatLocationFromRu(String locationId) {
+        if (locationId == null || locationId.isBlank()) {
+            return "из неизвестной локации";
+        }
+        String resolved = locationService != null ? locationService.resolveBoardLocationId(locationId) : locationId.trim();
+        String key = (resolved != null && !resolved.isBlank()) ? resolved.trim().toLowerCase(Locale.ROOT) : "";
+        return switch (key) {
+            case "rome" -> "из Рима";
+            case "london" -> "из Лондона";
+            case "istanbul" -> "из Стамбула";
+            case "buenosaires" -> "из Буэнос-Айреса";
+            case "arkham" -> "из Аркхэма";
+            case "sanfrancisco" -> "из Сан-Франциско";
+            case "antarctica" -> "из Антарктиды";
+            case "tunguska" -> "из Тунгуски";
+            case "tokyo" -> "из Токио";
+            case "pyramids" -> "из Пирамид";
+            case "himalayas" -> "из Гималаев";
+            case "africa" -> "из Сердца Африки";
+            case "sydney" -> "из Сиднея";
+            case "amazon" -> "из Амазонки";
+            case "shanghai" -> "из Шанхая";
+            case "location01" -> "с Аляски (location01)";
+            case "location02" -> "из западной части Тихого океана (location02)";
+            case "location03" -> "из южной части Тихого океана (location03)";
+            case "location04" -> "из Северо-Западной глуши (location04)";
+            case "location05" -> "из Среднего Запада (location05)";
+            case "location06" -> "из Центральной Америки (location06)";
+            case "location07" -> "из Панамы (location07)";
+            case "location08" -> "из Карибского моря (location08)";
+            case "location09" -> "из Гренландии (location09)";
+            case "location10" -> "из Западной Африки (location10)";
+            case "location11" -> "из Южной Атлантики (location11)";
+            case "location12" -> "из моря Уэдделла (location12)";
+            case "location13" -> "из Северного моря (location13)";
+            case "location14" -> "из Восточной Европы (location14)";
+            case "location15" -> "из Южной Африки (location15)";
+            case "location16" -> "из Западной Сибири (location16)";
+            case "location17" -> "из Индии (location17)";
+            case "location18" -> "из Индийского океана (location18)";
+            case "location19" -> "с Дальнего Востока (location19)";
+            case "location20" -> "из Юго-Восточной Азии (location20)";
+            case "location21" -> "из Австралийской глуши (location21)";
+            default -> "из локации \"" + resolveLocationDisplayNameRu(locationId) + "\"";
+        };
+    }
+
+    private String formatInvestigatorActorName(GamePlayer agent) {
+        if (agent == null) {
+            return "?";
+        }
+        String nick = agent.getNickname() != null ? agent.getNickname().trim() : "";
+        if (!nick.isEmpty() && !"Human".equalsIgnoreCase(nick) && !"Bot One".equalsIgnoreCase(nick) && !"Bot Two".equalsIgnoreCase(nick)) {
+            return nick;
+        }
+        return formatAgentDisplayName(agent.getId());
+    }
+
+    private String resolveLocalizedStaticName(String id, String fallback) {
+        if (id == null || id.isBlank()) {
+            return fallback != null ? fallback : "?";
+        }
+        String key = id.trim();
+        String name = ruStaticMap().get(key + ".name");
+        if (name != null && !name.isBlank()) {
+            return name.trim();
+        }
+        return (fallback != null && !fallback.isBlank()) ? fallback.trim() : key;
+    }
+
+    private String resolveAssetShortNameRu(String assetId) {
+        if (assetId == null || assetId.isBlank()) {
+            return "?";
+        }
+        String id = assetId.trim();
+        if (id.startsWith("artifact")) {
+            return resolveArtifactDisplayNameRu(id);
+        }
+        Asset a = assetService != null ? assetService.getAssets().stream().filter(x -> id.equals(x.getId())).findFirst().orElse(null) : null;
+        if (a != null && a.getName() != null && !a.getName().isBlank()) {
+            return assetNameRu(a.getName().trim(), id);
+        }
+        return id;
+    }
+
+    private String resolveAssetDisplayNameRu(String assetId) {
+        if (assetId == null || assetId.isBlank()) {
+            return "?";
+        }
+        String id = assetId.trim();
+        if (id.startsWith("artifact")) {
+            return resolveArtifactDisplayNameRu(id);
+        }
+        String shortName = resolveAssetShortNameRu(id);
+        if (!shortName.equals(id)) {
+            return shortName + " (" + id + ")";
+        }
+        return id;
+    }
+
+    private String resolveAssetDescriptionRu(String assetId) {
+        if (assetId == null || assetId.isBlank() || assetService == null) {
+            return "";
+        }
+        Asset a = assetService.getAssets().stream().filter(x -> assetId.trim().equals(x.getId())).findFirst().orElse(null);
+        if (a == null) {
+            return "";
+        }
+        String cls = a.getClassification() != null ? a.getClassification().trim().toLowerCase(Locale.ROOT) : "";
+        String bonus = a.getBonus() != null ? a.getBonus().trim().toLowerCase(Locale.ROOT) : "";
+        if (cls.contains("ally")) {
+            if (bonus.contains("if_monster_defeated")) {
+                return "Союзник (при победе над монстром: +1 рассудок и 1 улика)";
+            }
+            if (bonus.contains("lore")) return "Союзник (+1 куб к знанию)";
+            if (bonus.contains("influence")) return "Союзник (+1 куб к влиянию)";
+            if (bonus.contains("observation")) return "Союзник (+1 куб к наблюдению)";
+            if (bonus.contains("strength")) return "Союзник (+1 куб к силе)";
+            if (bonus.contains("will")) return "Союзник (+1 куб к воле)";
+            return "Союзник";
+        }
+        if (cls.contains("weapon")) {
+            return "Оружие (бонус в бою)";
+        }
+        if (cls.contains("service")) {
+            return "Услуга (срабатывает сразу)";
+        }
+        if (cls.contains("trinket")) {
+            return "Безделушка";
+        }
+        if (cls.contains("tome")) {
+            return "Книга";
+        }
+        if (cls.contains("item")) {
+            return "Вещь";
+        }
+        return "";
+    }
+
+    private String assetNameRu(String rawName, String fallbackId) {
+        return switch (rawName.toLowerCase(Locale.ROOT)) {
+            case "arcane_scholar" -> "Учёный-оккультист";
+            case "fishing_net" -> "Рыболовная сеть";
+            case "fine_clothes" -> "Дорогая одежда";
+            case "agency_quarantine" -> "Карантин";
+            case "private_care" -> "Частная клиника";
+            case "wireless_report" -> "Радиограмма";
+            case "arcane_manuscripts" -> "Оккультные рукописи";
+            case "lucky_cigarette_case" -> "Портсигар";
+            case "lucky_rabbits_foot" -> "Кроличья лапка";
+            case "cat_burglar" -> "Вор-домушник";
+            case "delivery_service" -> "Служба доставки";
+            case "personal_assistant" -> "Личный помощник";
+            case "private_investigator" -> "Частный детектив";
+            case "hired_muscle" -> "Телохранитель";
+            case "vatican_missionary" -> "Ватиканский миссионер";
+            case "silver_twilight_ritual" -> "Ритуал Серебряного Сумеречья";
+            case "sanctuary" -> "Убежище";
+            case "charter_flight" -> "Чартерный рейс";
+            case "king_james_bible" -> "Библия короля Якова";
+            case "puzzle_box" -> "Шкатулка с секретом";
+            case "bandages" -> "Бинты";
+            case "whiskey" -> "Виски";
+            case "double_barreled_shotgun" -> "Двуствольное ружьё";
+            case "axe" -> "Топор";
+            case "bull_whip" -> "Кнут";
+            case "dynamite" -> "Динамит";
+            case "witch_doctor" -> "Знахарь";
+            case "holy_cross" -> "Святой крест";
+            case "carabine_rifle" -> "Карабин";
+            case "spirit_dagger" -> "Кинжал душ";
+            case ".18_derringer" -> "Дерринджер";
+            case "kerosene" -> "Керосин";
+            case "lodge_researcher" -> "Исследователь Ложи";
+            case "protective_amulet" -> "Защитный амулет";
+            case ".45_automatic" -> "Пистолет 45-го калибра";
+            case ".38_revolver" -> "Револьвер 38-го калибра";
+            case "holy_water" -> "Святая вода";
+            case "urban_guide" -> "Городской проводник";
+            case "pocket_watch" -> "Карманные часы";
+            default -> rawName.replace('_', ' ') + " (" + fallbackId + ")";
+        };
+    }
+
+    String resolveArtifactDisplayNameRu(String artifactId) {
+        if (artifactId == null || artifactId.isBlank()) {
+            return "?";
+        }
+        String id = artifactId.trim();
+        String lower = id.toLowerCase(Locale.ROOT);
+        String canonicalName = null;
+        if (artifactService != null) {
+            Artifact a = artifactService.getArtifacts().stream().filter(x -> id.equals(x.getId())).findFirst().orElse(null);
+            if (a != null && a.getName() != null && !a.getName().isBlank()) {
+                canonicalName = a.getName().trim().toLowerCase(Locale.ROOT);
+            }
+        }
+        String key = canonicalName != null ? canonicalName : lower;
+        String ru = switch (key) {
+            case "ttka_halot", "ttkahalot", "artifact01" -> "Т'тка Халот";
+            case "gate_box", "artifact02" -> "Шкатулка врат";
+            case "flute_of_the_outer_gods", "artifact03" -> "Флейта Внешних богов";
+            case "the_silver_key", "artifact04" -> "Серебряный ключ";
+            case "ruby_of_rlyeh", "artifact05" -> "Рубин Р'льеха";
+            case "pallid_mask", "artifact06" -> "Бледная маска";
+            case "necronomicon", "artifact07" -> "Некрономикон";
+            case "de_vermis_mysteriis", "artifact08" -> "De Vermis Mysteriis";
+            case "cultes_des_goules", "artifact09" -> "Cultes des Goules";
+            case "sword_of_saint_jerome", "artifact10" -> "Меч святого Иеронима";
+            case "lightning_gun", "artifact11" -> "Молниемет";
+            case "migo_brain_case", "artifact12" -> "Контейнер мозга Ми-го";
+            case "grotesque_statue", "artifact13" -> "Причудливая статуя";
+            case "glass_of_mortlan", "artifact14" -> "Бокал Мортлана";
+            default -> null;
+        };
+        if (ru != null) {
+            return canonicalName != null ? (ru + " (" + id + ")") : ru;
+        }
+        if (canonicalName != null) {
+            return canonicalName.replace('_', ' ') + " (" + id + ")";
+        }
+        return id;
+    }
+
+    String resolveSpellDisplayNameRu(String spellId) {
+        if (spellId == null || spellId.isBlank()) {
+            return "?";
+        }
+        String id = spellId.trim();
+        Spell s = spellService != null ? spellService.getSpells().stream().filter(x -> id.equals(x.getId())).findFirst().orElse(null) : null;
+        if (s != null && s.getName() != null && !s.getName().isBlank()) {
+            String n = s.getName().trim().toLowerCase(Locale.ROOT);
+            String ru = switch (n) {
+                case "mists_of_rlyeh" -> "Туманы Р'льеха";
+                case "clairvoyance" -> "Ясновидение";
+                case "wither" -> "Иссушение";
+                case "shriveling" -> "Увядание";
+                case "conjuration" -> "Заклинание вещей";
+                case "instill_bravery" -> "Вселение отваги";
+                default -> s.getName().replace('_', ' ');
+            };
+            return ru + " (" + id + ")";
+        }
+        return id;
+    }
+
+    private String resolveConditionDisplayNameRu(String conditionId) {
+        if (conditionId == null || conditionId.isBlank()) {
+            return "?";
+        }
+        String id = conditionId.trim();
+        Condition c = conditionService != null ? conditionService.findById(id) : null;
+        if (c != null && c.getName() != null && !c.getName().isBlank()) {
+            String n = c.getName().trim().toLowerCase(Locale.ROOT);
+            String ru = switch (n) {
+                case "debt" -> "Долг";
+                case "bless", "boon" -> "Благословение";
+                case "cursed", "curse" -> "Проклятие";
+                case "dark_pact" -> "Тёмный пакт";
+                case "amnesia" -> "Амнезия";
+                case "paranoia" -> "Паранойя";
+                case "hallucinations" -> "Галлюцинации";
+                case "detained" -> "Заключение";
+                case "injury" -> "Травма";
+                case "leg_injury" -> "Травма ноги";
+                case "back_injury" -> "Травма спины";
+                case "internal_injury" -> "Внутренняя травма";
+                default -> c.getName().replace('_', ' ');
+            };
+            return ru + " (" + id + ")";
+        }
+        return id;
+    }
+
+    private static volatile Map<String, String> ruCardCache;
+
+    private static Map<String, String> ruCardMap() {
+        Map<String, String> cached = ruCardCache;
+        if (cached != null) {
+            return cached;
+        }
+        Map<String, String> m = new HashMap<>();
+        for (String file : List.of("cards.properties", "cards_en.properties", "cards_ru.properties")) {
+            try {
+                java.util.Properties p = com.eldritch.staticdata.ConfigService.getProperties(file);
+                for (String key : p.stringPropertyNames()) {
+                    m.put(key, p.getProperty(key));
+                }
+            } catch (RuntimeException ignored) {
+                // optional bundle
+            }
+        }
+        cached = Collections.unmodifiableMap(m);
+        ruCardCache = cached;
+        return cached;
+    }
+
+    private String resolveContactCardTextRu(SearchContactDefinition rule) {
+        if (rule == null) {
+            return "";
+        }
+        String key = rule.getDescriptionKey() != null && !rule.getDescriptionKey().isBlank()
+                ? rule.getDescriptionKey().trim()
+                : (rule.getDescription() != null && rule.getDescription().trim().startsWith("card.")
+                        ? rule.getDescription().trim()
+                        : "");
+        if (!key.isEmpty()) {
+            String resolved = ruCardMap().get(key);
+            if (resolved != null && !resolved.isBlank()) {
+                return " Текст карты: " + localizeCardProseRu(resolved.trim());
+            }
+            return "";
+        }
+        if (rule.getDescription() == null || rule.getDescription().isBlank()) {
+            return "";
+        }
+        String desc = rule.getDescription().trim();
+        if (desc.indexOf(' ') < 0) {
+            return "";
+        }
+        return " Текст карты: " + localizeCardProseRu(desc);
+    }
+
+    private String resolveContactCardSectionTextRu(ContactCardSection sec) {
+        if (sec == null || sec.getDescription() == null || sec.getDescription().isBlank()) {
+            return "";
+        }
+        String desc = sec.getDescription().trim();
+        if (desc.startsWith("card.")) {
+            String resolved = ruCardMap().get(desc);
+            if (resolved != null && !resolved.isBlank()) {
+                return " Текст секции: " + localizeCardProseRu(resolved.trim());
+            }
+            return "";
+        }
+        if (desc.indexOf(' ') < 0) {
+            return "";
+        }
+        return " Текст секции: " + localizeCardProseRu(desc);
+    }
+
+    /** Localizes raw English skill words left inside Russian card translations (e.g. {@code (influence)} -> {@code (влияние)}). */
+    static String localizeCardProseRu(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        boolean hasCyrillic = false;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch >= '\u0400' && ch <= '\u04FF') {
+                hasCyrillic = true;
+                break;
+            }
+        }
+        if (!hasCyrillic) {
+            return text;
+        }
+        return text
+                .replaceAll("(?iu)(улучш[а-яё]+)\\s+will\\b", "$1 волю")
+                .replaceAll("(?iu)(улучш[а-яё]+)\\s+strength\\b", "$1 силу")
+                .replaceAll("(?iu)(улучш[а-яё]+)\\s+lore\\b", "$1 знание")
+                .replaceAll("(?iu)(улучш[а-яё]+)\\s+influence\\b", "$1 влияние")
+                .replaceAll("(?iu)(улучш[а-яё]+)\\s+observation\\b", "$1 наблюдение")
+                .replaceAll("(?i)\\binfluence\\b", "влияние")
+                .replaceAll("(?i)\\bobservation\\b", "наблюдение")
+                .replaceAll("(?i)\\bstrength\\b", "сила")
+                .replaceAll("(?i)\\bwill\\b", "воля")
+                .replaceAll("(?i)\\blore\\b", "знание");
+    }
+
+    private String formatSkillNameRu(String skillDisplay) {
+        if (skillDisplay == null || skillDisplay.isBlank()) {
+            return "наблюдение";
+        }
+        String s = skillDisplay.trim().toLowerCase(Locale.ROOT);
+        if (s.startsWith("lore")) return s.replaceFirst("lore", "знание");
+        if (s.startsWith("influence")) return s.replaceFirst("influence", "влияние");
+        if (s.startsWith("observation")) return s.replaceFirst("observation", "наблюдение");
+        if (s.startsWith("strength")) return s.replaceFirst("strength", "сила");
+        if (s.startsWith("will")) return s.replaceFirst("will", "воля");
+        return skillDisplay;
+    }
+
+    private static Map<String, Object> mythosOrActionOptionMeta(String id, String label) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("label", label);
+        return m;
+    }
+
+    private List<Map<String, Object>> buildMythosOptionLabels(GamePlayer chooser, List<String> options) {
+        List<Map<String, Object>> labels = new ArrayList<>();
+        if (options == null) {
+            return labels;
+        }
+        boolean loseHealthByMonsterToughness = pendingMythosChoice != null
+                && "lose_health:discarded_monster_toughness".equalsIgnoreCase(pendingMythosChoice.afterPickInlineExpr());
+        for (String opt : options) {
+            if (opt == null || opt.isBlank()) {
+                continue;
+            }
+            String lbl;
+            if (CANCEL.equalsIgnoreCase(opt)) {
+                if (pendingMythosChoice != null && pendingMythosChoice.kind() == MythosChoiceKind.PICK_OMEN) {
+                    lbl = "Оставить текущее знамение (" + formatOmenTrackOptionLabel(state.getCurrentOmenTrackIndex()) + ")";
+                } else {
+                    lbl = "Отказаться / отменить";
+                }
+            } else if (opt.regionMatches(true, 0, MYTHOS_PICK_OMEN_PREFIX, 0, MYTHOS_PICK_OMEN_PREFIX.length())) {
+                int idx = parseIntSafe(opt.substring(MYTHOS_PICK_OMEN_PREFIX.length()), 0);
+                lbl = "Установить знамение: " + formatOmenTrackOptionLabel(idx);
+            } else if (MYTHOS_OPTIONAL_ACCEPT.equalsIgnoreCase(opt)) {
+                lbl = "Принять предложение";
+            } else if (MYTHOS_OPTIONAL_DECLINE.equalsIgnoreCase(opt)) {
+                lbl = "Отказаться";
+            } else if (opt.regionMatches(true, 0, RECKONING_CONDITION_PREFIX, 0, RECKONING_CONDITION_PREFIX.length())) {
+                String inner = opt.substring(RECKONING_CONDITION_PREFIX.length()).trim();
+                if (activeConditionReckoningChoice != null && activeConditionReckoningChoice.detainedSkillTestRaw() != null) {
+                    String condRu = resolveConditionDisplayNameRu(activeConditionReckoningChoice.conditionId());
+                    if ("spend_clue".equalsIgnoreCase(inner)) {
+                        int clueCount = chooser != null && chooser.getClues() != null ? chooser.getClues().size() : 0;
+                        lbl = "Потратить 1 улику и сбросить «" + condRu + "» (улик: " + clueCount + ")";
+                    } else if ("test".equalsIgnoreCase(inner)) {
+                        String sk = activeConditionReckoningChoice.detainedSkillTestRaw();
+                        lbl = "Не тратить улику: пройти проверку " + formatSkillGenitiveRu(sk)
+                                + " (при провале: " + describeDetainedFailureRu(activeConditionReckoningChoice.detainedFailureRaw())
+                                + "), затем сбросить «" + condRu + "»";
+                    } else {
+                        lbl = describeMythosSelectOptionRu(inner);
+                    }
+                } else {
+                    lbl = describeMythosSelectOptionRu(inner);
+                }
+            } else if (opt.regionMatches(true, 0, MYTHOS_SELECT_PREFIX, 0, MYTHOS_SELECT_PREFIX.length())) {
+                String inner = opt.substring(MYTHOS_SELECT_PREFIX.length()).trim();
+                lbl = describeMythosSelectOptionRu(inner);
+                if ("discard_any_monster_from_current_location".equalsIgnoreCase(inner)
+                        && (chooser == null || !hasMonstersAtLocation(chooser.getLocation()))) {
+                    lbl += " (в вашей локации нет монстров)";
+                } else if ("lose_health:3".equalsIgnoreCase(inner) && chooser != null) {
+                    lbl += " (у вас " + chooser.getCurrentHealth() + "/" + chooser.getMaxHealth() + ")";
+                }
+            } else if (opt.regionMatches(true, 0, MYTHOS_PICK_MONSTER_PREFIX, 0, MYTHOS_PICK_MONSTER_PREFIX.length())) {
+                String instId = opt.substring(MYTHOS_PICK_MONSTER_PREFIX.length()).trim();
+                BoardMonster bm = findBoardMonster(instId);
+                if (bm != null) {
+                    String mName = resolveMonsterDisplayName(bm.getDefinitionId());
+                    String locName = resolveLocationDisplayNameRu(bm.getLocationId());
+                    int tough = bm.getRemainingToughness();
+                    lbl = "Сбросить монстра: " + mName + " в " + locName + " (стойкость " + tough + ")";
+                    if (loseHealthByMonsterToughness && chooser != null) {
+                        lbl += " -> вы потеряете " + tough + " здоровья (у вас "
+                                + chooser.getCurrentHealth() + "/" + chooser.getMaxHealth() + ")";
+                    }
+                } else {
+                    lbl = "Сбросить монстра: " + instId;
+                }
+            } else if (opt.regionMatches(true, 0, MYTHOS_PICK_GATE_PREFIX, 0, MYTHOS_PICK_GATE_PREFIX.length())) {
+                String locId = opt.substring(MYTHOS_PICK_GATE_PREFIX.length()).trim();
+                String symRu = state.getVisiblePortals().stream()
+                        .filter(p -> p != null && locId.equalsIgnoreCase(p.getCityId()))
+                        .findFirst()
+                        .map(p -> MysteryRuleEvaluator.omenSymbolRu(resolvePortalOmen(p)))
+                        .orElse("?");
+                lbl = "Сбросить врата: " + resolveLocationDisplayNameRu(locId) + " (символ: " + symRu + ")";
+            } else if (opt.regionMatches(true, 0, MYTHOS_PICK_INVESTIGATOR_PREFIX, 0, MYTHOS_PICK_INVESTIGATOR_PREFIX.length())) {
+                String invId = opt.substring(MYTHOS_PICK_INVESTIGATOR_PREFIX.length()).trim();
+                GamePlayer picked = findAgentById(invId);
+                String disp = picked != null && picked.getInvestigatorId() != null
+                        ? resolveLocalizedStaticName(picked.getInvestigatorId(), invId)
+                        : invId;
+                lbl = "Задержать сыщика: " + disp + " (" + invId + ")";
+            } else if ("all_lose_health_sanity:2".equalsIgnoreCase(opt) && chooser != null) {
+                lbl = "Потерять 2 здоровья и 2 рассудка (у вас " + chooser.getCurrentHealth() + "/" + chooser.getMaxHealth()
+                        + " и " + chooser.getCurrentSanity() + "/" + chooser.getMaxSanity() + ")";
+            } else if ("discard:bless".equalsIgnoreCase(opt)) {
+                lbl = "Сбросить состояние Благословение";
+            } else if ("discard:cursed".equalsIgnoreCase(opt)) {
+                lbl = "Сбросить состояние Проклятие";
+            } else if ("discard:any".equalsIgnoreCase(opt)) {
+                lbl = "Сбросить 1 состояние";
+            } else {
+                lbl = opt;
+            }
+            labels.add(mythosOrActionOptionMeta(opt, lbl));
+        }
+        return labels;
+    }
+
+    private String describeMythosSelectOptionRu(String dslOpt) {
+        if (dslOpt == null || dslOpt.isBlank()) {
+            return "Выбрать вариант";
+        }
+        String low = dslOpt.trim().toLowerCase(Locale.ROOT);
+        if (low.startsWith("recover_health:")) {
+            return "Восстановить " + parseIntSafe(low.substring("recover_health:".length()), 2) + " здоровья";
+        }
+        if (low.startsWith("recover_sanity:")) {
+            return "Восстановить " + parseIntSafe(low.substring("recover_sanity:".length()), 2) + " рассудка";
+        }
+        if (low.startsWith("lose_health:")) {
+            return "Потерять " + parseIntSafe(low.substring("lose_health:".length()), 1) + " здоровья";
+        }
+        if (low.startsWith("lose_sanity:")) {
+            return "Потерять " + parseIntSafe(low.substring("lose_sanity:".length()), 1) + " рассудка";
+        }
+        if (low.startsWith("increase_doom:")) {
+            return "Повысить безысходность на " + parseIntSafe(low.substring("increase_doom:".length()), 1);
+        }
+        return switch (low) {
+            case "discard_any_monster_from_current_location" -> "Сбросить монстра в своей локации";
+            case "delayed" -> "Стать задержанным (взять Заключение)";
+            case "gain_debt&discard_condition:any" -> "Взять Долг, чтобы сбросить 1 состояние";
+            case "gain_dark_pact" -> "Взять состояние Тёмный пакт (состояние Долг будет сброшено)";
+            case "increase_doom_1" -> "Повысить безысходность на 1 (состояние Долг будет сброшено)";
+            case "increase_doom_2" -> "Повысить безысходность на 2";
+            case "group_spend_half_ic_clues" -> "Совместно потратить улики (половина сыщиков вверх)";
+            case "play_reckoning_twice_for_mythos" -> "Разыграть эффекты расплаты карт Мифа дважды";
+            case "spend_half_ic_clues_then_discard" -> "Потратить улики (половина сыщиков), чтобы снять слух";
+            case "spend_half_ic_clues_minus_health_tokens_then_discard" -> "Потратить улики (половина сыщиков за вычетом жетонов здоровья), чтобы снять слух";
+            case "discard_elder_token" -> "Сбросить 1 жетон Древних со слуха";
+            case "all_lose_health_sanity:2" -> "Все сыщики теряют 2 здоровья и 2 рассудка";
+            case "discard:bless" -> "Сбросить Благословение";
+            case "discard_solved_mystery" -> "Замешать последнюю разгаданную тайну обратно в колоду";
+            case "spend_clues:half_ic_count" -> "Совместно потратить улики (половина сыщиков вверх)";
+            case "main_investigator_gain:dark_pact" -> "Ведущий сыщик берёт состояние Тёмный пакт";
+            case "gain_clue" -> "Взять 1 улику";
+            case "gain_asset" -> "Взять 1 случайный актив";
+            case "gain_spell" -> "Взять 1 случайное заклинание";
+            case "lose_sanity:2&gain_madness" -> "Потерять 2 рассудка и взять Безумие";
+            case "discard_clue" -> "Сбросить 1 улику";
+            default -> dslOpt.replace('&', ' ').replace('_', ' ');
+        };
+    }
+
+    private void returnNormalMonsterToDepo(String definitionId) {
+        if (depo == null || monsterService == null || definitionId == null || definitionId.isBlank()) {
+            return;
+        }
+        Monster poolEntry = monsterService.getNormalMonsters().stream()
+                .filter(m -> definitionId.trim().equals(m.getId()))
+                .findFirst()
+                .orElse(null);
+        if (poolEntry != null) {
+            depo.returnMonster(poolEntry);
+        }
+    }
+
+    private Mystery findCurrentMystery() {
+        if (state == null || state.getActiveMysteryId() == null || mysteryService == null) {
+            return null;
+        }
+        return mysteryService.getMysteries().stream()
+                .filter(m -> state.getActiveMysteryId().equals(m.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void syncActiveMysteryProgressAndGoal() {
+        if (state == null || state.getActiveMysteryId() == null || state.getActiveMysteryId().isBlank()) {
+            return;
+        }
+        String id = state.getActiveMysteryId().trim().toLowerCase(Locale.ROOT);
+        int halfIc = MysteryRuleEvaluator.halfInvestigatorCount(investigatorCount());
+        if (id.startsWith("final_")) {
+            state.setActiveMysteryGoal(Math.max(1, state.getFinalMysteryGoal()));
+            state.setActiveMysteryProgress(state.getFinalMysteryProgress());
+            return;
+        }
+        Mystery current = findCurrentMystery();
+        String solved = (current != null && current.getSolvedCondition() != null)
+                ? current.getSolvedCondition().trim().toLowerCase(Locale.ROOT)
+                : "";
+        if (solved.contains("elder_token_count:half_ic_count")) {
+            state.setActiveMysteryGoal(halfIc);
+            state.setActiveMysteryProgress(state.getElderTokensOnCurrentMystery());
+        } else if (solved.contains("clue_token_count:half_ic_count")) {
+            state.setActiveMysteryGoal(halfIc);
+            state.setActiveMysteryProgress(state.getClueTokensOnMystery());
+        } else if (solved.contains("monster_token_count:half_ic_count")) {
+            state.setActiveMysteryGoal(halfIc);
+            state.setActiveMysteryProgress(state.getMonsterTokensOnMystery());
+        } else if (solved.contains("gate_token_count:half_ic_count")) {
+            state.setActiveMysteryGoal(halfIc);
+            state.setActiveMysteryProgress(state.getGateTokensOnMystery());
+        } else if (solved.contains("defeated:")) {
+            state.setActiveMysteryGoal(1);
+            int idx = solved.indexOf("defeated:");
+            String target = solved.substring(idx + "defeated:".length()).trim();
+            state.setActiveMysteryProgress(state.isEpicMonsterDefeated(target) ? 1 : 0);
+        } else {
+            state.setActiveMysteryGoal(halfIc);
+        }
+    }
+
+    private String activeMysteryObjectiveRu() {
+        if (state == null || state.getActiveMysteryId() == null || state.getActiveMysteryId().isBlank()) {
+            return "нет активной тайны";
+        }
+        String id = state.getActiveMysteryId().trim().toLowerCase(Locale.ROOT);
+        if (id.startsWith("final_")) {
+            if (isCthulhu()) {
+                return "после 3 тайн победить эпического Ктулху в локации 3 (прогресс: " + state.getFinalMysteryProgress() + "/1)";
+            }
+            if (isShub()) {
+                return "победить эпическую Шуб-Ниггурат в Сердце Африки (монстров в локации: " + countActiveMonstersAtLocation(findEpicShubLocationId()) + "/6)";
+            }
+            if (isYog()) {
+                return "пройти особый контакт «Ключ и Врата» в локации с вратами (жетоны Древних на листе: "
+                        + state.getElderTokensOnAncientOneSheet() + "/" + Math.max(1, state.getFinalMysteryGoal())
+                        + "; врата на листе Йог-Сотота: " + state.getGateTokensOnAncientOneSheet() + "/3)";
+            }
+            return MysteryRuleEvaluator.finalMysteryObjectiveRu(state.getAncientOneId(), investigatorCount());
+        }
+        Mystery current = findCurrentMystery();
+        String solved = (current != null && current.getSolvedCondition() != null)
+                ? current.getSolvedCondition().trim().toLowerCase(Locale.ROOT)
+                : "";
+        int halfIc = MysteryRuleEvaluator.halfInvestigatorCount(investigatorCount());
+        if (solved.contains("elder_token_count:half_ic_count")) {
+            String boardTokens = mysteryTokenLocationLabelsRu();
+            String suffix = boardTokens.isEmpty() ? "" : "; жетоны на поле: " + boardTokens;
+            return "жетоны Древних на тайне: " + state.getElderTokensOnCurrentMystery() + "/" + halfIc + suffix;
+        }
+        if (solved.contains("clue_token_count:half_ic_count")) {
+            return "улики на тайне: " + state.getClueTokensOnMystery() + "/" + halfIc;
+        }
+        if (solved.contains("monster_token_count:half_ic_count")) {
+            return "жетоны монстров на тайне: " + state.getMonsterTokensOnMystery() + "/" + halfIc;
+        }
+        if (solved.contains("gate_token_count:half_ic_count")) {
+            return "жетоны врат на тайне: " + state.getGateTokensOnMystery() + "/" + halfIc;
+        }
+        if (solved.contains("defeated:")) {
+            return "победить эпического монстра (прогресс: " + state.getActiveMysteryProgress() + "/1)";
+        }
+        return "прогресс: " + state.getActiveMysteryProgress() + "/" + state.getActiveMysteryGoal();
+    }
+
+    private String mysteryTokenLocationLabelsRu() {
+        if (state == null || state.getMysteryTokenLocations() == null || state.getMysteryTokenLocations().isEmpty()) {
+            return "";
+        }
+        return state.getMysteryTokenLocations().stream()
+                .filter(loc -> loc != null && !loc.isBlank())
+                .map(this::resolveLocationDisplayNameRu)
+                .reduce((a, b) -> a + ", " + b)
+                .orElse("");
+    }
+
+    private boolean hasActiveMysteryTokenAtLocation(String locationId) {
+        if (state == null || locationId == null || state.getActiveMysteryId() == null || state.getMysteryTokenLocations() == null) {
+            return false;
+        }
+        String resolved = resolveBoardLocationId(locationId);
+        if (resolved == null || resolved.isBlank()) {
+            return false;
+        }
+        return state.getMysteryTokenLocations().stream()
+                .anyMatch(loc -> resolved.equalsIgnoreCase(resolveBoardLocationId(loc)));
+    }
+
+    private int cluesNeededForActiveMysteryContact(Mystery current) {
+        if (current == null || current.getContact() == null || current.getContact().isBlank()) {
+            return 1;
+        }
+        String contactSpec = current.getContact().trim().toLowerCase(Locale.ROOT);
+        if (contactSpec.contains("spend_clues:2") || contactSpec.contains("2&")) {
+            return 2;
+        }
+        if (contactSpec.contains("spend_clue")) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private boolean isOptionalSpendCluesAfterMysteryTest(Mystery current, String mysteryId) {
+        if (current == null) {
+            return false;
+        }
+        String contactSpec = current.getContact() != null ? current.getContact().trim().toLowerCase(Locale.ROOT) : "";
+        String successSpec = current.getOnSuccess() != null ? current.getOnSuccess().trim().toLowerCase(Locale.ROOT) : "";
+        boolean hasTest = contactSpec.contains("test:observation") || contactSpec.contains("test:lore");
+        if (!hasTest) {
+            return false;
+        }
+        return successSpec.contains("spend_clues:2")
+                || successSpec.contains("spend_clue:2")
+                || "azathoth_myst01".equalsIgnoreCase(mysteryId)
+                || "shub_myst01".equalsIgnoreCase(mysteryId);
+    }
+
+    private boolean removeMysteryElderTokenAtLocation(String locationId) {
+        List<String> tokenLocs = state.getMysteryTokenLocations();
+        if (tokenLocs == null || locationId == null || locationId.isBlank()) {
+            return false;
+        }
+        for (int i = 0; i < tokenLocs.size(); i++) {
+            if (locationId.equalsIgnoreCase(resolveBoardLocationId(tokenLocs.get(i)))) {
+                tokenLocs.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean handleMysteryTokenContact(GamePlayer agent, String loc) {
+        String resolvedLoc = resolveBoardLocationId(loc);
+        Mystery current = findCurrentMystery();
+        String mysteryId = state.getActiveMysteryId();
+        String title = MysteryRuleEvaluator.mysteryTitleRu(mysteryId);
+        String locPrep = formatLocationPrepositionalRu(resolvedLoc);
+        StringBuilder notes = new StringBuilder();
+
+        // Determine if skill test is specified by the mystery card (e.g. tunguska:test:observation)
+        String contactSpec = current != null && current.getContact() != null ? current.getContact().trim().toLowerCase(Locale.ROOT) : "";
+        int cluesNeeded = cluesNeededForActiveMysteryContact(current);
+        List<String> hand = agent.getClues();
+        int haveClues = hand != null ? hand.size() : 0;
+        boolean hasSkillCheck = contactSpec.contains("test:observation") || contactSpec.contains("test:lore") || "special".equals(contactSpec);
+        boolean optionalSpend2CluesAfterTest = isOptionalSpendCluesAfterMysteryTest(current, mysteryId);
+        if (!hasSkillCheck && cluesNeeded > 0 && haveClues < cluesNeeded) {
+            String msg = "Контакт тайны «" + title + "» " + locPrep
+                    + ": для размещения жетона Древних на карте нужно потратить " + cluesNeeded
+                    + " ул. (у вас: " + haveClues + "). Выберите другой контакт.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+            return false;
+        }
+
+        boolean passed = true;
+        if (contactSpec.contains("test:observation") || "special".equals(contactSpec)) {
+            int pool = Math.max(1, resolveSkillDiceFor(agent, "observation"));
+            SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "observation", pool);
+            passed = check.successes() >= 1;
+            notes.append("Проверка наблюдения ").append(check.rolls())
+                    .append(" (успехов=").append(check.successes()).append(").");
+        } else if (contactSpec.contains("test:lore")) {
+            int pool = Math.max(1, resolveSkillDiceFor(agent, "lore"));
+            SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "lore", pool);
+            passed = check.successes() >= 1;
+            notes.append("Проверка знания ").append(check.rolls())
+                    .append(" (успехов=").append(check.successes()).append(").");
+        }
+
+        if (!passed) {
+            String msg = "Контакт тайны «" + title + "» " + locPrep
+                    + ": " + notes + " Провал - жетон остался на поле.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+            return true;
+        }
+
+        if (optionalSpend2CluesAfterTest) {
+            // Per azathoth_myst01 («Семя султана демонов»): passing observation lets the investigator MAY spend 2 clues to place 1 Elder token.
+            int cost = 2;
+            if (haveClues >= cost) {
+                pendingMysterySpendClueOffer = new PendingMysterySpendClueOffer(
+                        agent.getId(), resolvedLoc, mysteryId, title, cost, notes.toString().trim());
+                return true;
+            }
+            String msg = "Контакт тайны «" + title + "» " + locPrep
+                    + ": " + notes + " Успех! Найден таинственный метеорит, но чтобы положить жетон Древних на карту тайны, нужно потратить "
+                    + cost + " улики (у вас: " + haveClues + "). Жетон Древних остался на поле.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+            return true;
+        }
+
+        if (cluesNeeded > 0 && haveClues < cluesNeeded) {
+            String msg = "Контакт тайны «" + title + "» " + locPrep
+                    + ": " + notes + " Для размещения жетона Древних на карте нужно потратить " + cluesNeeded
+                    + " ул. (у вас: " + haveClues + ").";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+            return false;
+        }
+
+        for (int i = 0; i < cluesNeeded; i++) {
+            hand.remove(hand.size() - 1);
+        }
+        boolean removedBoardLoc = removeMysteryElderTokenAtLocation(resolvedLoc);
+        state.addElderTokensOnCurrentMystery(1);
+        syncActiveMysteryProgressAndGoal();
+        String msg = "Контакт тайны «" + title + "» " + locPrep
+                + ": " + notes + " Потрачено улик: " + cluesNeeded + " (осталось " + hand.size() + ")."
+                + (removedBoardLoc ? " Жетон Древних перенесён на карту тайны" : " Жетон Древних добавлен на карту тайны")
+                + " (" + state.getElderTokensOnCurrentMystery() + "/" + state.getActiveMysteryGoal() + ").";
+        state.setLastPrompt(msg);
+        state.setLastOutcome(msg);
+        state.appendLog(msg);
+        return true;
+    }
+
+    /**
+     * Applies Ancient One card effects when an investigator enters a new board location:
+     * <ul>
+     *   <li>Cthulhu front ({@code cthulhu1.png}): «Войдя в локацию с жетоном Древних, сыщик теряет 1 рассудок и задержан.»</li>
+     *   <li>Cthulhu back ({@code cthulhu2.png}): «Войдя в локацию с жетоном Древних, сыщик задержан, теряет 1 рассудок и кладёт 1 жетон рассудка на этот лист.»</li>
+     * </ul>
+     */
+    private void onInvestigatorEnteredLocation(GamePlayer agent, String destLoc, StringBuilder notes) {
+        if (agent == null || destLoc == null || destLoc.isBlank() || !isCthulhu()) {
+            return;
+        }
+        if (!hasBoardElderTokenAtLocation(destLoc)) {
+            return;
+        }
+        boolean awakened = state.isAncientOneAwakened();
+        agent.setDelayedToken(true);
+        if (agent.getConditionIds() != null && !agent.getConditionIds().contains("condition26")) {
+            agent.getConditionIds().add("condition26");
+        }
+        StringBuilder local = new StringBuilder();
+        applySanityDelta(agent, -1, local);
+        String locRu = resolveLocationDisplayNameRu(destLoc);
+        String msg;
+        if (awakened) {
+            state.addSanityTokensOnAncientOneSheet(1);
+            msg = " Ктулху (Безумие из глубин): войдя в локацию с жетоном Древних (" + locRu
+                    + "), сыщик задержан, теряет 1 рассудок и на лист Ктулху положен 1 жетон рассудка (всего: "
+                    + state.getSanityTokensOnAncientOneSheet() + ")." + local;
+        } else {
+            msg = " Ктулху: войдя в локацию с жетоном Древних (" + locRu
+                    + "), сыщик теряет 1 рассудок и задержан." + local;
+        }
+        if (notes != null) {
+            notes.append(msg);
+        }
+        state.appendLog(msg.trim());
+    }
+
+    /**
+     * Yog-Sothoth awakened Final Mystery contact «Ключ и Врата» ({@code yog2.png}):
+     * «Если разгаданы 3 тайны, сыщик, находящийся в локации с вратами, в качестве контакта может бросить вызов Йог-Сототу —
+     * вступить в особый контакт „Ключ и Врата“. Если число жетонов Древних на этом листе равно половине [числа сыщиков],
+     * последняя тайна разгадана и сыщики побеждают.»
+     */
+    private void handleKeyAndGateContact(GamePlayer agent, String loc) {
+        String resolvedLoc = resolveBoardLocationId(loc);
+        String locPrep = formatLocationPrepositionalRu(resolvedLoc);
+        String agentName = formatAgentDisplayName(agent.getId());
+        int pool = Math.max(1, resolveSkillDiceFor(agent, "lore"));
+        SkillCheckService.SkillCheckResult check = rollSkillCheckForAgent(agent, "lore", pool);
+        boolean success = check.successes() >= 1;
+        int halfIc = Math.max(1, state.getFinalMysteryGoal());
+        if (success) {
+            state.addElderTokensOnAncientOneSheet(1);
+            int count = state.getElderTokensOnAncientOneSheet();
+            state.setFinalMysteryProgress(count);
+            state.setActiveMysteryProgress(count);
+            if (count >= halfIc) {
+                state.setFinalMysterySolved(true);
+                finishGame("victory", "Особый контакт «Ключ и Врата» " + locPrep + " (" + agentName
+                        + ", знание " + check.rolls() + ", успехов=" + check.successes()
+                        + "): на лист Йог-Сотота положен жетон Древних (" + count + "/" + halfIc
+                        + ")! Последняя тайна «Ключ и Врата» разгадана — сыщики победили!");
+                return;
+            }
+            String msg = "Особый контакт «Ключ и Врата» " + locPrep + " (" + agentName
+                    + ", знание " + check.rolls() + ", успехов=" + check.successes()
+                    + "): успех! На лист Йог-Сотота положен 1 жетон Древних (" + count + "/" + halfIc + ").";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+        } else {
+            String msg = "Особый контакт «Ключ и Врата» " + locPrep + " (" + agentName
+                    + ", знание " + check.rolls() + ", успехов=" + check.successes()
+                    + "): провал — жетон Древних не получен.";
+            state.setLastPrompt(msg);
+            state.setLastOutcome(msg);
+            state.appendLog(msg);
+        }
+    }
+
+    public static String resolveReadablePromptRu(String key) {
+        if (key == null || key.isBlank()) {
+            return "";
+        }
+        String trimmed = key.trim();
+        return switch (trimmed) {
+            case "interaction.encounter.phaseStarted" ->
+                    "Фаза действий завершена - фаза контактов (у каждого один контакт, первым ведущий сыщик).";
+            case "interaction.action.choose" -> "Выберите следующее действие.";
+            case "interaction.action.title" -> "Фаза действий";
+            case "interaction.move.selectDestination" -> "Выберите соседнюю локацию для перемещения.";
+            case "interaction.move.title" -> "Перемещение";
+            case "interaction.contact.choose" -> "Выберите контакт в фазе контактов.";
+            case "interaction.contact.invalidChoice" -> "Недоступный вариант контакта.";
+            case "interaction.mythos.choose" -> "Выберите вариант в фазе Мифа.";
+            case "interaction.conditionAction.choose" -> "Выберите состояние для выполнения особого действия.";
+            case "interaction.acquireAsset.choose" -> "Выберите актив из резерва или завершите приобретение.";
+            case "interaction.trade.choose" -> "Выберите предмет для обмена с сыщиком в локации.";
+            default -> trimmed;
+        };
+    }
+
+    private void onInvestigatorGainedClueForMystery(GamePlayer agent, StringBuilder notes) {
+        Mystery current = findCurrentMystery();
+        if (current == null || current.getWhen() == null || current.getWhen().isBlank()) {
+            return;
+        }
+        String when = current.getWhen().trim().toLowerCase(Locale.ROOT);
+        if (when.startsWith("gain_clue:")) {
+            state.addClueTokensOnMystery(1);
+            syncActiveMysteryProgressAndGoal();
+            if (notes != null) {
+                notes.append(" Тайна «").append(MysteryRuleEvaluator.mysteryTitleRu(state.getActiveMysteryId()))
+                        .append("»: отмечена улика (").append(state.getClueTokensOnMystery())
+                        .append("/").append(state.getActiveMysteryGoal()).append(").");
+            }
+        }
     }
 }

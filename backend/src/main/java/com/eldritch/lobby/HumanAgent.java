@@ -12,31 +12,34 @@ public class HumanAgent extends EhAgent {
 
     private final UserData userData;
 
-    private CompletableFuture<String> pendingAnswer;
-    private String pendingInteractionId;
+    private volatile CompletableFuture<String> pendingAnswer;
+    private volatile String pendingInteractionId;
 
-    public HumanAgent(UserData  userData) {
+    public HumanAgent(UserData userData) {
         super(userData.getId());
         this.userData = userData;
     }
 
     @Override
-    public CompletableFuture<String> requestInteraction(Interraction interaction) {
-        this.pendingAnswer = new CompletableFuture<>();
+    public synchronized CompletableFuture<String> requestInteraction(Interraction interaction) {
+        CompletableFuture<String> future = new CompletableFuture<>();
+        this.pendingAnswer = future;
         this.pendingInteractionId = interaction.getInteractionId();
-        return pendingAnswer;
+        return future;
     }
 
     @Override
-    public void onAnswerReceived(String id, String interactionId, String answer) {
-        if (id.equals(this.id)
+    public synchronized void onAnswerReceived(String id, String interactionId, String answer) {
+        if (id != null
+                && id.equals(this.id)
                 && pendingAnswer != null
                 && pendingInteractionId != null
                 && pendingInteractionId.equals(interactionId)) {
             logger.info("Completing interaction {} for player {}", interactionId, id);
-            pendingAnswer.complete(answer);
-            pendingAnswer = null;
-            pendingInteractionId = null;
+            CompletableFuture<String> future = this.pendingAnswer;
+            this.pendingAnswer = null;
+            this.pendingInteractionId = null;
+            future.complete(answer);
         } else {
             logger.debug("Ignored answer: playerId={}, interactionId={}, pending={}", id, interactionId, pendingInteractionId);
         }

@@ -29,20 +29,32 @@ public class EhLogicController {
 
     @MessageMapping("/topic/lobby/{lobbyId}/answer")
     public void interract(@Payload Map<String, Object> payload, @DestinationVariable String lobbyId, SimpMessageHeaderAccessor headerAccessor) {
-        if (headerAccessor.getUser() == null) {
+        EhLobby lobby = lobbyManager.getLobby(lobbyId);
+        if (lobby == null || lobby.getServer() == null || payload == null) {
+            logger.warn("Received answer for unknown lobby {} or empty payload", lobbyId);
+            return;
+        }
+        String userId = null;
+        String principalName = null;
+        if (headerAccessor != null && headerAccessor.getUser() != null) {
+            principalName = headerAccessor.getUser().getName();
+            UserData userData = userService.getUserDataByLogin(principalName);
+            userId = userData != null ? userData.getId() : principalName;
+        } else if (payload.get("agentId") instanceof String rawAgentId && !rawAgentId.isBlank()) {
+            if (lobby.hasAgent(rawAgentId)) {
+                userId = rawAgentId;
+            }
+        }
+        if (userId == null) {
             logger.warn("Received answer without authenticated user for lobby {}", lobbyId);
             return;
         }
-        String principalName = headerAccessor.getUser().getName();
-        UserData userData = userService.getUserDataByLogin(principalName);
-        String userId = userData != null ? userData.getId() : principalName;
         String interactionId = (String) payload.get("interactionId");
         String answer = (String) payload.get("answer");
 
         logger.info("Incoming answer lobby={} principal={} userId={} interaction={} answer={}",
                 lobbyId, principalName, userId, interactionId, answer);
-        EhLobby lobby = lobbyManager.getLobby(lobbyId);
-        if (lobby != null && interactionId != null && answer != null) {
+        if (interactionId != null && answer != null) {
             lobby.getServer().onAnswerReceived(userId, interactionId, answer);
         }
     }

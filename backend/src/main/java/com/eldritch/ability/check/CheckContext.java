@@ -72,11 +72,24 @@ public class CheckContext {
         for (Map.Entry<String, Set<Integer>> entry : discardConditionOnFaces.entrySet()) {
             for (Integer roll : rolls) {
                 if (entry.getValue().contains(roll)) {
-                    discardedConditions.add(entry.getKey());
+                    discardedConditions.add(resolveActiveConditionId(entry.getKey()));
                     break;
                 }
             }
         }
+    }
+
+    private String resolveActiveConditionId(String ruleConditionId) {
+        if (activeConditions.contains(ruleConditionId)) {
+            return ruleConditionId;
+        }
+        if ("cond25".equalsIgnoreCase(ruleConditionId) && activeConditions.contains("condition25")) {
+            return "condition25";
+        }
+        if ("condition25".equalsIgnoreCase(ruleConditionId) && activeConditions.contains("cond25")) {
+            return "cond25";
+        }
+        return ruleConditionId;
     }
 
     public Set<String> getDiscardedConditions() {

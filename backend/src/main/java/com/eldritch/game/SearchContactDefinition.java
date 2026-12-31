@@ -20,6 +20,8 @@ public class SearchContactDefinition {
     private String requiredSpace = "any";
     /** Card text from {@code *.description} in contact rule properties. */
     private String description = "";
+    /** Original localization key (e.g. {@code card.europe.contact02.rome}) before locale resolution. */
+    private String descriptionKey = "";
     /** Skill key: lore, influence, observation, strength, will. */
     private String skill = "observation";
     private int diceBonus;
@@ -87,6 +89,14 @@ public class SearchContactDefinition {
 
     public void setDescription(String description) {
         this.description = description != null ? description : "";
+    }
+
+    public String getDescriptionKey() {
+        return descriptionKey;
+    }
+
+    public void setDescriptionKey(String descriptionKey) {
+        this.descriptionKey = descriptionKey != null ? descriptionKey : "";
     }
 
     public String getSkill() {

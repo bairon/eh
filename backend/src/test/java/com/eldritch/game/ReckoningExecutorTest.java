@@ -236,6 +236,22 @@ class ReckoningExecutorTest {
         assertEquals("p1", ops.devoured.get(0));
     }
 
+    @Test
+    void detainedConditionReckoningLogsExactSpentClueId() {
+        RecordingOps ops = new RecordingOps();
+        ops.agent.getClues().add("clue15");
+        ops.agent.getClues().add("clue26");
+        Condition detained28 = new Condition(
+                "condition28", "detained", null, null, null, null,
+                "spend_clue|influence-1", null, "lose_health_2&lose_sanity_2", "discard",
+                null, null, null, null, "obstacle", "");
+        List<String> log = new ArrayList<>();
+        new ReckoningExecutor().executeConditionReckoning(ops.agent, detained28, ops, log);
+        assertTrue(ops.agent.getClues().contains("clue15") && !ops.agent.getClues().contains("clue26"));
+        assertTrue(log.contains("reckoning:condition:condition28:spent_clue:clue26"),
+                "must log exact spent clue id in reckoning: " + log);
+    }
+
     /**
      * The «имущество» reckoning step (Spec/0_EH_rules.txt L873–874) must run without side effects while
      * {@code assets.properties} declares no {@code reckoning=} text, and must not throw.
@@ -274,8 +290,49 @@ class ReckoningExecutorTest {
         assertEquals(4, ops.reserveFilled);
     }
 
+    @Test
+    void conditionDieRangeReckoningTestsUseDieRollNotSkillCheck() {
+        // Dark Pact (condition21): die_2_3_4_5_6 -> roll 1 fails (devoured), roll 2 passes (survives)
+        Condition darkPact = new Condition(
+                "condition21", "dark_pact", null, null, null, null,
+                "die_2_3_4_5_6", null, "devoured", null,
+                null, null, null, null, "pact", "");
+
+        RecordingOps failOps = new RecordingOps();
+        failOps.nextRoll = 1;
+        new ReckoningExecutor().executeConditionReckoning(failOps.agent, darkPact, failOps, new ArrayList<>());
+        assertEquals(List.of("p1"), failOps.devoured, "Dark Pact must fail on roll 1");
+
+        RecordingOps passOps = new RecordingOps();
+        passOps.nextRoll = 2;
+        new ReckoningExecutor().executeConditionReckoning(passOps.agent, darkPact, passOps, new ArrayList<>());
+        assertTrue(passOps.devoured.isEmpty(), "Dark Pact must pass on roll 2 without invoking skill test");
+
+        // Blessing (condition22): die_3_4_5_6 -> roll 3 succeeds (discard_any_monster), roll 2 fails (discard)
+        Condition bless = new Condition(
+                "condition22", "bless", null, null, null, null,
+                "die_3_4_5_6", "discard_any_monster", "discard", "keep",
+                null, null, null, null, "boon", "");
+        RecordingOps blessHit = new RecordingOps();
+        blessHit.nextRoll = 3;
+        List<String> blessLog = new ArrayList<>();
+        new ReckoningExecutor().executeConditionReckoning(blessHit.agent, bless, blessHit, blessLog);
+        assertTrue(blessLog.stream().anyMatch(s -> s.contains("discard_any_monster")));
+
+        // Curse (condition16): die_4_5_6 -> roll 4 passes, roll 3 fails
+        Condition curse = new Condition(
+                "condition16", "cursed", null, null, null, null,
+                "die_4_5_6", "discard", null, "keep",
+                null, null, null, null, "affliction", "");
+        RecordingOps curseMiss = new RecordingOps();
+        curseMiss.nextRoll = 3;
+        List<String> curseLog = new ArrayList<>();
+        new ReckoningExecutor().executeConditionReckoning(curseMiss.agent, curse, curseMiss, curseLog);
+        assertTrue(curseLog.stream().noneMatch(s -> s.contains("final:discard")));
+    }
+
     private static final class RecordingOps implements ReckoningGameOps {
-        int nextRoll = 3;
+        int nextRoll = 1;
         int testSuccesses = 1;
         int doomIncreased;
         int sanityLost;
@@ -648,9 +705,11 @@ class ReckoningExecutorTest {
             return List.of();
         }
 
+        final List<String> clues = new ArrayList<>();
+
         @Override
         public List<String> getClues() {
-            return new ArrayList<>();
+            return clues;
         }
 
         @Override

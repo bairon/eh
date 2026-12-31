@@ -224,7 +224,7 @@ public final class SearchContactOptionalOfferParser {
         StringBuilder s = new StringBuilder("потратить ")
                 .append(offer.cluesToSpend())
                 .append(offer.cluesToSpend() == 1 ? " улику" : " улики")
-                .append(" из руки → ");
+                .append(" из руки -> ");
         boolean first = true;
         for (ContactEffect e : offer.payEffects()) {
             if (!first) {
@@ -260,7 +260,7 @@ public final class SearchContactOptionalOfferParser {
         StringBuilder s = new StringBuilder("сбросить ")
                 .append(offer.spellsToSpend())
                 .append(offer.spellsToSpend() == 1 ? " заклинание" : " заклинания")
-                .append(" из руки → ");
+                .append(" из руки -> ");
         boolean first = true;
         for (ContactEffect e : offer.payEffects()) {
             if (!first) {
@@ -309,7 +309,7 @@ public final class SearchContactOptionalOfferParser {
             s.append("принять условие");
         }
         if (clueCount > 0) {
-            s.append(" → получить ")
+            s.append(" -> получить ")
                     .append(clueCount)
                     .append(clueCount == 1 ? " улику" : clueCount < 5 ? " улики" : " улик");
         } else {
@@ -336,11 +336,11 @@ public final class SearchContactOptionalOfferParser {
                 + steps
                 + " куб.), затем проверка "
                 + offer.followUpSkill()
-                + " (при провале — проклятие)";
+                + " (при провале - проклятие)";
     }
 
     public static String delayOfferSummaryRu(ParsedDelayOffer offer) {
-        StringBuilder s = new StringBuilder("задержаться → ");
+        StringBuilder s = new StringBuilder("задержаться -> ");
         boolean first = true;
         for (ContactEffect e : offer.payEffects()) {
             if (!first) {
@@ -356,11 +356,11 @@ public final class SearchContactOptionalOfferParser {
             } else if ("gain_spell".equalsIgnoreCase(e.getType()) || "gain_top_spell".equalsIgnoreCase(e.getType())) {
                 s.append("взять заклинание с верха колоды");
             } else if ("damage_chosen_monster".equalsIgnoreCase(e.getType())) {
-                s.append("выбранный монстр в любой локации −").append(Math.max(1, e.amountOr(3))).append(" здоровья");
+                s.append("выбранный монстр в любой локации -").append(Math.max(1, e.amountOr(3))).append(" здоровья");
             } else if ("discard_chosen_monster".equalsIgnoreCase(e.getType())) {
                 s.append("сбросить выбранного монстра в любой локации");
             } else if ("damage_monsters_in_chosen_location".equalsIgnoreCase(e.getType())) {
-                s.append("каждый монстр в выбранной локации −").append(Math.max(1, e.amountOr(2))).append(" здоровья");
+                s.append("каждый монстр в выбранной локации -").append(Math.max(1, e.amountOr(2))).append(" здоровья");
             } else if ("gain_random_asset".equalsIgnoreCase(e.getType())) {
                 String filter = e.getClueId() != null ? e.getClueId().trim() : "";
                 if ("item-weapon".equalsIgnoreCase(filter) || filter.contains("weapon")) {

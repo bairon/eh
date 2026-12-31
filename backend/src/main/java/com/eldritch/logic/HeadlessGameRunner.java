@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -111,10 +112,14 @@ public class HeadlessGameRunner {
     }
 
     public SimulationSummary runSimulation(Mode mode, int maxSteps) {
-        return runSimulation(mode, maxSteps, true);
+        return runSimulation(mode, maxSteps, true, null);
     }
 
     public SimulationSummary runSimulation(Mode mode, int maxSteps, boolean verbose) {
+        return runSimulation(mode, maxSteps, verbose, null);
+    }
+
+    public SimulationSummary runSimulation(Mode mode, int maxSteps, boolean verbose, String ancientOneId) {
         List<InvestigatorTemplate> templates = investigatorService.getInvestigators();
         if (templates.isEmpty()) {
             throw new IllegalStateException("Need at least one investigator template to run headless simulation");
@@ -164,6 +169,12 @@ public class HeadlessGameRunner {
         logic.setActionAvailabilityService(actionAvailabilityService);
         logic.setSkillCheckService(skillCheckService);
         logic.setSearchContactService(searchContactService);
+        if (searchContactRuleService != null) {
+            searchContactRuleService.setLocale(Locale.forLanguageTag("ru"));
+        }
+        if (locationContactRuleService != null) {
+            locationContactRuleService.setLocale(Locale.forLanguageTag("ru"));
+        }
         logic.setSearchContactRuleService(searchContactRuleService);
         logic.setContactDeckService(contactDeckService);
         logic.setLocationContactRuleService(locationContactRuleService);
@@ -171,17 +182,22 @@ public class HeadlessGameRunner {
         logic.setMythosResolver(mythosResolver);
         logic.setMythosTextExecutor(new MythosTextExecutor());
         logic.setReckoningExecutor(new ReckoningExecutor());
+        if (ancientOneId != null && !ancientOneId.isBlank()) {
+            logic.setGameStartConfig(new GameStartConfig(ancientOneId.trim().toLowerCase(Locale.ROOT), false));
+        }
         logic.init();
 
         if (verbose) {
-            System.out.println("=== Headless EH Simulation Start ===");
-            System.out.println("Mode: " + mode);
+            System.out.println("=== Запуск партии Eldritch Horror (headless) ===");
+            System.out.println("Режим: " + mode
+                    + " | Древний: " + MysteryRuleEvaluator.ancientOneTitleRu(state.getAncientOneId())
+                    + " (" + state.getAncientOneId() + ", безысходность=" + state.getDoom() + "/" + state.getMaxDoom() + ")");
             if (mode == Mode.HUMAN_SOLO) {
                 System.out.println(
-                        "Players: solo — " + first.getNickname() + " (" + first.getInvestigatorId() + ")");
+                        "Игроки: соло - " + first.getNickname() + " (" + first.getInvestigatorId() + ")");
             } else {
                 GamePlayer second = agents.get(1);
-                System.out.println("Players: " + first.getNickname() + " (" + first.getInvestigatorId() + ") vs "
+                System.out.println("Игроки: " + first.getNickname() + " (" + first.getInvestigatorId() + ") vs "
                         + second.getNickname() + " (" + second.getInvestigatorId() + ")");
             }
         }
@@ -203,7 +219,7 @@ public class HeadlessGameRunner {
                         break;
                     }
                     String answer;
-                    if (agent instanceof ConsoleHumanAgent) {
+                    if (agent instanceof ConsoleHumanAgent || agent instanceof BotAgent) {
                         answer = agent.requestInteraction(decision.getInterraction()).join();
                     } else {
                         answer = agent.requestInteraction(decision.getInterraction())
@@ -213,11 +229,15 @@ public class HeadlessGameRunner {
                     }
                     logic.applyAgentAnswer(agent.getId(), answer);
                     if (verbose) {
+                        String resolvedPrompt = state.getLastPrompt();
+                        if (resolvedPrompt != null && resolvedPrompt.startsWith("interaction.")) {
+                            resolvedPrompt = resolveReadablePrompt(resolvedPrompt);
+                        }
                         System.out.println("step=" + steps
                                 + " round=" + state.getRoundNumber()
                                 + " active=" + state.getActiveAgentId()
                                 + " answer=" + answer
-                                + " prompt=" + state.getLastPrompt());
+                                + " prompt=" + safeConsoleText(resolvedPrompt));
                     }
                 }
                 case AUTO_PROGRESS -> {
@@ -225,16 +245,53 @@ public class HeadlessGameRunner {
                 }
                 case GAME_OVER -> {
                     if (verbose) {
-                        System.out.println("Game over signal received.");
+                        System.out.println("Сигнал завершения игры получен.");
                     }
                 }
             }
         }
         if (verbose) {
-            System.out.println("=== Headless EH Simulation End ===");
-            System.out.println("steps=" + steps + ", round=" + state.getRoundNumber() + ", status=" + state.getStatus());
+            System.out.println("=== Партия завершена ===");
+            String resultRu = "victory".equalsIgnoreCase(state.getGameResult())
+                    ? "победа"
+                    : ("defeat".equalsIgnoreCase(state.getGameResult()) ? "поражение" : String.valueOf(state.getGameResult()));
+            System.out.println("steps=" + steps
+                    + ", round=" + state.getRoundNumber()
+                    + ", status=" + state.getStatus()
+                    + ", result=" + state.getGameResult() + " (" + resultRu + ")");
+            if (state.getGameEndReasonRu() != null && !state.getGameEndReasonRu().isBlank()) {
+                System.out.println("Причина: " + safeConsoleText(state.getGameEndReasonRu()));
+            }
+            if (state.getLastPrompt() != null && !state.getLastPrompt().isBlank()) {
+                System.out.println("Итог: " + safeConsoleText(state.getLastPrompt()));
+            }
+            List<String> log = state.getGameLog();
+            if (log != null && !log.isEmpty()) {
+                int from = Math.max(0, log.size() - 8);
+                System.out.println("Последние события:");
+                for (int i = from; i < log.size(); i++) {
+                    System.out.println("  - " + safeConsoleText(log.get(i)));
+                }
+            }
         }
         return new SimulationSummary(steps, state.getRoundNumber(), state.getStatus(), state.getGameResult());
+    }
+
+    private static String safeConsoleText(String text) {
+        if (text == null) {
+            return null;
+        }
+        return text
+                .replace('\u2014', '-')
+                .replace('\u2013', '-')
+                .replace('\u2212', '-')
+                .replace('\u2192', '>')
+                .replace('\u00AB', '"')
+                .replace('\u00BB', '"');
+    }
+
+    private static String resolveReadablePrompt(String key) {
+        return EhLogic.resolveReadablePromptRu(key);
     }
 
     public void runTwoBotSimulation(int maxSteps) {

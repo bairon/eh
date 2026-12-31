@@ -135,6 +135,9 @@ public class MonsterService {
     }
 
     private Monster createMonster(Properties properties, String prefix, Locale locale) {
+        String rawToughnessBase = properties.getProperty(prefix + ".toughnessbase");
+        boolean scalesWithInvestigators = "investigators_count".equalsIgnoreCase(
+                rawToughnessBase != null ? rawToughnessBase.trim() : null);
         return new Monster(
                 properties.getProperty(prefix + ".id"),
                 properties.getProperty(prefix + ".name"),
@@ -142,8 +145,9 @@ public class MonsterService {
                 getIntegerProperty(properties, prefix + ".teststrengthmodifier"),
                 getIntegerProperty(properties, prefix + ".horror"),
                 getIntegerProperty(properties, prefix + ".damage"),
-                parseToughnessBase(properties.getProperty(prefix + ".toughnessbase")),
+                parseToughnessBase(rawToughnessBase),
                 getIntegerProperty(properties, prefix + ".toughnessmodifier"),
+                scalesWithInvestigators,
                 properties.getProperty(prefix + ".special"),
                 properties.getProperty(prefix + ".reckoning"),
                 properties.getProperty(prefix + ".onspawn"),

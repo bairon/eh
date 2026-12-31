@@ -20,6 +20,12 @@ public class BotAgent extends EhAgent {
         if (options == null || options.isEmpty()) {
             return CompletableFuture.completedFuture("");
         }
+        // Prefer non-catastrophic option for condition reckoning choices (e.g. Debt: +1 doom over Dark Pact).
+        for (String opt : options) {
+            if (opt != null && opt.toUpperCase(java.util.Locale.ROOT).endsWith(":INCREASE_DOOM_1")) {
+                return CompletableFuture.completedFuture(opt);
+            }
+        }
         String selected = options.get(RANDOM.nextInt(options.size()));
         return CompletableFuture.completedFuture(selected);
     }

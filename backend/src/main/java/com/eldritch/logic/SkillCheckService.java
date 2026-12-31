@@ -113,6 +113,7 @@ public class SkillCheckService {
         for (int i = 0; i < dice; i++) {
             rolls.add(rng.nextInt(6) + 1);
         }
+        applyConditionFaceRulesDirectly(activeConditions, check);
         int successes = recomputeSuccesses(rolls, check.getSuccessFaces());
         check.evaluateDiscardByRolls(rolls);
         runtime.publish(SimpleDomainEvent.builder(EventTypes.CHECK_COMPLETED)
@@ -134,6 +135,70 @@ public class SkillCheckService {
                 freeRerolls,
                 paidClue
         );
+    }
+
+    /**
+     * Rolls dice with direct support for Blessed ({@code bless}, success on 4/5/6) and
+     * Cursed ({@code cursed} / {@code condition25} / {@code cond25}, success on 6 only;
+     * condition25 discards on roll 4 or 5) even when {@code runtime} is null.
+     */
+    public SkillCheckResult rollWithConditionRules(String investigatorId,
+                                                   String checkType,
+                                                   int diceCount,
+                                                   Collection<String> activeConditions,
+                                                   AbilityRuntime runtime,
+                                                   Random rng) {
+        if (runtime != null) {
+            return rollWithRuntime(investigatorId, checkType, diceCount, activeConditions, runtime, rng);
+        }
+        int dice = Math.max(1, diceCount);
+        List<Integer> rolls = new ArrayList<>(dice);
+        for (int i = 0; i < dice; i++) {
+            rolls.add(rng.nextInt(6) + 1);
+        }
+        CheckContext check = new CheckContext(investigatorId, checkType, activeConditions);
+        applyConditionFaceRulesDirectly(activeConditions, check);
+        int successes = recomputeSuccesses(rolls, check.getSuccessFaces());
+        check.evaluateDiscardByRolls(rolls);
+        return new SkillCheckResult(
+                dice,
+                rolls,
+                successes,
+                check.getSuccessFaces(),
+                check.getDiscardedConditions());
+    }
+
+    private static void applyConditionFaceRulesDirectly(Collection<String> activeConditions, CheckContext check) {
+        if (activeConditions == null || activeConditions.isEmpty()) {
+            return;
+        }
+        boolean hasCurse = false;
+        boolean hasBless = false;
+        String curseCondId = null;
+        boolean hasCond25 = false;
+        String blessCondId = null;
+        for (String raw : activeConditions) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String id = raw.trim().toLowerCase(java.util.Locale.ROOT);
+            switch (id) {
+                case "cursed" -> { hasCurse = true; curseCondId = raw.trim(); }
+                case "bless" -> { hasBless = true; blessCondId = raw.trim(); }
+                case "cond25", "condition25" -> { hasCurse = true; hasCond25 = true; curseCondId = raw.trim(); }
+                case "condition16", "condition17" -> { hasCurse = true; curseCondId = raw.trim(); }
+                case "condition22", "condition23", "condition24" -> { hasBless = true; blessCondId = raw.trim(); }
+                default -> { }
+            }
+        }
+        if (hasCurse) {
+            check.setSuccessFaces(List.of(6));
+            if (hasCond25 && curseCondId != null) {
+                check.setDiscardOnFaces(curseCondId, List.of(4, 5));
+            }
+        } else if (hasBless) {
+            check.setSuccessFaces(List.of(4, 5, 6));
+        }
     }
 
     public SkillCheckSession rerollOne(SkillCheckSession session,

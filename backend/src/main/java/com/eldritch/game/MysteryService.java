@@ -42,8 +42,11 @@ public class MysteryService {
     }
 
     public List<Mystery> getMysteriesForAncientOne(String ancientOne) {
+        if (ancientOne == null || ancientOne.isBlank()) {
+            return List.of();
+        }
         return getMysteries().stream()
-                .filter(m -> m.getAncientOne().equalsIgnoreCase(ancientOne))
+                .filter(m -> m.getAncientOne() != null && m.getAncientOne().equalsIgnoreCase(ancientOne))
                 .toList();
     }
 }

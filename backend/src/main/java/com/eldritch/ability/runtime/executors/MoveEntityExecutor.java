@@ -38,6 +38,12 @@ public class MoveEntityExecutor implements EffectExecutor {
         if (!payload.containsKey("destination") && spec.getValue() != null) {
             payload.put("destination", spec.getValue());
         }
+        if (!payload.containsKey("actorId")) {
+            Object invId = context.getEvent().getAttributes().get("investigatorId");
+            if (invId != null) {
+                payload.put("actorId", invId);
+            }
+        }
         context.recordSideEffect(new ResolvedSideEffect(
                 (String) context.attributes().getOrDefault("__currentAbilityId", null),
                 operation(),

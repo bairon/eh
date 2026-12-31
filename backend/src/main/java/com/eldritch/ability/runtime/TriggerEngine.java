@@ -60,6 +60,7 @@ public class TriggerEngine {
         ResolutionContext context = new ResolutionContext(event, combat, check);
 
         List<AbilityRule> matched = ruleProvider.activeRules().stream()
+                .filter(rule -> isRuleOwnerActiveForEvent(rule, event, check))
                 .filter(rule -> rule.getTriggers().stream().anyMatch(t -> matches(t, event)))
                 .sorted(Comparator
                         .comparingInt(AbilityRule::getPriority)
@@ -105,6 +106,53 @@ public class TriggerEngine {
         } finally {
             context.attributes().remove("__currentAbilityId");
         }
+    }
+
+    private static boolean isRuleOwnerActiveForEvent(AbilityRule rule, DomainEvent event, CheckContext check) {
+        if (rule == null) {
+            return false;
+        }
+        String owner = rule.getOwnerInvestigatorId();
+        if (owner == null || owner.isBlank()) {
+            return true;
+        }
+        if ("condition".equalsIgnoreCase(owner)) {
+            Object eventCond = event.getAttributes().get("conditionId");
+            if (eventCond != null && !eventCond.toString().isBlank()) {
+                return ruleMentionsCondition(rule, eventCond.toString());
+            }
+            if (check != null && check.getActiveConditions() != null && !check.getActiveConditions().isEmpty()) {
+                for (String active : check.getActiveConditions()) {
+                    if (ruleMentionsCondition(rule, active)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean ruleMentionsCondition(AbilityRule rule, String conditionId) {
+        for (TriggerSpec t : rule.getTriggers()) {
+            Object cid = t.getConditions().get("conditionId");
+            if (cid != null && conditionMatches(cid.toString(), conditionId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean conditionMatches(String a, String b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a.equalsIgnoreCase(b)) {
+            return true;
+        }
+        return ("cond25".equalsIgnoreCase(a) && "condition25".equalsIgnoreCase(b))
+                || ("condition25".equalsIgnoreCase(a) && "cond25".equalsIgnoreCase(b));
     }
 
     private static boolean matches(TriggerSpec trigger, DomainEvent event) {

@@ -206,8 +206,11 @@ public final class MythosRumorResolver {
         }
         String token = ends.trim();
         if ("lost".equalsIgnoreCase(token)) {
-            rumorOps.investigatorsLose("Mythos rumor failed: " + process.getMythosCardId());
+            rumorOps.investigatorsLose("Слух «" + process.getMythosCardId() + "» провален (на карте закончились жетоны Древних) — сыщики проиграли!");
             log.add("rumor:ontokenends:lost:" + process.getMythosCardId());
+            return;
+        }
+        if (token.toLowerCase(Locale.ROOT).startsWith("ontokenends:")) {
             return;
         }
         executor.executeProcessReckoning(process, ends, reckoningOps, log);

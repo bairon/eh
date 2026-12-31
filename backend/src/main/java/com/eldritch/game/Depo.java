@@ -59,57 +59,70 @@ public class Depo {
             List<Portal> portals,
             List<Spell> spells
     ) {
-        this.artifacts = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(artifacts);
-        this.artifacts.addAll(artifacts);
+        this.artifacts = new ArrayDeque<>();
+        List<Artifact> shuffledArtifacts = new ArrayList<>(artifacts != null ? artifacts : Collections.emptyList());
+        Collections.shuffle(shuffledArtifacts);
+        this.artifacts.addAll(shuffledArtifacts);
 
-        this.assets = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(assets);
-        this.assets.addAll(assets);
+        this.assets = new ArrayDeque<>();
+        List<Asset> shuffledAssets = new ArrayList<>(assets != null ? assets : Collections.emptyList());
+        Collections.shuffle(shuffledAssets);
+        this.assets.addAll(shuffledAssets);
 
-        this.clues = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(clues);
-        this.clues.addAll(clues);
+        this.clues = new ArrayDeque<>();
+        List<Clue> shuffledClues = new ArrayList<>(clues != null ? clues : Collections.emptyList());
+        Collections.shuffle(shuffledClues);
+        this.clues.addAll(shuffledClues);
 
-        this.conditions = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(conditions);
-        this.conditions.addAll(conditions);
+        this.conditions = new ArrayDeque<>();
+        List<Condition> shuffledConditions = new ArrayList<>(conditions != null ? conditions : Collections.emptyList());
+        Collections.shuffle(shuffledConditions);
+        this.conditions.addAll(shuffledConditions);
 
-        this.locations = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(locations);
-        this.locations.addAll(locations);
+        this.locations = new ArrayDeque<>();
+        List<Location> shuffledLocations = new ArrayList<>(locations != null ? locations : Collections.emptyList());
+        Collections.shuffle(shuffledLocations);
+        this.locations.addAll(shuffledLocations);
 
-        this.monsters = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(monsters);
-        this.monsters.addAll(monsters);
+        this.monsters = new ArrayDeque<>();
+        List<Monster> shuffledMonsters = new ArrayList<>(monsters != null ? monsters : Collections.emptyList());
+        Collections.shuffle(shuffledMonsters);
+        this.monsters.addAll(shuffledMonsters);
 
-        this.epicMonsters = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(epicMonsters);
-        this.epicMonsters.addAll(epicMonsters);
+        this.epicMonsters = new ArrayDeque<>();
+        List<Monster> shuffledEpicMonsters = new ArrayList<>(epicMonsters != null ? epicMonsters : Collections.emptyList());
+        Collections.shuffle(shuffledEpicMonsters);
+        this.epicMonsters.addAll(shuffledEpicMonsters);
 
-        this.mysteries = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(mysteries);
-        this.mysteries.addAll(mysteries);
+        this.mysteries = new ArrayDeque<>();
+        List<Mystery> shuffledMysteries = new ArrayList<>(mysteries != null ? mysteries : Collections.emptyList());
+        Collections.shuffle(shuffledMysteries);
+        this.mysteries.addAll(shuffledMysteries);
 
         this.yellowMythos = new ArrayDeque<>();
-        Collections.shuffle(yellowMythos);
-        this.yellowMythos.addAll(yellowMythos);
+        List<Mythos> shuffledYellow = new ArrayList<>(yellowMythos != null ? yellowMythos : Collections.emptyList());
+        Collections.shuffle(shuffledYellow);
+        this.yellowMythos.addAll(shuffledYellow);
 
         this.greenMythos = new ArrayDeque<>();
-        Collections.shuffle(greenMythos);
-        this.greenMythos.addAll(greenMythos);
+        List<Mythos> shuffledGreen = new ArrayList<>(greenMythos != null ? greenMythos : Collections.emptyList());
+        Collections.shuffle(shuffledGreen);
+        this.greenMythos.addAll(shuffledGreen);
 
         this.blueMythos = new ArrayDeque<>();
-        Collections.shuffle(blueMythos);
-        this.blueMythos.addAll(blueMythos);
+        List<Mythos> shuffledBlue = new ArrayList<>(blueMythos != null ? blueMythos : Collections.emptyList());
+        Collections.shuffle(shuffledBlue);
+        this.blueMythos.addAll(shuffledBlue);
 
-        this.portals = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(portals);
-        this.portals.addAll(portals);
+        this.portals = new ArrayDeque<>();
+        List<Portal> shuffledPortals = new ArrayList<>(portals != null ? portals : Collections.emptyList());
+        Collections.shuffle(shuffledPortals);
+        this.portals.addAll(shuffledPortals);
 
-        this.spells = new ArrayDeque<>(); // Use ArrayDeque instead of SynchronousQueue
-        Collections.shuffle(spells);
-        this.spells.addAll(spells);
+        this.spells = new ArrayDeque<>();
+        List<Spell> shuffledSpells = new ArrayList<>(spells != null ? spells : Collections.emptyList());
+        Collections.shuffle(shuffledSpells);
+        this.spells.addAll(shuffledSpells);
 
     }
 
@@ -128,11 +141,94 @@ public class Depo {
     }
 
     public Asset acquireAsset() {
-        return assets.poll();
+        while (assets != null && !assets.isEmpty()) {
+            Asset asset = assets.poll();
+            if (asset != null && asset.getId() != null && !asset.getId().isBlank()) {
+                return asset;
+            }
+        }
+        return null;
+    }
+
+    public Asset acquireAssetMatching(java.util.function.Predicate<Asset> matcher) {
+        if (assets == null || matcher == null) {
+            return null;
+        }
+        Iterator<Asset> iterator = assets.iterator();
+        while (iterator.hasNext()) {
+            Asset asset = iterator.next();
+            if (asset != null && asset.getId() != null && !asset.getId().isBlank() && matcher.test(asset)) {
+                iterator.remove();
+                return asset;
+            }
+        }
+        return null;
     }
 
     public Artifact acquireArtifact() {
         return artifacts.poll();
+    }
+
+    public void returnArtifact(Artifact artifact) {
+        if (artifact != null) {
+            artifacts.add(artifact);
+        }
+    }
+
+    public Condition acquireCondition() {
+        return conditions.poll();
+    }
+
+    public void returnCondition(Condition condition) {
+        if (condition != null) {
+            conditions.add(condition);
+        }
+    }
+
+    public Monster acquireMonster() {
+        return monsters.poll();
+    }
+
+    public void returnMonster(Monster monster) {
+        if (monster != null) {
+            monsters.add(monster);
+        }
+    }
+
+    public Mystery acquireMystery() {
+        return mysteries.poll();
+    }
+
+    public void returnMystery(Mystery mystery) {
+        if (mystery != null) {
+            mysteries.add(mystery);
+        }
+    }
+
+    public boolean isMonstersEmpty() {
+        return monsters.isEmpty();
+    }
+
+    public int monstersCount() {
+        return monsters.size();
+    }
+
+    /** True when an artifact with {@code id} is currently in the deck. */
+    public boolean hasArtifactId(String id) {
+        if (id == null || id.isBlank() || artifacts == null) {
+            return false;
+        }
+        for (Artifact a : artifacts) {
+            if (a != null && id.equals(a.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Snapshot view of artifacts currently remaining in the deck. */
+    public List<Artifact> peekArtifacts() {
+        return artifacts == null ? List.of() : new ArrayList<>(artifacts);
     }
 
     /** Снять из колоды первый артефакт, удовлетворяющий {@code matcher}. */
@@ -156,10 +252,13 @@ public class Depo {
     }
 
     public Asset acuireAsset(String id) {
+        if (assets == null || id == null || id.isBlank()) {
+            return null;
+        }
         Iterator<Asset> iterator = assets.iterator();
         while (iterator.hasNext()) {
             Asset asset = iterator.next();
-            if (asset.getId().equals(id)) {
+            if (asset != null && id.equals(asset.getId())) {
                 iterator.remove();
                 return asset;
             }

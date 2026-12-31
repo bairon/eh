@@ -30,6 +30,7 @@ public class Monster {
     private Integer damage;
     private Integer toughnessBase;
     private Integer toughnessModifier;
+    private boolean toughnessScalesWithInvestigators;
     private String special;
     private String reckoning;
     private String onSpawn;
@@ -41,12 +42,23 @@ public class Monster {
                    String special, String reckoning, String onSpawn, String onDefeat,
                    String movement) {
         this(id, name, testWillModifier, testStrengthModifier, horror, damage, toughnessBase,
-                toughnessModifier, special, reckoning, onSpawn, onDefeat, movement,
+                toughnessModifier, false, special, reckoning, onSpawn, onDefeat, movement,
                 null, null, null, null);
     }
 
     public Monster(String id, String name, Integer testWillModifier, Integer testStrengthModifier,
                    Integer horror, Integer damage, Integer toughnessBase, Integer toughnessModifier,
+                   String special, String reckoning, String onSpawn, String onDefeat,
+                   String movement, String localizedName, String description,
+                   String image, String imageBack) {
+        this(id, name, testWillModifier, testStrengthModifier, horror, damage, toughnessBase,
+                toughnessModifier, false, special, reckoning, onSpawn, onDefeat, movement,
+                localizedName, description, image, imageBack);
+    }
+
+    public Monster(String id, String name, Integer testWillModifier, Integer testStrengthModifier,
+                   Integer horror, Integer damage, Integer toughnessBase, Integer toughnessModifier,
+                   boolean toughnessScalesWithInvestigators,
                    String special, String reckoning, String onSpawn, String onDefeat,
                    String movement, String localizedName, String description,
                    String image, String imageBack) {
@@ -62,6 +74,7 @@ public class Monster {
         this.damage = damage;
         this.toughnessBase = toughnessBase;
         this.toughnessModifier = toughnessModifier;
+        this.toughnessScalesWithInvestigators = toughnessScalesWithInvestigators;
         this.special = special;
         this.reckoning = reckoning;
         this.onSpawn = onSpawn;
@@ -93,6 +106,7 @@ public class Monster {
     public Integer getDamage() { return damage; }
     public Integer getToughnessBase() { return toughnessBase; }
     public Integer getToughnessModifier() { return toughnessModifier; }
+    public boolean isToughnessScalesWithInvestigators() { return toughnessScalesWithInvestigators; }
     public String getSpecial() { return special; }
     public String getReckoning() { return reckoning; }
     public String getOnSpawn() { return onSpawn; }
@@ -174,10 +188,15 @@ public class Monster {
 
     // Calculate dynamic toughness
     public int calculateToughness(int investigatorCount) {
-        if (toughnessBase == null) return 0;
         int modifier = toughnessModifier != null ? toughnessModifier : 0;
-        // toughnessbase=investigators_count is held as 0 by MonsterService, so the raw property is
-        // not available here; callers use resolveDerived() for such cards.
+        if (isDerivedProfile()) {
+            DerivedProfile derived = resolveDerived(null);
+            return derived != null ? derived.toughness() : Math.max(1, investigatorCount);
+        }
+        if (toughnessScalesWithInvestigators) {
+            return Math.max(1, investigatorCount) + modifier;
+        }
+        if (toughnessBase == null) return 0;
         return toughnessBase + modifier;
     }
 

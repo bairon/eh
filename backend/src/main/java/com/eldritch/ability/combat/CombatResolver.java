@@ -73,4 +73,27 @@ public class CombatResolver {
                 .attr("action", action)
                 .build());
     }
+
+    /** Action event with live game state so side effects (e.g. move_entity) actually apply. */
+    public ResolutionContext resolveActionStarted(String investigatorId, String action,
+                                                  com.eldritch.logic.EhState state,
+                                                  java.util.List<? extends com.eldritch.logic.player.GamePlayer> agents) {
+        ResolutionContext ctx = runtime.publish(SimpleDomainEvent.builder(EventTypes.ACTION_STARTED)
+                .attr("investigatorId", investigatorId)
+                .attr("action", action)
+                .build());
+        runtime.applySideEffects(ctx, state, agents);
+        return ctx;
+    }
+
+    public ResolutionContext resolveActionCompleted(String investigatorId, String action,
+                                                    com.eldritch.logic.EhState state,
+                                                    java.util.List<? extends com.eldritch.logic.player.GamePlayer> agents) {
+        ResolutionContext ctx = runtime.publish(SimpleDomainEvent.builder(EventTypes.ACTION_COMPLETED)
+                .attr("investigatorId", investigatorId)
+                .attr("action", action)
+                .build());
+        runtime.applySideEffects(ctx, state, agents);
+        return ctx;
+    }
 }

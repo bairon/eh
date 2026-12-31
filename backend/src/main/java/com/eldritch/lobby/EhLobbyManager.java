@@ -25,9 +25,16 @@ public class EhLobbyManager implements ApplicationListener<ContextClosedEvent> {
     @Autowired
     private final EhLobbyFactory ehLobbyFactory;
 
+    @Autowired(required = false)
+    private com.eldritch.session.GameSaveService gameSaveService;
+
 
     public EhLobbyManager(EhLobbyFactory ehLobbyFactory) {
         this.ehLobbyFactory = ehLobbyFactory;
+    }
+
+    public com.eldritch.session.GameSaveService getGameSaveService() {
+        return gameSaveService;
     }
 
     public EhLobby getLobby(String lobbyId) {
@@ -66,7 +73,7 @@ public class EhLobbyManager implements ApplicationListener<ContextClosedEvent> {
         if (lobby == null) return null;
         lobby.removeAgent(userId);
 
-        if (lobby.isEmpty()) {
+        if (lobby.isEmpty() || !lobby.hasHumanAgents()) {
             lobby.terminate();
             activeLobbies.remove(lobby.getId());
             return null;
@@ -112,6 +119,22 @@ public class EhLobbyManager implements ApplicationListener<ContextClosedEvent> {
 
     public void saveAllLobbies() {
         logger.debug("Saving all lobbies");
-
+        if (gameSaveService != null) {
+            for (EhLobby lobby : activeLobbies.values()) {
+                if (lobby != null && lobby.getServer() != null && !lobby.isEmpty()) {
+                    try {
+                        EhAgent master = lobby.info().getAgents().stream()
+                                .filter(AgentInfo::isMaster)
+                                .findFirst()
+                                .map(a -> lobby.getAgent(a.getId()))
+                                .orElse(null);
+                        String ownerId = master != null ? master.getId() : "system";
+                        gameSaveService.saveLobby(lobby, ownerId);
+                    } catch (RuntimeException e) {
+                        logger.warn("Failed to auto-save lobby {}: {}", lobby.getId(), e.toString());
+                    }
+                }
+            }
+        }
     }
 }

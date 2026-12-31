@@ -42,7 +42,7 @@ public class ReckoningExecutor {
             executeConditionTokens(agent, first, ops, log);
             log.add("reckoning:condition:" + id + ":choice:" + first);
         } else if (isNonBlank(condition.getReckoningtest())) {
-            int successes = ops.runSkillTest(agent, condition.getReckoningtest().trim());
+            int successes = evaluateConditionReckoningTest(agent, condition.getId(), condition.getReckoningtest().trim(), ops, log);
             log.add("reckoning:condition:" + id + ":test:" + condition.getReckoningtest() + ":successes=" + successes);
             if (successes > 0) {
                 if (isNonBlank(condition.getReckoningsuccess())) {
@@ -53,6 +53,84 @@ public class ReckoningExecutor {
             }
         }
         applyConditionFinal(agent, condition, ops, log);
+    }
+
+    /**
+     * Evaluates a condition reckoning test: direct die-range tests ({@code die_2_3_4_5_6},
+     * {@code die_3_4_5_6}, {@code die_4_5_6}, {@code die_5_6}), detained choice ({@code spend_clue|will-1}),
+     * or standard skill checks ({@code will}, {@code strength}, {@code will-1}, etc.).
+     */
+    private int evaluateConditionReckoningTest(GamePlayer agent, String conditionId, String testRaw, ReckoningGameOps ops, List<String> log) {
+        if (testRaw == null || testRaw.isBlank() || ops == null) {
+            return 0;
+        }
+        String normalized = testRaw.trim().toLowerCase(Locale.ROOT);
+        // Detained conditions (condition26-28): spend_clue|will-1 / spend_clue|strength-1 / spend_clue|influence-1
+        if (normalized.contains("|") && normalized.startsWith("spend_clue")) {
+            String second = firstChoice(normalized.substring(normalized.indexOf('|') + 1));
+            if (agent != null && agent.getClues() != null && !agent.getClues().isEmpty()) {
+                String spentId = agent.getClues().remove(agent.getClues().size() - 1);
+                if (log != null && spentId != null && !spentId.isBlank() && conditionId != null && !conditionId.isBlank()) {
+                    log.add("reckoning:condition:" + conditionId + ":spent_clue:" + spentId);
+                }
+                return 1;
+            }
+            return evaluateSingleReckoningTest(agent, second, ops);
+        }
+        return evaluateSingleReckoningTest(agent, normalized, ops);
+    }
+
+    private static void logClueSpentInReckoning(String agentId, String clueId) {
+        // Side-effect performed on agent.getClues(); clue spent avoids the detained reckoning test.
+    }
+
+    private int evaluateSingleReckoningTest(GamePlayer agent, String testToken, ReckoningGameOps ops) {
+        if (testToken == null || testToken.isBlank()) {
+            return 0;
+        }
+        String t = testToken.trim().toLowerCase(Locale.ROOT);
+        if (t.startsWith("die_")) {
+            List<Integer> allowedFaces = parseDieFaces(t.substring("die_".length()));
+            int roll = ops.forceAllDiceOnes() ? 1 : ops.rollDie();
+            return allowedFaces.contains(roll) ? 1 : 0;
+        }
+        // Handle optional modifier like "will-1", "strength-1", "influence-1"
+        int modifier = 0;
+        String skill = t;
+        int plusIdx = t.indexOf('+');
+        int minusIdx = t.indexOf('-');
+        int modIdx = (plusIdx > 0) ? plusIdx : minusIdx;
+        if (modIdx > 0) {
+            skill = t.substring(0, modIdx).trim();
+            try {
+                modifier = Integer.parseInt(t.substring(modIdx).trim());
+            } catch (NumberFormatException ignored) {
+                modifier = 0;
+            }
+        }
+        int rawSuccesses = ops.runSkillTest(agent, skill);
+        if (modifier < 0) {
+            // Skill check with -1 modifier: penalty reduces successes by at most 1 if rolled via simple ops
+            return Math.max(0, rawSuccesses + modifier);
+        }
+        return Math.max(0, rawSuccesses);
+    }
+
+    private static List<Integer> parseDieFaces(String raw) {
+        List<Integer> faces = new ArrayList<>();
+        if (raw == null || raw.isBlank()) {
+            return faces;
+        }
+        for (String part : raw.split("_")) {
+            try {
+                int v = Integer.parseInt(part.trim());
+                if (v >= 1 && v <= 6) {
+                    faces.add(v);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return faces;
     }
     /**
      * Reckoning step «имущество» — Spec/0_EH_rules.txt L873–874 requires the order
@@ -184,7 +262,7 @@ public class ReckoningExecutor {
                 if (ops.countBoardMonsters() >= 4) {
                     ops.setDoomToZero();
                     discardProcess = true;
-                    log.add("reckoning:process:monsters_4_doom_max");
+                    log.add("reckoning:process:monsters_4_doom_max:" + process.getMythosCardId());
                 }
                 continue;
             }
@@ -412,12 +490,16 @@ public class ReckoningExecutor {
         }
         if (token.startsWith("every_investigator_having_cursed_lose_health:")) {
             int n = parseTrailingInt(token.substring("every_investigator_having_cursed_lose_health:".length()), 1);
+            boolean anyCursed = false;
             for (GamePlayer agent : ops.allInvestigators()) {
                 if (agent != null && ops.hasConditionAlias(agent, "cursed")) {
                     ops.loseHealth(agent, n);
+                    anyCursed = true;
                 }
             }
-            log.add("reckoning:monster:lose_health:cursed:" + n);
+            if (anyCursed) {
+                log.add("reckoning:monster:lose_health:cursed:" + n);
+            }
             return;
         }
         log.add("reckoning:monster:unsupported:" + token);
@@ -438,8 +520,10 @@ public class ReckoningExecutor {
             log.add("reckoning:monster:increase_doom:1");
             return;
         }
-        if ("test_die_1_2_nearest_investigator_move_closer_by_1".equals(suffix)) {
-            log.add("reckoning:monster:move_closer:stub");
+        if ("test_die_1_2_nearest_investigator_move_closer_by_1".equals(suffix)
+                || "nearest_investigator_move_closer_by_1".equals(suffix)) {
+            ops.moveMonsterCloserToNearestInvestigator(monster);
+            log.add("reckoning:monster:move_closer:" + (monster != null ? monster.getDefinitionId() : "?"));
             return;
         }
         if (suffix.startsWith("closest_investigator_gain:")) {
@@ -478,6 +562,14 @@ public class ReckoningExecutor {
         }
     }
 
+    public void executeConditionTokenPublic(GamePlayer agent, String token, ReckoningGameOps ops, List<String> log) {
+        executeConditionToken(agent, token, ops, log);
+    }
+
+    public void executeConditionTokensPublic(GamePlayer agent, String raw, ReckoningGameOps ops, List<String> log) {
+        executeConditionTokens(agent, raw, ops, log);
+    }
+
     private void executeConditionToken(GamePlayer agent, String token, ReckoningGameOps ops, List<String> log) {
         if (token == null || token.isEmpty() || agent == null) {
             return;
@@ -508,6 +600,63 @@ public class ReckoningExecutor {
         if ("discard_all_clues".equalsIgnoreCase(token)) {
             ops.discardAllClues(agent);
             log.add("reckoning:discard_all_clues:" + agent.getId());
+            return;
+        }
+        if ("discard_items_2".equalsIgnoreCase(token)) {
+            ops.discardItems(agent, 2);
+            log.add("reckoning:discard_items:2:" + agent.getId());
+            return;
+        }
+        if ("discard_one_item".equalsIgnoreCase(token)) {
+            ops.discardItems(agent, 1);
+            log.add("reckoning:discard_items:1:" + agent.getId());
+            return;
+        }
+        if ("discard_all_items_but_one".equalsIgnoreCase(token)) {
+            int toDiscard = Math.max(0, (agent.getAssets() != null ? agent.getAssets().size() : 0) - 1);
+            ops.discardItems(agent, toDiscard);
+            log.add("reckoning:discard_all_items_but_one:" + agent.getId());
+            return;
+        }
+        if ("discard_any_monster".equalsIgnoreCase(token)) {
+            ops.discardAnyMonster();
+            log.add("reckoning:discard_any_monster");
+            return;
+        }
+        if ("gain_health_sanity_2".equalsIgnoreCase(token)) {
+            ops.healHealthAndSanity(agent, 2, 2);
+            log.add("reckoning:gain_health_sanity_2:" + agent.getId());
+            return;
+        }
+        if ("all_other_investigators_in_current_location_lose_health_2".equalsIgnoreCase(token)) {
+            ops.otherInvestigatorsInLocationLoseHealth(agent, 2);
+            log.add("reckoning:others_in_location_lose_health:2");
+            return;
+        }
+        if ("select_investigator".equalsIgnoreCase(token) || "selected_investigator_devoured".equalsIgnoreCase(token)) {
+            ops.devourSelectedInvestigator(agent);
+            log.add("reckoning:selected_investigator_devoured");
+            return;
+        }
+        if ("open_gate_for_every_spell".equalsIgnoreCase(token)) {
+            ops.openGateForEverySpell(agent);
+            log.add("reckoning:open_gate_for_every_spell:" + agent.getId());
+            return;
+        }
+        if ("location_sea_devoured".equalsIgnoreCase(token)) {
+            if (ops.isAgentAtSea(agent)) {
+                ops.devourInvestigator(agent);
+                log.add("reckoning:sea_devoured:" + agent.getId());
+            }
+            return;
+        }
+        if ("location_not_sea_lose_health_3_then_discard".equalsIgnoreCase(token)) {
+            if (!ops.isAgentAtSea(agent)) {
+                ops.loseHealth(agent, 3);
+                ops.removeCondition(agent, "condition25");
+                ops.removeCondition(agent, "cursed");
+                log.add("reckoning:not_sea_lose_health_3_then_discard:" + agent.getId());
+            }
             return;
         }
         if ("discard_asset_ally".equalsIgnoreCase(token)) {

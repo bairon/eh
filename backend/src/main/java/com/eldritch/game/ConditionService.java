@@ -155,6 +155,29 @@ public class ConditionService {
         return out;
     }
 
+    /** Looks up a condition definition by its id (e.g. {@code condition21}), or {@code null} when unknown. */
+    public Condition findById(String id) {
+        if (id == null || id.isBlank()) {
+            return null;
+        }
+        String target = id.trim();
+        return getConditions().stream()
+                .filter(c -> target.equalsIgnoreCase(c.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** Looks up a condition definition by its name (e.g. {@code bless}, {@code cursed}, {@code debt}). */
+    public List<Condition> getConditionsByName(String name) {
+        if (name == null || name.isBlank()) {
+            return List.of();
+        }
+        String target = name.trim().toLowerCase(Locale.ROOT);
+        return getConditions().stream()
+                .filter(c -> c.getName() != null && target.equals(c.getName().trim().toLowerCase(Locale.ROOT)))
+                .toList();
+    }
+
     private static String nz(String s) {
         return s != null ? s : "";
     }

@@ -155,14 +155,17 @@ public class MythosTextExecutor {
         if (segment.startsWith("each_investigator(") && segment.endsWith(")")) {
             String inner = segment.substring("each_investigator(".length(), segment.length() - 1).trim();
             for (GamePlayer agent : ops.allInvestigators()) {
-                if (agent != null) {
+                if (agent != null && !agent.isEliminated() && !agent.isDefeated()) {
                     executeExpr(inner, agent, remainingTopSegments, ops, log);
                 }
             }
             return true;
         }
         if (segment.startsWith("select(")) {
-            handleSelectSegment(segment, ops.leadInvestigator(), remainingTopSegments, ops, log);
+            GamePlayer lead = ops.leadInvestigator();
+            if (lead != null && !lead.isEliminated() && !lead.isDefeated()) {
+                handleSelectSegment(segment, lead, remainingTopSegments, ops, log);
+            }
             return !ops.isResolutionPaused();
         }
         executeExpr(segment, null, remainingTopSegments, ops, log);
@@ -299,23 +302,33 @@ public class MythosTextExecutor {
                 continue;
             }
             if ("group_spend_half_IC_clues".equalsIgnoreCase(opt)) {
-                if (ops.tryGroupSpendHalfInvestigatorClues()) {
-                    log.add("select:group_spend_half_IC_clues");
-                    return;
+                if (ops.canGroupSpendHalfInvestigatorClues()) {
+                    viable.add(opt);
                 }
-                viable.add(opt);
+                continue;
+            }
+            if (isNoOpConditionDiscardSelect(opt, agent, ops)) {
                 continue;
             }
             viable.add(opt);
         }
         if (!viable.isEmpty()) {
+            boolean canApplySoleViableImmediately = viable.size() == 1 && (
+                    "all_lose_health_sanity:2".equalsIgnoreCase(viable.get(0))
+                            || "play_reckoning_twice_for_mythos".equalsIgnoreCase(viable.get(0)));
             GamePlayer chooser = agent != null ? agent : ops.leadInvestigator();
-            if (chooser != null && ops.requestSelect(viable, chooser, remainingTopSegments)) {
+            if (chooser != null && !canApplySoleViableImmediately
+                    && (viable.size() >= 2 || !"play_reckoning_twice_for_mythos".equalsIgnoreCase(viable.get(0)))
+                    && ops.requestSelect(viable, chooser, remainingTopSegments)) {
                 return;
             }
         }
         for (String opt : viable) {
             if ("group_spend_half_IC_clues".equalsIgnoreCase(opt)) {
+                if (ops.tryGroupSpendHalfInvestigatorClues()) {
+                    log.add("select:group_spend_half_IC_clues");
+                    return;
+                }
                 continue;
             }
             GamePlayer executor = agent != null ? agent : ops.leadInvestigator();
@@ -323,6 +336,50 @@ public class MythosTextExecutor {
             log.add("select:" + opt);
             return;
         }
+    }
+
+    private static boolean isNoOpConditionDiscardSelect(String opt, GamePlayer agent, MythosGameOps ops) {
+        if (opt == null || opt.isBlank()) {
+            return false;
+        }
+        String low = opt.trim().toLowerCase(Locale.ROOT);
+        boolean isDiscardOpt = low.contains("discard_condition") || low.startsWith("discard:");
+        if (!isDiscardOpt) {
+            return false;
+        }
+        List<GamePlayer> candidates = new ArrayList<>();
+        if (ops != null && ops.allInvestigators() != null && !ops.allInvestigators().isEmpty()) {
+            candidates.addAll(ops.allInvestigators());
+        } else if (agent != null) {
+            candidates.add(agent);
+        }
+        if (candidates.isEmpty()) {
+            return true;
+        }
+        String alias = low.startsWith("discard:") ? low.substring("discard:".length()).trim() : "";
+        for (GamePlayer target : candidates) {
+            if (target == null || target.getConditionIds() == null || target.getConditionIds().isEmpty()) {
+                continue;
+            }
+            if (alias.isEmpty() || "any".equals(alias)) {
+                return false;
+            }
+            for (String cid : target.getConditionIds()) {
+                if (cid == null || cid.isBlank()) {
+                    continue;
+                }
+                String c = cid.trim().toLowerCase(Locale.ROOT);
+                if (c.equals(alias) || c.equals("condition22") && "bless".equals(alias)
+                        || c.equals("condition23") && "bless".equals(alias)
+                        || c.equals("condition24") && "bless".equals(alias)
+                        || c.equals("condition16") && "cursed".equals(alias)
+                        || c.equals("condition17") && "cursed".equals(alias)
+                        || c.contains(alias)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private void handleTestDie(
@@ -710,6 +767,9 @@ public class MythosTextExecutor {
                 }
             }
             case "set_omen" -> {
+                if (ops.requestOmenChoiceForLead(remainingTopSegments)) {
+                    return;
+                }
                 ops.leadInvestigatorSetOmen();
                 log.add("set_omen");
             }
@@ -820,7 +880,7 @@ public class MythosTextExecutor {
         }
     }
 
-    static List<String> splitTopLevel(String raw, char separator) {
+    public static List<String> splitTopLevel(String raw, char separator) {
         List<String> out = new ArrayList<>();
         if (raw == null || raw.isEmpty()) {
             return out;

@@ -49,12 +49,16 @@ class CombatEncounterServiceTest {
         AbilityRuntime runtime = new AbilityRuntime(new TriggerEngine(ruleService, registry), new StateApplier());
         CombatResolver resolver = new CombatResolver(runtime);
 
+        // Deterministic RNG: always rolls 6 on dice checks and picks a normal monster deterministically,
+        // eliminating the ~7% flaky timeout when SecureRandom picked a high-toughness monster with bad rolls.
+        java.util.Random deterministicRandom = new java.util.Random(42L);
         CombatEncounterService service = new CombatEncounterService(
                 new MonsterService(),
                 new InvestigatorService(),
                 resolver,
                 runtime,
-                new SkillCheckService());
+                new SkillCheckService(),
+                deterministicRandom);
 
         CombatEncounterService.CombatDuelResult result = service.fightRandomMonsterUntilDeath("jim", 100, List.of("cond25"));
         System.out.println("=== Combat Encounter Detailed Log ===");

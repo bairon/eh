@@ -146,4 +146,83 @@ public interface InvestigatorRuntime {
     /** Обнулить только бонусы (база с листа не трогается). */
     default void resetSkillBonuses() {
     }
+
+    /** Жетоны фокуса (0..1 на сыщика; тратится на переброс 1 кубика). */
+    default int getFocusTokens() {
+        return 0;
+    }
+
+    default void setFocusTokens(int focusTokens) {
+    }
+
+    default void addFocusTokens(int delta) {
+        setFocusTokens(Math.min(1, Math.max(0, getFocusTokens() + delta)));
+    }
+
+    /** true, если сыщик был побеждён (здоровье или рассудок упало до 0) и ждёт замены. */
+    default boolean isDefeated() {
+        return false;
+    }
+
+    default void setDefeated(boolean defeated) {
+    }
+
+    /** Причина поражения: {@code "health"}, {@code "sanity"}, {@code "devoured"} или {@code null}. */
+    default String getDefeatCause() {
+        return null;
+    }
+
+    default void setDefeatCause(String defeatCause) {
+    }
+
+    /** true, если игрок окончательно выбыл из игры (после пробуждения Древнего). */
+    default boolean isEliminated() {
+        return false;
+    }
+
+    default void setEliminated(boolean eliminated) {
+    }
+
+    /** true, если фишка сыщика лежит набок (задержан: пропускает действия, чтобы встать). */
+    default boolean isDelayedToken() {
+        return false;
+    }
+
+    default void setDelayedToken(boolean delayedToken) {
+    }
+
+    /** Имущество, оставшееся на листе побеждённого сыщика для контакта с коллегой. */
+    default List<String> getRetainedAssets() {
+        return List.of();
+    }
+
+    default List<String> getRetainedSpells() {
+        return List.of();
+    }
+
+    default List<String> getRetainedClues() {
+        return List.of();
+    }
+
+    default List<String> getRetainedTickets() {
+        return List.of();
+    }
+
+    /** Ключи компонентов, чьи особые действия уже использованы в текущем раунде. */
+    default java.util.Set<String> getUsedComponentActionsThisRound() {
+        return java.util.Set.of();
+    }
+
+    default void resetRoundActionTracking() {
+    }
+
+    /** Артефакты в руке (id из {@code artifacts.properties}). */
+    default List<String> getArtifacts() {
+        return List.of();
+    }
+
+    /** Перевёрнутые заклинания (id из {@code spells.properties}). */
+    default List<String> getFlippedSpellIds() {
+        return List.of();
+    }
 }

@@ -68,6 +68,7 @@ public class CombatEncounterService {
                 effectiveToughness(monster, 1),
                 skillBonuses,
                 List.of(),
+                null,
                 log);
     }
 
@@ -95,6 +96,22 @@ public class CombatEncounterService {
             int currentToughness,
             GamePlayer skillBonuses,
             List<String> activeConditions) {
+        return fightMonsterDefinition(
+                investigatorId,
+                monsterDefinitionId,
+                currentToughness,
+                skillBonuses,
+                activeConditions,
+                null);
+    }
+
+    public CombatEncounterResult fightMonsterDefinition(
+            String investigatorId,
+            String monsterDefinitionId,
+            int currentToughness,
+            GamePlayer skillBonuses,
+            List<String> activeConditions,
+            Monster.DerivedProfile anOnCultistsProfile) {
         List<String> log = new ArrayList<>();
         InvestigatorTemplate investigator = requireInvestigator(investigatorId);
         Monster monster = requireMonsterDefinition(monsterDefinitionId);
@@ -105,6 +122,7 @@ public class CombatEncounterService {
                 Math.max(1, currentToughness),
                 skillBonuses,
                 activeConditions != null ? activeConditions : List.of(),
+                anOnCultistsProfile,
                 log);
     }
 
@@ -115,18 +133,25 @@ public class CombatEncounterService {
             int currentToughness,
             GamePlayer skillBonuses,
             List<String> activeConditions,
+            Monster.DerivedProfile anOnCultistsProfile,
             List<String> log) {
+        Monster.DerivedProfile derived = monster.resolveDerived(anOnCultistsProfile);
+        int cardWillMod = derived != null ? derived.will() : nn(monster.getTestWillModifier());
+        int cardStrengthMod = derived != null ? derived.strength() : nn(monster.getTestStrengthModifier());
+        int cardHorror = derived != null ? derived.horror() : nn(monster.getHorror());
+        int cardDamage = derived != null ? derived.damage() : nn(monster.getDamage());
+
         log.add("Stage 0: Investigator " + investigatorId + " fights '" + monster.getName() + "' (" + monster.getId()
                 + ") at toughness=" + currentToughness + ".");
-        log.add("Monster base stats: horror=" + nn(monster.getHorror())
-                + ", damage=" + nn(monster.getDamage())
+        log.add("Monster base stats: horror=" + cardHorror
+                + ", damage=" + cardDamage
                 + ", toughness=" + currentToughness);
 
         CombatSnapshot snapshot = combatResolver.resolve(
                 investigatorId,
                 monster.getId(),
-                nn(monster.getHorror()),
-                nn(monster.getDamage()),
+                cardHorror,
+                cardDamage,
                 currentToughness);
 
         log.add("Stage 1: Ability modifiers resolved.");
@@ -136,7 +161,7 @@ public class CombatEncounterService {
                 + ", appliedEffects=" + snapshot.getAppliedEffects());
 
         int willPool = Math.max(1, resolveCombatWill(investigator, investigatorId, skillBonuses)
-                + nn(monster.getTestWillModifier()));
+                + cardWillMod);
         SkillCheckService.SkillCheckResult willCheck = skillCheckService.rollWithRuntime(
                 investigatorId, "will", willPool, activeConditions, abilityRuntime, random);
         int sanityLoss = Math.max(0, snapshot.getCurrentHorror() - willCheck.successes());
@@ -145,7 +170,7 @@ public class CombatEncounterService {
         log.add("Sanity loss = max(0, horror - willSuccesses) = " + sanityLoss);
 
         int strengthPool = Math.max(1, resolveCombatStrength(investigator, investigatorId, skillBonuses)
-                + nn(monster.getTestStrengthModifier()));
+                + cardStrengthMod);
         SkillCheckService.SkillCheckResult strengthCheck = skillCheckService.rollWithRuntime(
                 investigatorId, "strength", strengthPool, activeConditions, abilityRuntime, random);
         int healthLoss = Math.max(0, snapshot.getCurrentDamage() - strengthCheck.successes());

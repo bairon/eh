@@ -76,4 +76,15 @@ public record MythosPendingChoice(
                 List.of(),
                 MythosResumeAfter.PROCESS_ONGOING_AND_PLACE);
     }
+
+    public static MythosPendingChoice pickOmen(String leadAgentId, List<String> remainingSegments) {
+        return new MythosPendingChoice(
+                MythosChoiceKind.PICK_OMEN,
+                leadAgentId,
+                null,
+                List.of("0", "1", "2", "3"),
+                null,
+                remainingSegments != null ? List.copyOf(remainingSegments) : List.of(),
+                MythosResumeAfter.NONE);
+    }
 }

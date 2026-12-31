@@ -159,6 +159,51 @@ class StaticDataIntegrityTest {
         assertIdsUnique(declaredIds(load("monsters_epic.properties"), ".id"), "monsters_epic.properties");
     }
 
+    @Test
+    void everyInvestigatorStartingPossessionExistsInItsDeck() {
+        Properties invs = load("investigators.properties");
+        java.util.Set<String> assetIds = declaredIds(load("assets.properties"), ".id").values().stream()
+                .collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> spellIds = declaredIds(load("spells.properties"), ".id").values().stream()
+                .collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> clueIds = new ClueService().getClues().stream()
+                .map(Clue::getId)
+                .collect(java.util.stream.Collectors.toSet());
+
+        List<String> broken = new ArrayList<>();
+        for (String key : new TreeSet<>(invs.stringPropertyNames())) {
+            if (key.endsWith(".assets")) {
+                checkStartingRefs(key, invs.getProperty(key), assetIds, broken);
+            } else if (key.endsWith(".spells")) {
+                checkStartingRefs(key, invs.getProperty(key), spellIds, broken);
+            } else if (key.endsWith(".clues")) {
+                checkStartingRefs(key, invs.getProperty(key), clueIds, broken);
+            }
+        }
+        assertTrue(broken.isEmpty(), "Investigator starting possessions reference missing cards: " + broken);
+    }
+
+    private static void checkStartingRefs(String key, String raw, java.util.Set<String> validIds, List<String> broken) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        for (String group : raw.split(",")) {
+            for (String opt : group.split("\\|\\||\\|")) {
+                String id = opt.trim();
+                if (!id.isBlank() && !validIds.contains(id)) {
+                    broken.add(key + " -> " + id);
+                }
+            }
+        }
+    }
+
+    @Test
+    void yogMyst04ReferencesItsOwnEpicMonster() {
+        Properties mysteries = load("mysteries.properties");
+        assertEquals("when_mythos_completed:defeated:epic_dunwich_horror",
+                mysteries.getProperty("myst16.solved"));
+    }
+
     /**
      * Every {@code conditions.properties} card must be reachable by both its id and its
      * {@code name=} where unique; {@code detained} is the state used for «Заключение» (GAP-DELAYED, closed).

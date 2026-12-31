@@ -56,6 +56,10 @@ public class Location {
         return containsConnection(ship, destinationId);
     }
 
+    public boolean hasUnchartedConnectionTo(String destinationId) {
+        return containsConnection(uncharted, destinationId);
+    }
+
     private boolean containsConnection(String list, String destinationId) {
         if (list == null || list.isBlank() || destinationId == null || destinationId.isBlank()) {
             return false;

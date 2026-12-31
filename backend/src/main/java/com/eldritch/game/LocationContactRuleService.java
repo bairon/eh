@@ -188,7 +188,9 @@ public class LocationContactRuleService {
         SearchContactDefinition def = new SearchContactDefinition();
         String req = mergedString(p, prefix, "requiredSpace", branch);
         def.setRequiredSpace(req != null && !req.isBlank() ? req.trim() : branch);
-        def.setDescription(resolveDescription(mergedString(p, prefix, "description", "")));
+        String rawDesc = mergedString(p, prefix, "description", "");
+        def.setDescriptionKey(rawDesc != null && com.eldritch.staticdata.MessageResolver.isKey(rawDesc) ? rawDesc.trim() : "");
+        def.setDescription(resolveDescription(rawDesc));
         def.setSkill(mergedString(p, prefix, "skill", "observation"));
         def.setDiceBonus(mergedInt(p, prefix, "diceBonus", 0));
         def.setSuccessesRequired(mergedInt(p, prefix, "successesRequired", 1));
